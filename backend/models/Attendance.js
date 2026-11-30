@@ -49,11 +49,10 @@ const attendanceSchema = new mongoose.Schema({
 });
 
 // Always store date as start-of-day Pakistan time
-attendanceSchema.pre('save', function normalizeDate(next) {
+attendanceSchema.pre('save', function normalizeDate() {
     if (this.date) {
         this.date = moment(this.date).tz('Asia/Karachi').startOf('day').toDate();
     }
-    next();
 });
 
 // Compound index for course + date
