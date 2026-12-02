@@ -53,6 +53,7 @@ const ProjectManagement = lazy(() => import('./pages/admin/ProjectManagement'));
 const RegistrationPages = lazy(() => import('./pages/admin/RegistrationPages'));
 const AdminWorkLists = lazy(() => import('./pages/admin/AdminWorkLists'));
 const ManageScreens = lazy(() => import('./pages/admin/ManageScreens'));
+const LiveClassesManagement = lazy(() => import('./pages/admin/LiveClassesManagement'));
 const LmsUpdate = lazy(() => import('./pages/admin/LmsUpdate'));
 
 // Shared Pages (lazy loaded)
@@ -182,6 +183,7 @@ const AppRoutes = () => {
         <Route path="jobs" element={<JobsManagement />} />
         <Route path="fees" element={<FeeVerification />} />
         <Route path="notifications" element={<NotificationManagement />} />
+        <Route path="meetings" element={<LiveClassesManagement />} />
         <Route path="directory" element={<StudentDirectory />} />
         <Route path="teacher-directory" element={<TeacherDirectory />} />
         <Route path="settings" element={<Settings />} />

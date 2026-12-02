@@ -379,32 +379,34 @@ const TeacherCourses = ({ isDashboard = false, initialSearchMode = 'courses' }) 
                     }
                     icon={BookOpen}
                     actions={
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <button
-                                onClick={() => {
-                                    setLiveClassForm({ title: '', link: 'https://meet.google.com/ayf-xaxd-ixz', description: '', visibility: 'all', autoEndMinutes: '' });
-                                    setLiveClassModalType('google');
-                                    setShowLiveClassModal(true);
-                                }}
-                                className="px-4 sm:px-5 py-2 sm:py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl font-medium transition-all duration-300 flex items-center gap-2 shadow-lg shadow-red-200 text-sm"
-                            >
-                                <Video className="w-4 h-4 sm:w-5 sm:h-5" />
-                                <span className="hidden sm:inline">{t('teacherDashboard.googleMeetLink')}</span>
-                                <span className="sm:hidden">Meet</span>
-                            </button>
-                            <button
-                                onClick={() => {
-                                    setLiveClassForm({ title: '', link: 'https://meet.google.com/ayf-xaxd-ixz', description: '', visibility: 'all', autoEndMinutes: '' });
-                                    setLiveClassModalType('adeeb');
-                                    setShowLiveClassModal(true);
-                                }}
-                                className="px-4 sm:px-5 py-2 sm:py-2.5 bg-primary hover:bg-primary-dark text-white rounded-xl font-medium transition-all duration-300 flex items-center gap-2 shadow-lg shadow-primary/20 text-sm"
-                            >
-                                <Users className="w-4 h-4 sm:w-5 sm:h-5" />
-                                <span className="hidden sm:inline">{t('teacherDashboard.startAdeebMeet')}</span>
-                                <span className="sm:hidden">Adeeb</span>
-                            </button>
-                        </div>
+                        myCourses.length > 0 ? (
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <button
+                                    onClick={() => {
+                                        setLiveClassForm({ title: '', link: 'https://meet.google.com/ayf-xaxd-ixz', description: '', visibility: 'all', autoEndMinutes: '' });
+                                        setLiveClassModalType('google');
+                                        setShowLiveClassModal(true);
+                                    }}
+                                    className="px-4 sm:px-5 py-2 sm:py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl font-medium transition-all duration-300 flex items-center gap-2 shadow-lg shadow-red-200 text-sm"
+                                >
+                                    <Video className="w-4 h-4 sm:w-5 sm:h-5" />
+                                    <span className="hidden sm:inline">{t('teacherDashboard.googleMeetLink')}</span>
+                                    <span className="sm:hidden">Meet</span>
+                                </button>
+                                <button
+                                    onClick={() => {
+                                        setLiveClassForm({ title: '', link: 'https://meet.google.com/ayf-xaxd-ixz', description: '', visibility: 'all', autoEndMinutes: '' });
+                                        setLiveClassModalType('adeeb');
+                                        setShowLiveClassModal(true);
+                                    }}
+                                    className="px-4 sm:px-5 py-2 sm:py-2.5 bg-primary hover:bg-primary-dark text-white rounded-xl font-medium transition-all duration-300 flex items-center gap-2 shadow-lg shadow-primary/20 text-sm"
+                                >
+                                    <Users className="w-4 h-4 sm:w-5 sm:h-5" />
+                                    <span className="hidden sm:inline">{t('teacherDashboard.startAdeebMeet')}</span>
+                                    <span className="sm:hidden">Adeeb</span>
+                                </button>
+                            </div>
+                        ) : null
                     }
                 />
 

@@ -308,28 +308,32 @@ const TeacherDashboard = () => {
                             </div>
                         </div>
                         <div className="flex gap-2 sm:gap-3 flex-wrap">
-                            <button
-                                onClick={() => {
-                                    setLiveClassForm({ title: '', link: 'https://meet.google.com/ayf-xaxd-ixz', description: '', visibility: 'all', autoEndMinutes: '', startAt: '' });
-                                    setLiveClassModalType('google');
-                                    setShowLiveClassModal(true);
-                                }}
-                                className="px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl font-medium transition-all duration-300 flex items-center gap-2 shadow-lg shadow-red-500/20"
-                            >
-                                <Video className="w-4 h-4" />
-                                {t('teacherDashboard.googleMeetLink')}
-                            </button>
-                            <button
-                                onClick={() => {
-                                    setLiveClassForm({ title: '', link: 'https://meet.google.com/ayf-xaxd-ixz', description: '', visibility: 'all', autoEndMinutes: '', startAt: '' });
-                                    setLiveClassModalType('adeeb');
-                                    setShowLiveClassModal(true);
-                                }}
-                                className="px-5 py-2.5 bg-primary hover:bg-primary-dark text-white rounded-xl font-medium transition-all duration-300 flex items-center gap-2 shadow-lg shadow-primary/20"
-                            >
-                                <Users className="w-4 h-4" />
-                                {t('teacherDashboard.startAdeebMeet')}
-                            </button>
+                            {myCourses.length > 0 && (
+                                <>
+                                    <button
+                                        onClick={() => {
+                                            setLiveClassForm({ title: '', link: 'https://meet.google.com/ayf-xaxd-ixz', description: '', visibility: 'all', autoEndMinutes: '', startAt: '' });
+                                            setLiveClassModalType('google');
+                                            setShowLiveClassModal(true);
+                                        }}
+                                        className="px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl font-medium transition-all duration-300 flex items-center gap-2 shadow-lg shadow-red-500/20"
+                                    >
+                                        <Video className="w-4 h-4" />
+                                        {t('teacherDashboard.googleMeetLink')}
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            setLiveClassForm({ title: '', link: 'https://meet.google.com/ayf-xaxd-ixz', description: '', visibility: 'all', autoEndMinutes: '', startAt: '' });
+                                            setLiveClassModalType('adeeb');
+                                            setShowLiveClassModal(true);
+                                        }}
+                                        className="px-5 py-2.5 bg-primary hover:bg-primary-dark text-white rounded-xl font-medium transition-all duration-300 flex items-center gap-2 shadow-lg shadow-primary/20"
+                                    >
+                                        <Users className="w-4 h-4" />
+                                        {t('teacherDashboard.startAdeebMeet')}
+                                    </button>
+                                </>
+                            )}
                             <button
                                 onClick={() => navigate('/teacher/attendance')}
                                 className="px-5 py-2.5 bg-white hover:bg-white/90 text-primary-dark rounded-xl font-medium transition-all duration-300"
