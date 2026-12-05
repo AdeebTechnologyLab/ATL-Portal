@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
     Search, UserCheck, UserX, Trash2, User, Mail, Phone, MapPin,
@@ -22,6 +23,8 @@ const JobsManagement = () => {
     const [filterStatus, setFilterStatus] = useState('all');
     const [confirmModal, setConfirmModal] = useState({ open: false, action: null, user: null });
     const [editModal, setEditModal] = useState({ open: false, user: null });
+    const location = useLocation();
+    const deepLinkHandledRef = useRef(null);
     const [editForm, setEditForm] = useState({});
     const [isProcessing, setIsProcessing] = useState(false);
     const [selectedFile, setSelectedFile] = useState(null);
@@ -254,6 +257,15 @@ const JobsManagement = () => {
             addFieldsAndSave();
         }
     };
+
+    useEffect(() => {
+        const targetId = location.state?.editUserId;
+        if (!targetId || deepLinkHandledRef.current === location || !jobUsers.length) return;
+        const found = jobUsers.find(u => String(u._id) === String(targetId));
+        if (!found) return;
+        deepLinkHandledRef.current = location;
+        handleEditClick(found);
+    }, [location, jobUsers]);
 
     const handleEditClick = (user) => {
         setEditModal({ open: true, user });

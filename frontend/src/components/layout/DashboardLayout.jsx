@@ -68,6 +68,7 @@ import {
 import { useDispatch } from 'react-redux';
 import { logout, updateUser, refreshToken } from '../../features/auth/authSlice';
 import Sidebar from './Sidebar';
+import HeaderSearchBar from './HeaderSearchBar';
 import NotificationPopup from '../shared/NotificationPopup';
 import ChatWidget from '../shared/ChatWidget';
 
@@ -131,6 +132,7 @@ const DashboardLayout = () => {
     };
 
     const isLearner = role === 'student' || role === 'intern';
+    const canGlobalSearch = role === 'admin' || role === 'teacher';
     // Quiz Battle fee ke baghair bhi khelna allowed hai
     const feeAccessAllowedPaths = [`/${role}/dashboard`, `/${role}/courses`, `/${role}/assignments`, `/${role}/notebook`, `/${role}/tests`, `/${role}/attendance`, `/${role}/chat`, `/${role}/discussion-room`, `/${role}/fees`, `/${role}/profile`, `/${role}/settings`, `/${role}/help-support`, `/${role}/quiz-game`];
     const isFeeAccessAllowedPath = feeAccessAllowedPaths.some(path => location.pathname.startsWith(path));
@@ -554,6 +556,9 @@ const DashboardLayout = () => {
 
                             {/* Right: actions (Moved here for mobile top row) */}
                             <div className="flex lg:hidden items-center gap-2 sm:gap-3 shrink-0 relative z-10">
+                                {/* Global Search (Teacher & Admin only) */}
+                                {canGlobalSearch && <HeaderSearchBar />}
+
                                 {/* Refresh Button */}
                                 <button
                                     type="button"
@@ -720,7 +725,10 @@ const DashboardLayout = () => {
                         </div>
 
                         {/* Right: actions (Desktop only) */}
-                        <div className="hidden lg:flex lg:ml-auto items-center gap-1.5 sm:gap-3 shrink-0 relative z-10">
+                        <div className="hidden lg:flex items-center gap-1.5 sm:gap-3 relative z-10 flex-1 min-w-0">
+                            {/* Global Search (Teacher & Admin only) */}
+                            {canGlobalSearch && <HeaderSearchBar />}
+
                             {/* Refresh Button */}
                             <button
                                 type="button"

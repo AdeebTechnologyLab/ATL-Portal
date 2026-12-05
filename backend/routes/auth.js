@@ -1016,6 +1016,19 @@ router.put('/profile', protect, uploadPhoto.single('photo'), async (req, res) =>
 
         const updates = { ...req.body };
 
+        if (req.user.role !== 'admin') {
+            const hasGuardianData = currentUser.guardianName
+                || currentUser.guardianPhone
+                || currentUser.guardianOccupation
+                || currentUser.guardianRelation;
+            if (hasGuardianData) {
+                delete updates.guardianName;
+                delete updates.guardianPhone;
+                delete updates.guardianOccupation;
+                delete updates.guardianRelation;
+            }
+        }
+
         if (requestedEmail) {
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requestedEmail)) {
                 return res.status(400).json({ success: false, message: 'Please enter a valid email address.' });

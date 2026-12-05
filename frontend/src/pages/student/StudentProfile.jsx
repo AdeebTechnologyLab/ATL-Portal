@@ -5,7 +5,7 @@ import {
     User, Mail, Phone, MapPin, Calendar, CreditCard,
     Edit2, Save, X, Camera, BookOpen, GraduationCap, Users, Clock,
     FileText, Briefcase, Globe, Award, Link as LinkIcon, ExternalLink,
-    ListChecks, Sparkles, Paperclip, Plus
+    ListChecks, Sparkles, Paperclip, Plus, Lock
 } from 'lucide-react';
 import { authAPI, enrollmentAPI, settingsAPI } from '../../services/api';
 import { updateUser } from '../../features/auth/authSlice';
@@ -259,6 +259,9 @@ const StudentProfile = () => {
     // Final check: allow editing if setting is on OR if user has no data
     const canEditBio = allowBioEditing || hasNoData;
 
+    const hasGuardianData = !!(profileData.guardianName || profileData.guardianPhone || profileData.guardianOccupation);
+    const canEditGuardian = canEditBio && !hasGuardianData;
+
     const fetchEnrollments = async () => {
         try {
             const response = await enrollmentAPI.getMy();
@@ -330,9 +333,11 @@ const StudentProfile = () => {
             formData.append('dob', editForm.dob || '');
             formData.append('gender', editForm.gender || '');
             formData.append('education', editForm.education || '');
-            formData.append('guardianName', editForm.guardianName || '');
-            formData.append('guardianPhone', editForm.guardianPhone || '');
-            formData.append('guardianOccupation', editForm.guardianOccupation || '');
+            if (!hasGuardianData) {
+                formData.append('guardianName', editForm.guardianName || '');
+                formData.append('guardianPhone', editForm.guardianPhone || '');
+                formData.append('guardianOccupation', editForm.guardianOccupation || '');
+            }
             formData.append('address', editForm.address || '');
             formData.append('city', editForm.city || '');
             formData.append('country', editForm.country || '');
@@ -746,11 +751,17 @@ const StudentProfile = () => {
                         <h2 className="text-base sm:text-xl font-semibold text-gray-900 dark:text-white mb-3 sm:mb-6 flex items-center gap-2">
                             <Users className="w-5 h-5 text-primary" />
                             Guardian Information
+                            {isEditing && hasGuardianData && (
+                                <span className="ml-auto inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
+                                    <Lock className="w-3 h-3" />
+                                    Admin only
+                                </span>
+                            )}
                         </h2>
                         <div className="space-y-4">
-                            <InfoField isEditing={isEditing} editForm={editForm} onChange={handleChange} icon={User} label="Guardian Name" value={profileData.guardianName} name="guardianName" editable={canEditBio} />
-                            <InfoField isEditing={isEditing} editForm={editForm} onChange={handleChange} icon={Phone} label="Guardian Phone" value={profileData.guardianPhone} name="guardianPhone" editable={canEditBio} />
-                            <InfoField isEditing={isEditing} editForm={editForm} onChange={handleChange} icon={Users} label="Guardian Occupation" value={profileData.guardianOccupation} name="guardianOccupation" editable={canEditBio} />
+                            <InfoField isEditing={isEditing} editForm={editForm} onChange={handleChange} icon={User} label="Guardian Name" value={profileData.guardianName} name="guardianName" editable={canEditGuardian} />
+                            <InfoField isEditing={isEditing} editForm={editForm} onChange={handleChange} icon={Phone} label="Guardian Phone" value={profileData.guardianPhone} name="guardianPhone" editable={canEditGuardian} />
+                            <InfoField isEditing={isEditing} editForm={editForm} onChange={handleChange} icon={Users} label="Guardian Occupation" value={profileData.guardianOccupation} name="guardianOccupation" editable={canEditGuardian} />
                         </div>
                     </motion.div>
                 </div>

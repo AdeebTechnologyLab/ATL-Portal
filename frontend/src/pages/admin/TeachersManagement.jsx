@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
     Calendar, GraduationCap, CheckCircle, XCircle, Clock, Shield, Edit2, Save, Download,
@@ -25,6 +26,8 @@ const TeachersManagement = () => {
     const [filterStatus, setFilterStatus] = useState('enrolled');
     const [confirmModal, setConfirmModal] = useState({ open: false, action: null, teacher: null });
     const [editModal, setEditModal] = useState({ open: false, user: null });
+    const location = useLocation();
+    const deepLinkHandledRef = useRef(null);
     const [editForm, setEditForm] = useState({});
     const [selectedFile, setSelectedFile] = useState(null);
     const [isProcessing, setIsProcessing] = useState(false);
@@ -136,6 +139,15 @@ const TeachersManagement = () => {
             setConfirmModal({ open: false, action: null, teacher: null });
         }
     };
+
+    useEffect(() => {
+        const targetId = location.state?.editUserId;
+        if (!targetId || deepLinkHandledRef.current === location || !teachers.length) return;
+        const found = teachers.find(t => String(t._id) === String(targetId));
+        if (!found) return;
+        deepLinkHandledRef.current = location;
+        handleEditClick(found);
+    }, [location, teachers]);
 
     const handleEditClick = (teacher) => {
         setEditModal({ open: true, user: teacher });

@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
     Search, UserCheck, UserX, Trash2, User, Mail, Phone, MapPin,
@@ -32,6 +33,8 @@ const StudentsManagement = () => {
     const [exportConfig, setExportConfig] = useState({ format: 'full', status: 'all', courseId: 'all', campus: 'all' });
     const [coursesList, setCoursesList] = useState([]);
     const [editModal, setEditModal] = useState({ open: false, user: null });
+    const location = useLocation();
+    const deepLinkHandledRef = useRef(null);
     const [editForm, setEditForm] = useState({});
     const [filterStatus, setFilterStatus] = useState('registered');
     const [confirmModal, setConfirmModal] = useState({ open: false, action: null, user: null });
@@ -361,6 +364,15 @@ const StudentsManagement = () => {
         setPhotoPreview(croppedDataUrl);
         setCropperSrc(null);
     };
+
+    useEffect(() => {
+        const targetId = location.state?.editUserId;
+        if (!targetId || deepLinkHandledRef.current === location || !students.length) return;
+        const found = students.find(s => String(s._id) === String(targetId));
+        if (!found) return;
+        deepLinkHandledRef.current = location;
+        handleEditClick(found);
+    }, [location, students]);
 
     const handleEditClick = (student) => {
         setEditModal({ open: true, user: student });

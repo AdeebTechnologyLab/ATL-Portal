@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
     Calendar, GraduationCap, CheckCircle, Clock, BookOpen, Edit2, Save, Download,
@@ -32,6 +33,8 @@ const InternsManagement = () => {
     const [feeRecords, setFeeRecords] = useState([]);
     const [feeLoading, setFeeLoading] = useState(false);
     const [editModal, setEditModal] = useState({ open: false, user: null });
+    const location = useLocation();
+    const deepLinkHandledRef = useRef(null);
     const [editForm, setEditForm] = useState({});
     const [isProcessing, setIsProcessing] = useState(false);
     const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -365,6 +368,15 @@ const InternsManagement = () => {
             setConfirmModal({ open: false, action: null, user: null });
         }
     };
+
+    useEffect(() => {
+        const targetId = location.state?.editUserId;
+        if (!targetId || deepLinkHandledRef.current === location || !interns.length) return;
+        const found = interns.find(i => String(i._id) === String(targetId));
+        if (!found) return;
+        deepLinkHandledRef.current = location;
+        handleEditClick(found);
+    }, [location, interns]);
 
     const handleEditClick = (intern) => {
         let degree = intern.degree || '';
