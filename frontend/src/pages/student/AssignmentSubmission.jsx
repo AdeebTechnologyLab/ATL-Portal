@@ -78,6 +78,7 @@ const AssignmentSubmission = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [selectedAssignment, setSelectedAssignment] = useState(null);
+    const [initialAssignmentId, setInitialAssignmentId] = useState(location.state?.assignmentId || null);
     const [submissionUrl, setSubmissionUrl] = useState('');
     const [submissionText, setSubmissionText] = useState('');
     const [driveStatus, setDriveStatus] = useState({ configured: false, connected: false, googleEmail: '' });
@@ -146,7 +147,20 @@ const AssignmentSubmission = () => {
         } else if (myCourses.length === 1 && !selectedCourseId) {
             setSelectedCourseId(myCourses[0]._id);
         }
+        if (location.state?.assignmentId) {
+            setInitialAssignmentId(location.state.assignmentId);
+        }
     }, [location.state, location.pathname, myCourses, selectedCourseId]);
+
+    // Search bar se kisi specific assignment/project par click karne par uska modal khole
+    useEffect(() => {
+        if (!initialAssignmentId || isLoading) return;
+        const match = assignments.find(a => (a._id || a.id) === initialAssignmentId);
+        if (match) {
+            handleOpenSubmission(match, match.submissions?.[0]);
+            setInitialAssignmentId(null);
+        }
+    }, [assignments, initialAssignmentId, isLoading]);
 
     const fetchMyCourses = async () => {
         setIsLoading(true);

@@ -19,7 +19,7 @@ import {
     MessageSquare,
     Briefcase
 } from 'lucide-react';
-import { userAPI, courseAPI, taskAPI } from '../../services/api';
+import { userAPI, courseAPI, taskAPI, assignmentAPI } from '../../services/api';
 import { useTheme } from '../../context/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import ProfileAvatar from '../ui/ProfileAvatar';
@@ -88,6 +88,26 @@ const getAllTasks = () => {
         .catch(() => tasksCache.data || [])
         .finally(() => { tasksInFlight = null; });
     return tasksInFlight;
+};
+
+const ASSIGNMENTS_TTL = 30000;
+let assignmentsCache = { at: 0, data: null };
+let assignmentsInFlight = null;
+
+const getMyAssignments = () => {
+    if (assignmentsCache.data && Date.now() - assignmentsCache.at < ASSIGNMENTS_TTL) {
+        return Promise.resolve(assignmentsCache.data);
+    }
+    if (assignmentsInFlight) return assignmentsInFlight;
+    assignmentsInFlight = assignmentAPI.getMy()
+        .then(res => {
+            const list = res.data.assignments || [];
+            assignmentsCache = { at: Date.now(), data: list };
+            return list;
+        })
+        .catch(() => assignmentsCache.data || [])
+        .finally(() => { assignmentsInFlight = null; });
+    return assignmentsInFlight;
 };
 
 const buildMenuItems = (role, t) => {
@@ -173,11 +193,27 @@ const HeaderSearchBar = ({ className = '' }) => {
 
         if (role === 'student' || role === 'intern') {
             const q = value.trim().toLowerCase();
-            setResults(buildMenuItems(role, t).filter(m =>
+            const menuResults = buildMenuItems(role, t).filter(m =>
                 m.label.toLowerCase().includes(q) ||
                 (m.keywords && m.keywords.toLowerCase().includes(q))
-            ));
-            setSearching(false);
+            );
+            setResults(menuResults);
+            getMyAssignments().then(list => {
+                if (requestId !== requestIdRef.current) return;
+                const assignmentResults = list
+                    .filter(a => (a.title || '').toLowerCase().includes(q))
+                    .slice(0, 8)
+                    .map(a => ({
+                        type: 'assignment',
+                        id: a._id || a.id,
+                        title: a.title,
+                        courseId: a.course?._id || a.course || '',
+                        courseName: a.course?.title || '',
+                        status: a.submissions?.[0]?.status || 'pending',
+                    }));
+                setResults([...menuResults, ...assignmentResults]);
+                setSearching(false);
+            });
             return;
         }
 
@@ -229,6 +265,12 @@ const HeaderSearchBar = ({ className = '' }) => {
         setMobileOpen(false);
         if (u.type === 'menu') {
             navigate(u.path, { state: u.state });
+            return;
+        }
+        if (u.type === 'assignment') {
+            navigate(`/${role}/assignments`, {
+                state: { tab: 'assignments', courseId: u.courseId, assignmentId: u.id }
+            });
             return;
         }
         if (u.type === 'job') {
@@ -360,7 +402,30 @@ const HeaderSearchBar = ({ className = '' }) => {
                                         </span>
                                         <div className="min-w-0 flex-1">
                                             <p className={`text-sm font-bold truncate ${isDark ? 'text-white' : 'text-gray-900'}`}>{u.label}</p>
-                                            <p className={`text-[11px] truncate mt-0.5 ${isDark ? 'text-white/50' : 'text-gray-500'}`}>{u.path}</p>
+                                        </div>
+                                        <ArrowRight className="w-4 h-4 shrink-0 text-primary transition-transform group-hover:translate-x-1" />
+                                    </>
+                                )}
+                                {u.type === 'assignment' && (
+                                    <>
+                                        <span className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center ${isDark ? 'bg-white/10' : 'bg-primary/10'}`}>
+                                            <FileText className="w-5 h-5 text-primary" />
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <p className={`text-sm font-bold truncate ${isDark ? 'text-white' : 'text-gray-900'}`}>{u.title}</p>
+                                            <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                                                {u.courseName && (
+                                                    <p className={`text-[11px] truncate ${isDark ? 'text-white/50' : 'text-gray-500'}`}>{u.courseName}</p>
+                                                )}
+                                                <span className={`shrink-0 text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${u.status === 'graded'
+                                                    ? 'bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300'
+                                                    : u.status === 'submitted'
+                                                        ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300'
+                                                        : 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
+                                                    }`}>
+                                                    {u.status}
+                                                </span>
+                                            </div>
                                         </div>
                                         <ArrowRight className="w-4 h-4 shrink-0 text-primary transition-transform group-hover:translate-x-1" />
                                     </>
