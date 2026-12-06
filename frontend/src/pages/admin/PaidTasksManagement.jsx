@@ -7,7 +7,7 @@ import Loader, { ButtonLoader } from '../../components/ui/Loader';
 import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import ProfileAvatar from '../../components/ui/ProfileAvatar';
-import { taskAPI, userNotificationAPI, userAPI } from '../../services/api';
+import { taskAPI, userNotificationAPI } from '../../services/api';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { getCategoryIcon, getCategoryColor, getCategoryBg } from '../../utils/taskCategoryIcons';
@@ -35,7 +35,6 @@ const PaidTasksManagement = ({ assigned = false }) => {
     const [editFeedbackData, setEditFeedbackData] = useState({ text: '', rating: 5 });
     const [isSavingFeedback, setIsSavingFeedback] = useState(false);
     const [error, setError] = useState('');
-    const [teachers, setTeachers] = useState([]);
     const [paymentTask, setPaymentTask] = useState(null);
     const [viewingPaymentHistoryTask, setViewingPaymentHistoryTask] = useState(null);
     const [viewingPaymentProof, setViewingPaymentProof] = useState(null);
@@ -134,11 +133,6 @@ const PaidTasksManagement = ({ assigned = false }) => {
     // Fetch tasks on component mount
     useEffect(() => {
         fetchTasks();
-        if (user?.role === 'admin' || assigned) {
-            userAPI.getVerifiedByRole('teacher')
-                .then(res => setTeachers(res.data.data || []))
-                .catch(() => setTeachers([]));
-        }
     }, []);
 
     const fetchTasks = async (silent = false) => {
@@ -1149,77 +1143,6 @@ const PaidTasksManagement = ({ assigned = false }) => {
                                     className="w-full px-4 py-3 border border-gray-200 rounded-xl"
                                 />
                             </div>
-                            {(user?.role === 'admin' || assigned) && <div>
-                                <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-200">
-                                        Assign Teacher <span className="text-red-500">*</span>
-                                    </label>
-                                    {teachers.length > 0 && (
-                                        <div className="flex items-center gap-2">
-                                            <button
-                                                type="button"
-                                                onClick={() => setFormData({ ...formData, jobManagers: teachers.map(teacher => teacher._id) })}
-                                                className="px-3 py-1.5 text-xs font-bold text-primary bg-primary/10 hover:bg-primary/15 rounded-lg transition-colors"
-                                            >
-                                                Select All
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => setFormData({ ...formData, jobManagers: [] })}
-                                                className="px-3 py-1.5 text-xs font-bold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg transition-colors"
-                                            >
-                                                Clear
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
-                                <div className="border border-gray-200 dark:border-gray-700 rounded-xl p-3 sm:p-4 bg-gray-50 dark:bg-gray-900">
-                                    {teachers.length === 0 ? (
-                                        <p className="text-sm text-gray-400 dark:text-gray-500">No teachers available</p>
-                                    ) : (
-                                        <div className="flex flex-wrap items-start gap-3">
-                                            {teachers.map(teacher => {
-                                                const isSelected = formData.jobManagers.some(id => String(id) === String(teacher._id));
-                                                return (
-                                                    <label
-                                                        key={teacher._id}
-                                                        className={`inline-flex w-full sm:w-auto sm:max-w-sm flex-none items-center gap-3 px-3 py-2.5 rounded-xl border cursor-pointer text-left transition-all ${isSelected
-                                                            ? 'border-primary bg-primary/5 dark:bg-primary/10 shadow-sm'
-                                                            : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:border-primary/40 hover:shadow-sm'
-                                                            }`}
-                                                    >
-                                                        <input
-                                                            type="checkbox"
-                                                            checked={isSelected}
-                                                            onChange={(e) => setFormData({
-                                                                ...formData,
-                                                                jobManagers: e.target.checked
-                                                                    ? [...formData.jobManagers, teacher._id]
-                                                                    : formData.jobManagers.filter(id => String(id) !== String(teacher._id))
-                                                            })}
-                                                            className="w-4 h-4 flex-none rounded accent-orange-500 text-orange-500 focus:ring-orange-500"
-                                                        />
-                                                        {teacher.photo ? (
-                                                            <img src={teacher.photo} alt={teacher.name} className="w-9 h-9 flex-none rounded-full object-cover" />
-                                                        ) : (
-                                                            <div className="w-9 h-9 flex-none rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">
-                                                                {teacher.name?.charAt(0)}
-                                                            </div>
-                                                        )}
-                                                        <div className="flex-1 min-w-0">
-                                                            <p className="text-sm font-semibold text-gray-800 dark:text-gray-100 truncate">{teacher.name}</p>
-                                                            <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{teacher.specialization || teacher.email}</p>
-                                                        </div>
-                                                    </label>
-                                                );
-                                            })}
-                                        </div>
-                                    )}
-                                </div>
-                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                                    {formData.jobManagers.length} teacher(s) selected — all selected teachers can edit this job and chat with applicants.
-                                </p>
-                            </div>}
                     </>
                 )}
                     {editingTask && formData.type !== 'product' && (
@@ -1276,7 +1199,7 @@ const PaidTasksManagement = ({ assigned = false }) => {
                         <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 py-3 text-gray-600 hover:bg-gray-100 rounded-xl font-medium">
                             Cancel
                         </button>
-                        <button type="submit" disabled={isLoading || (!editingTask && (user?.role === 'admin' || assigned) && formData.type !== 'product' && formData.jobManagers.length === 0)} className={`flex-1 py-3 text-white rounded-xl font-medium flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${formData.type === 'product' ? 'bg-primary hover:bg-primary' : 'bg-primary hover:bg-purple-700'}`}>
+                        <button type="submit" disabled={isLoading} className={`flex-1 py-3 text-white rounded-xl font-medium flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${formData.type === 'product' ? 'bg-primary hover:bg-primary' : 'bg-primary hover:bg-purple-700'}`}>
                             <ButtonLoader isLoading={isLoading}>
                                 {editingTask ? 'Update ' + (formData.type === 'product' ? 'Item' : 'Task') : 'Create ' + (formData.type === 'product' ? 'Item' : 'Task')}
                             </ButtonLoader>

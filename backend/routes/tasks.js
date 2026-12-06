@@ -142,9 +142,9 @@ router.post('/', protect, authorize('admin', 'teacher'), requireActiveTeacher, u
         const TeacherScreenAssignment = require('../models/TeacherScreenAssignment');
         const isAssignedPaidTask = req.user.role === 'teacher' && !!(await TeacherScreenAssignment.exists({ teacher: req.user._id, screenId: 'paid_tasks' }));
         const canManageManagers = req.user.role === 'admin' || isAssignedPaidTask;
-        if (canManageManagers) {
+        if (canManageManagers && requestedManagers.length) {
             const validTeacherCount = await User.countDocuments({ _id: { $in: requestedManagers }, role: 'teacher', isVerified: true, isActive: { $ne: false } });
-            if (!requestedManagers.length || validTeacherCount !== requestedManagers.length) return res.status(400).json({ success: false, message: 'Please select valid teachers' });
+            if (validTeacherCount !== requestedManagers.length) return res.status(400).json({ success: false, message: 'Please select valid teachers' });
         }
         const task = await PaidTask.create({
             ...bodyData,

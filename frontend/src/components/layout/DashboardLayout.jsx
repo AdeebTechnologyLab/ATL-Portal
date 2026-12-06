@@ -563,7 +563,7 @@ const DashboardLayout = () => {
                                 <button
                                     type="button"
                                 onClick={() => window.location.reload()}
-                                className="rounded-xl transition-all duration-200 bg-[var(--bg-sidebar-dark)] hover:bg-[var(--bg-sidebar)] text-white shadow-sm p-2 sm:p-2.5"
+                                className="rounded-xl transition-all duration-200 bg-[var(--bg-sidebar-dark)] hover:bg-[var(--bg-sidebar)] text-white shadow-sm p-2 sm:p-2.5 flex items-center justify-center"
                                 title={t('layout.refreshPage')}
                                 >
                                     <RefreshCw className="w-5 h-5 shrink-0" />
@@ -601,15 +601,12 @@ const DashboardLayout = () => {
                                     )}
                                 </div>
 
-                                {/* Dark / Light Mode Toggle (tablet only, hidden on phone) */}
+                                {/* Dark / Light Mode Toggle */}
                                 <button
                                     type="button"
                                     onClick={toggleTheme}
                                     title={isDark ? t('layout.switchToLight') : t('layout.switchToDark')}
-                                    className={`hidden sm:flex relative rounded-xl transition-all duration-300 shadow-sm items-center justify-center overflow-hidden p-2 sm:p-2.5 ${isDark
-                                        ? 'bg-primary'
-                                        : 'bg-[var(--bg-sidebar)] text-white'
-                                        }`}
+                                    className="rounded-xl transition-all duration-200 bg-[var(--bg-sidebar-dark)] hover:bg-[var(--bg-sidebar)] text-white shadow-sm p-2 sm:p-2.5 flex items-center justify-center"
                                 >
                                     {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
                                 </button>
@@ -779,10 +776,7 @@ const DashboardLayout = () => {
                                 type="button"
                                 onClick={toggleTheme}
                                 title={isDark ? t('layout.switchToLight') : t('layout.switchToDark')}
-                                className={`relative rounded-xl transition-all duration-300 shadow-sm flex items-center justify-center overflow-hidden p-2.5 sm:w-10 sm:h-10 ${isDark
-                                    ? 'bg-primary text-white'
-                                    : 'bg-[var(--bg-sidebar)] text-white'
-                                    }`}
+                                className="rounded-full transition-all duration-200 bg-[var(--bg-sidebar)] hover:bg-[var(--bg-sidebar-dark)] text-white shadow-md hover:shadow-lg flex items-center justify-center p-2.5 sm:w-10 sm:h-10"
                             >
                                 {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
                             </button>
