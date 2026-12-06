@@ -132,7 +132,7 @@ const DashboardLayout = () => {
     };
 
     const isLearner = role === 'student' || role === 'intern';
-    const canGlobalSearch = role === 'admin' || role === 'teacher';
+    const canGlobalSearch = ['admin', 'teacher', 'student', 'intern', 'job'].includes(role);
     // Quiz Battle fee ke baghair bhi khelna allowed hai
     const feeAccessAllowedPaths = [`/${role}/dashboard`, `/${role}/courses`, `/${role}/assignments`, `/${role}/notebook`, `/${role}/tests`, `/${role}/attendance`, `/${role}/chat`, `/${role}/discussion-room`, `/${role}/fees`, `/${role}/profile`, `/${role}/settings`, `/${role}/help-support`, `/${role}/quiz-game`];
     const isFeeAccessAllowedPath = feeAccessAllowedPaths.some(path => location.pathname.startsWith(path));
@@ -589,7 +589,9 @@ const DashboardLayout = () => {
                                                 <Monitor className="w-4 h-4" /> {installPrompt ? 'Install App' : 'Software Download'}
                                             </button>
                                             <a
-                                                href="#"
+                                                href="https://play.google.com/store/apps/details?id=com.adeebtechlab.apps&hl=en"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
                                                 onClick={() => setShowDownloadMenu(false)}
                                                 className={`flex items-center gap-2 px-3 py-2.5 text-sm font-bold ${isDark ? 'text-white hover:bg-white/10' : 'text-gray-700 hover:bg-gray-50'}`}
                                             >
@@ -599,11 +601,12 @@ const DashboardLayout = () => {
                                     )}
                                 </div>
 
-                                {/* Dark / Light Mode Toggle */}
+                                {/* Dark / Light Mode Toggle (tablet only, hidden on phone) */}
                                 <button
                                     type="button"
                                     onClick={toggleTheme}
-                                    className={`relative rounded-xl transition-all duration-300 shadow-sm flex items-center justify-center overflow-hidden p-2 sm:p-2.5 ${isDark
+                                    title={isDark ? t('layout.switchToLight') : t('layout.switchToDark')}
+                                    className={`hidden sm:flex relative rounded-xl transition-all duration-300 shadow-sm items-center justify-center overflow-hidden p-2 sm:p-2.5 ${isDark
                                         ? 'bg-primary'
                                         : 'bg-[var(--bg-sidebar)] text-white'
                                         }`}
@@ -611,7 +614,7 @@ const DashboardLayout = () => {
                                     {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
                                 </button>
 
-                                {/* Notifications */}
+                            {/* Notifications */}
                                 <div className="relative">
                                     <button
                                         onClick={() => setShowNotifications(!showNotifications)}
@@ -759,7 +762,9 @@ const DashboardLayout = () => {
                                             <Monitor className="w-4 h-4" /> Software Download
                                         </a>
                                         <a
-                                            href="#"
+                                            href="https://play.google.com/store/apps/details?id=com.adeebtechlab.apps&hl=en"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
                                             onClick={() => setShowDownloadMenu(false)}
                                             className={`flex items-center gap-2 px-3 py-2.5 text-sm font-bold ${isDark ? 'text-white hover:bg-white/10' : 'text-gray-700 hover:bg-gray-50'}`}
                                         >
@@ -774,36 +779,12 @@ const DashboardLayout = () => {
                                 type="button"
                                 onClick={toggleTheme}
                                 title={isDark ? t('layout.switchToLight') : t('layout.switchToDark')}
-                                className={`relative rounded-full transition-all duration-300 shadow-md hover:shadow-lg flex items-center justify-center overflow-hidden p-2.5 sm:w-10 sm:h-10 ${isDark
+                                className={`relative rounded-xl transition-all duration-300 shadow-sm flex items-center justify-center overflow-hidden p-2.5 sm:w-10 sm:h-10 ${isDark
                                     ? 'bg-primary text-white'
                                     : 'bg-[var(--bg-sidebar)] text-white'
                                     }`}
                             >
-                                <AnimatePresence mode="wait" initial={false}>
-                                    {isDark ? (
-                                        <motion.span
-                                            key="sun"
-                                            initial={{ rotate: -90, opacity: 0, scale: 0.5 }}
-                                            animate={{ rotate: 0, opacity: 1, scale: 1 }}
-                                            exit={{ rotate: 90, opacity: 0, scale: 0.5 }}
-                                            transition={{ duration: 0.25 }}
-                                            className="flex items-center justify-center shrink-0"
-                                        >
-                                            <Sun className="w-5 h-5" />
-                                        </motion.span>
-                                    ) : (
-                                        <motion.span
-                                            key="moon"
-                                            initial={{ rotate: 90, opacity: 0, scale: 0.5 }}
-                                            animate={{ rotate: 0, opacity: 1, scale: 1 }}
-                                            exit={{ rotate: -90, opacity: 0, scale: 0.5 }}
-                                            transition={{ duration: 0.25 }}
-                                            className="flex items-center justify-center shrink-0"
-                                        >
-                                            <Moon className="w-5 h-5" />
-                                        </motion.span>
-                                    )}
-                                </AnimatePresence>
+                                {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
                             </button>
 
                             {/* Notifications */}

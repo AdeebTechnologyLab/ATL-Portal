@@ -1,8 +1,25 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { Search, X, Loader2, BookOpen, ArrowRight } from 'lucide-react';
-import { userAPI, courseAPI } from '../../services/api';
+import {
+    Search,
+    X,
+    Loader2,
+    BookOpen,
+    ArrowRight,
+    LayoutDashboard,
+    User,
+    ClipboardList,
+    FileText,
+    Zap,
+    Calendar,
+    BarChart3,
+    CreditCard,
+    Award,
+    MessageSquare,
+    Briefcase
+} from 'lucide-react';
+import { userAPI, courseAPI, taskAPI } from '../../services/api';
 import { useTheme } from '../../context/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import ProfileAvatar from '../ui/ProfileAvatar';
@@ -52,6 +69,46 @@ const getTeacherStudents = () => {
     return teacherStudentsInFlight;
 };
 
+const TASKS_TTL = 30000;
+let tasksCache = { at: 0, data: null };
+let tasksInFlight = null;
+
+const getAllTasks = () => {
+    if (tasksCache.data && Date.now() - tasksCache.at < TASKS_TTL) {
+        return Promise.resolve(tasksCache.data);
+    }
+    if (tasksInFlight) return tasksInFlight;
+    tasksInFlight = taskAPI.getAll()
+        .then(res => {
+            const payload = res.data;
+            const list = Array.isArray(payload) ? payload : (Array.isArray(payload?.data) ? payload.data : []);
+            tasksCache = { at: Date.now(), data: list };
+            return list;
+        })
+        .catch(() => tasksCache.data || [])
+        .finally(() => { tasksInFlight = null; });
+    return tasksInFlight;
+};
+
+const buildMenuItems = (role, t) => {
+    const isIntern = role === 'intern';
+    const items = [
+        { id: 'dashboard', label: t('nav.dashboard'), icon: LayoutDashboard, path: `/${role}/dashboard`, keywords: 'dashboard home main' },
+        { id: 'profile', label: t('nav.myProfile'), icon: User, path: `/${role}/profile`, keywords: 'profile account' },
+        { id: 'courses', label: isIntern ? t('nav.mySkills') : t('nav.myCourses'), icon: BookOpen, path: `/${role}/courses`, keywords: 'courses skills learning' },
+        { id: 'notebook', label: 'Notebook', icon: ClipboardList, path: `/${role}/notebook`, keywords: 'notebook class logs notes' },
+        { id: 'assignments', label: isIntern ? t('nav.dailyTask') : t('nav.assignments'), icon: FileText, path: `/${role}/assignments`, keywords: 'assignments tasks project projects' },
+        { id: 'tests', label: t('nav.myTests'), icon: Zap, path: `/${role}/tests`, keywords: 'tests quiz' },
+        { id: 'attendance', label: t('nav.myAttendance'), icon: Calendar, path: `/${role}/attendance`, keywords: 'attendance' },
+        { id: 'marks', label: t('nav.marksSheet'), icon: BarChart3, path: `/${role}/marks`, keywords: 'marks grades result' },
+        { id: 'fees', label: t('nav.feePayment'), icon: CreditCard, path: `/${role}/fees`, keywords: 'fees payment' },
+        { id: 'certificates', label: t('nav.certificates'), icon: Award, path: `/${role}/courses`, state: { tab: 'completed' }, keywords: 'certificates' },
+        { id: 'discussion-room', label: 'Discussion Room', icon: MessageSquare, path: `/${role}/discussion-room`, keywords: 'discussion room chat' },
+        { id: 'chat', label: 'Teacher Chat', icon: MessageSquare, path: `/${role}/chat`, keywords: 'teacher chat message' },
+    ];
+    return items.map(item => ({ ...item, type: 'menu' }));
+};
+
 const HeaderSearchBar = ({ className = '' }) => {
     const { t } = useTranslation();
     const { isDark } = useTheme();
@@ -63,23 +120,41 @@ const HeaderSearchBar = ({ className = '' }) => {
     const [results, setResults] = useState([]);
     const [open, setOpen] = useState(false);
     const [searching, setSearching] = useState(false);
+    const [mobileOpen, setMobileOpen] = useState(false);
     const timerRef = useRef(null);
     const containerRef = useRef(null);
+    const inputRef = useRef(null);
     const requestIdRef = useRef(0);
 
     useEffect(() => {
         setOpen(false);
         setQuery('');
         setResults([]);
+        setMobileOpen(false);
     }, [location.pathname]);
 
     useEffect(() => {
         const onClickOutside = (e) => {
-            if (containerRef.current && !containerRef.current.contains(e.target)) setOpen(false);
+            if (containerRef.current && !containerRef.current.contains(e.target)) {
+                setOpen(false);
+                setMobileOpen(false);
+            }
         };
         document.addEventListener('mousedown', onClickOutside);
         return () => document.removeEventListener('mousedown', onClickOutside);
     }, []);
+
+    const openMobileSearch = () => {
+        setMobileOpen(true);
+        setTimeout(() => inputRef.current?.focus(), 60);
+    };
+
+    const closeMobileSearch = () => {
+        setMobileOpen(false);
+        setOpen(false);
+        setQuery('');
+        setResults([]);
+    };
 
     useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); }, []);
 
@@ -96,6 +171,16 @@ const HeaderSearchBar = ({ className = '' }) => {
         setOpen(true);
         setSearching(true);
 
+        if (role === 'student' || role === 'intern') {
+            const q = value.trim().toLowerCase();
+            setResults(buildMenuItems(role, t).filter(m =>
+                m.label.toLowerCase().includes(q) ||
+                (m.keywords && m.keywords.toLowerCase().includes(q))
+            ));
+            setSearching(false);
+            return;
+        }
+
         if (role === 'teacher') {
             const q = value.trim().toLowerCase();
             getTeacherStudents().then(list => {
@@ -107,25 +192,49 @@ const HeaderSearchBar = ({ className = '' }) => {
                 ));
                 setSearching(false);
             });
-        } else {
-            timerRef.current = setTimeout(async () => {
-                try {
-                    const res = await userAPI.search(value.trim());
-                    if (requestId !== requestIdRef.current) return;
-                    setResults((res.data.data || []).filter(u => u.role !== 'admin'));
-                } catch {
-                    if (requestId === requestIdRef.current) setResults([]);
-                } finally {
-                    if (requestId === requestIdRef.current) setSearching(false);
-                }
-            }, 300);
+            return;
         }
+
+        if (role === 'job') {
+            const q = value.trim().toLowerCase();
+            getAllTasks().then(list => {
+                if (requestId !== requestIdRef.current) return;
+                setResults(list.filter(task =>
+                    (task.title || '').toLowerCase().includes(q) ||
+                    (task.skills || '').toLowerCase().includes(q) ||
+                    (task.category || '').toLowerCase().includes(q)
+                ).slice(0, 20).map(task => ({ ...task, type: 'job' })));
+                setSearching(false);
+            });
+            return;
+        }
+
+        timerRef.current = setTimeout(async () => {
+            try {
+                const res = await userAPI.search(value.trim());
+                if (requestId !== requestIdRef.current) return;
+                setResults((res.data.data || []).filter(u => u.role !== 'admin'));
+            } catch {
+                if (requestId === requestIdRef.current) setResults([]);
+            } finally {
+                if (requestId === requestIdRef.current) setSearching(false);
+            }
+        }, 300);
     };
 
     const handleSelect = (u) => {
         setOpen(false);
         setQuery('');
         setResults([]);
+        setMobileOpen(false);
+        if (u.type === 'menu') {
+            navigate(u.path, { state: u.state });
+            return;
+        }
+        if (u.type === 'job') {
+            navigate('/job/tasks', { state: { tab: 'available', searchQuery: u.title } });
+            return;
+        }
         if (role === 'teacher') {
             if (u.courseId) {
                 navigate(`/teacher/course/${u.courseId}`, {
@@ -148,34 +257,70 @@ const HeaderSearchBar = ({ className = '' }) => {
     };
 
     return (
-        <div ref={containerRef} className={`relative hidden sm:block min-w-0 flex-1 ${className}`}>
-            <div className={`flex items-center gap-2 rounded-xl border transition-all duration-200 px-3 sm:px-4 py-2 sm:py-2.5 w-full ${isDark ? 'bg-white/5 border-white/10' : 'bg-gray-50 border-gray-200'} focus-within:border-primary focus-within:shadow-md focus-within:shadow-primary/10 ${isDark ? 'focus-within:bg-white/10' : 'focus-within:bg-white'}`}>
-                <Search className="w-4 h-4 shrink-0 text-primary" />
-                <input
-                    type="text"
-                    value={query}
-                    onChange={(e) => handleQueryChange(e.target.value)}
-                    onFocus={() => { if (query.trim()) setOpen(true); }}
-                    onKeyDown={(e) => {
-                        if (e.key === 'Enter' && results[0]) { e.preventDefault(); handleSelect(results[0]); }
-                        if (e.key === 'Escape') setOpen(false);
-                    }}
-                    placeholder={role === 'teacher' ? t('layout.searchStudents') : t('layout.searchUsers')}
-                    className={`min-w-0 flex-1 bg-transparent border-none outline-none text-xs sm:text-sm ${isDark ? 'text-white placeholder:text-white/40' : 'text-gray-700 placeholder:text-gray-400'}`}
-                />
-                {query && (
-                    <button
-                        type="button"
-                        onClick={() => handleQueryChange('')}
-                        className="shrink-0"
-                        title={t('layout.clearSearch')}
-                    >
-                        <X className="w-3.5 h-3.5 text-gray-400 hover:text-gray-600" />
-                    </button>
-                )}
-            </div>
+        <div
+            ref={containerRef}
+            className={`relative min-w-0 sm:flex-1 ${mobileOpen
+                ? 'fixed inset-x-0 top-0 z-[200] p-3 shadow-2xl border-b ' + (isDark ? 'bg-[var(--bg-sidebar)] border-white/10' : 'bg-white border-gray-100')
+                : ''} ${className}`}
+        >
+            {/* Phone: search icon instead of the bar */}
+            {!mobileOpen && (
+                <button
+                    type="button"
+                    onClick={openMobileSearch}
+                    className={`sm:hidden rounded-xl transition-all duration-200 bg-[var(--bg-sidebar-dark)] hover:bg-[var(--bg-sidebar)] text-white shadow-sm p-2 sm:p-2.5 active:scale-95`}
+                    title={t('layout.search')}
+                    aria-label={t('layout.search')}
+                >
+                    <Search className="w-5 h-5" />
+                </button>
+            )}
 
-            {open && (
+            <div className={`${mobileOpen ? 'block' : 'hidden sm:block'}`}>
+                <div className={`flex items-center gap-2 rounded-xl border transition-all duration-200 px-3 sm:px-4 py-2 sm:py-2.5 w-full ${isDark ? 'bg-white/5 border-white/10' : 'bg-gray-50 border-gray-200'} focus-within:border-primary focus-within:shadow-md focus-within:shadow-primary/10 ${isDark ? 'focus-within:bg-white/10' : 'focus-within:bg-white'}`}>
+                    <Search className="w-4 h-4 shrink-0 text-primary" />
+                    <input
+                        ref={inputRef}
+                        type="text"
+                        value={query}
+                        onChange={(e) => handleQueryChange(e.target.value)}
+                        onFocus={() => { if (query.trim()) setOpen(true); }}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' && results[0]) { e.preventDefault(); handleSelect(results[0]); }
+                            if (e.key === 'Escape') { setOpen(false); if (mobileOpen) closeMobileSearch(); }
+                        }}
+                        placeholder={
+                            role === 'teacher' ? t('layout.searchStudents')
+                                : (role === 'student' || role === 'intern') ? t('layout.searchMenu')
+                                    : role === 'job' ? t('layout.searchJobs')
+                                        : t('layout.searchUsers')
+                        }
+                        className={`min-w-0 flex-1 bg-transparent border-none outline-none text-xs sm:text-sm ${isDark ? 'text-white placeholder:text-white/40' : 'text-gray-700 placeholder:text-gray-400'}`}
+                    />
+                    {query && (
+                        <button
+                            type="button"
+                            onClick={() => handleQueryChange('')}
+                            className="shrink-0"
+                            title={t('layout.clearSearch')}
+                        >
+                            <X className="w-3.5 h-3.5 text-gray-400 hover:text-gray-600" />
+                        </button>
+                    )}
+                    {mobileOpen && (
+                        <button
+                            type="button"
+                            onClick={closeMobileSearch}
+                            className="shrink-0 pl-1"
+                            title={t('layout.clearSearch')}
+                            aria-label={t('layout.clearSearch')}
+                        >
+                            <X className="w-4 h-4 text-gray-400 hover:text-gray-600" />
+                        </button>
+                    )}
+                </div>
+
+                {open && (
                 <div
                     className={`absolute top-full right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] shadow-2xl border overflow-hidden z-[100] animate-[fadeIn_0.15s_ease-out] ${isDark ? 'bg-[var(--bg-sidebar)] border-white/10' : 'bg-white border-gray-100'}`}
                 >
@@ -193,52 +338,94 @@ const HeaderSearchBar = ({ className = '' }) => {
                                 <p className={`text-xs font-medium ${isDark ? 'text-white/50' : 'text-gray-500'}`}>
                                     {role === 'teacher'
                                         ? t('layout.noStudentsFound', { query: query.trim() })
-                                        : t('layout.noUsersFound')}
+                                        : (role === 'student' || role === 'intern')
+                                            ? t('layout.noMenuItemsFound', { query: query.trim() })
+                                            : role === 'job'
+                                                ? t('layout.noJobsFound', { query: query.trim() })
+                                                : t('layout.noUsersFound')}
                                 </p>
                             </div>
                         )}
                         {results.map((u, idx) => (
                             <button
-                                key={u.id || u._id || idx}
+                                key={u.id || u._id || u.path || idx}
                                 type="button"
                                 onClick={() => handleSelect(u)}
                                 className={`w-full flex items-center gap-3 p-3 text-left transition-colors group ${idx < results.length - 1 ? `border-b ${isDark ? 'border-white/5' : 'border-gray-50'}` : ''} ${isDark ? 'hover:bg-white/5' : 'hover:bg-gray-50'}`}
                             >
-                                <ProfileAvatar
-                                    src={u.photo}
-                                    name={u.name}
-                                    size="md"
-                                    shape="rounded-xl"
-                                    border={isDark ? 'border border-white/10' : 'border-2 border-gray-100'}
-                                />
-                                <div className="min-w-0 flex-1">
-                                    <div className="flex items-center gap-1.5 flex-wrap">
-                                        <p className={`text-sm font-bold truncate ${isDark ? 'text-white' : 'text-gray-900'}`}>{u.name}</p>
-                                        {u.rollNo && (
-                                            <span className="shrink-0 text-[10px] font-black text-red-500 bg-red-50 px-1.5 py-0.5 rounded border border-red-100 dark:bg-red-500/10 dark:border-red-500/20 dark:text-red-400">
-                                                {u.rollNo}
-                                            </span>
-                                        )}
-                                        <span className={`shrink-0 text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${roleBadgeClass(u)}`}>
-                                            {t(`roles.${u.role}`)}
+                                {u.type === 'menu' && (
+                                    <>
+                                        <span className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center ${isDark ? 'bg-white/10' : 'bg-primary/10'}`}>
+                                            <u.icon className="w-5 h-5 text-primary" />
                                         </span>
-                                    </div>
-                                    {u.email && (
-                                        <p className={`text-[11px] truncate mt-0.5 ${isDark ? 'text-white/50' : 'text-gray-500'}`}>{u.email}</p>
-                                    )}
-                                    {u.courseName && (
-                                        <p className="text-[11px] text-primary font-bold mt-1 flex items-center gap-1">
-                                            <BookOpen className="w-3 h-3 shrink-0" />
-                                            <span className="truncate">{u.courseName}</span>
-                                        </p>
-                                    )}
-                                </div>
-                                <ArrowRight className="w-4 h-4 shrink-0 text-primary transition-transform group-hover:translate-x-1" />
+                                        <div className="min-w-0 flex-1">
+                                            <p className={`text-sm font-bold truncate ${isDark ? 'text-white' : 'text-gray-900'}`}>{u.label}</p>
+                                            <p className={`text-[11px] truncate mt-0.5 ${isDark ? 'text-white/50' : 'text-gray-500'}`}>{u.path}</p>
+                                        </div>
+                                        <ArrowRight className="w-4 h-4 shrink-0 text-primary transition-transform group-hover:translate-x-1" />
+                                    </>
+                                )}
+                                {u.type === 'job' && (
+                                    <>
+                                        <span className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center ${isDark ? 'bg-white/10' : 'bg-primary/10'}`}>
+                                            <Briefcase className="w-5 h-5 text-primary" />
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <p className={`text-sm font-bold truncate ${isDark ? 'text-white' : 'text-gray-900'}`}>{u.title}</p>
+                                            <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                                                {u.skills && (
+                                                    <p className={`text-[11px] truncate ${isDark ? 'text-white/50' : 'text-gray-500'}`}>{u.skills}</p>
+                                                )}
+                                                {u.budget && (
+                                                    <span className="shrink-0 text-[10px] font-black text-primary bg-primary/10 px-1.5 py-0.5 rounded">
+                                                        {u.budget}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <ArrowRight className="w-4 h-4 shrink-0 text-primary transition-transform group-hover:translate-x-1" />
+                                    </>
+                                )}
+                                {!u.type && (
+                                    <>
+                                        <ProfileAvatar
+                                            src={u.photo}
+                                            name={u.name}
+                                            size="md"
+                                            shape="rounded-xl"
+                                            border={isDark ? 'border border-white/10' : 'border-2 border-gray-100'}
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                <p className={`text-sm font-bold truncate ${isDark ? 'text-white' : 'text-gray-900'}`}>{u.name}</p>
+                                                {u.rollNo && (
+                                                    <span className="shrink-0 text-[10px] font-black text-red-500 bg-red-50 px-1.5 py-0.5 rounded border border-red-100 dark:bg-red-500/10 dark:border-red-500/20 dark:text-red-400">
+                                                        {u.rollNo}
+                                                    </span>
+                                                )}
+                                                <span className={`shrink-0 text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${roleBadgeClass(u)}`}>
+                                                    {t(`roles.${u.role}`)}
+                                                </span>
+                                            </div>
+                                            {u.email && (
+                                                <p className={`text-[11px] truncate mt-0.5 ${isDark ? 'text-white/50' : 'text-gray-500'}`}>{u.email}</p>
+                                            )}
+                                            {u.courseName && (
+                                                <p className="text-[11px] text-primary font-bold mt-1 flex items-center gap-1">
+                                                    <BookOpen className="w-3 h-3 shrink-0" />
+                                                    <span className="truncate">{u.courseName}</span>
+                                                </p>
+                                            )}
+                                        </div>
+                                        <ArrowRight className="w-4 h-4 shrink-0 text-primary transition-transform group-hover:translate-x-1" />
+                                    </>
+                                )}
                             </button>
                         ))}
                     </div>
                 </div>
             )}
+            </div>
         </div>
     );
 };

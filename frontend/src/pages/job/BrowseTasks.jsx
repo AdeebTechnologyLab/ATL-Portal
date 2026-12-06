@@ -57,6 +57,9 @@ const BrowseTasks = () => {
         if (location.state?.tab) {
             setActiveTab(location.state.tab);
         }
+        if (location.state?.searchQuery) {
+            setSearchQuery(location.state.searchQuery);
+        }
     }, [location.state]);
 
     const openGallery = (task) => {
