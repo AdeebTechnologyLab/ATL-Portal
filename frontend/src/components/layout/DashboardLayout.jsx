@@ -555,7 +555,7 @@ const DashboardLayout = () => {
                             </div>
 
                             {/* Right: actions (Moved here for mobile top row) */}
-                            <div className="flex lg:hidden items-center gap-2 sm:gap-3 shrink-0 relative z-10">
+                            <div className="flex lg:hidden items-center gap-2 sm:gap-3 flex-1 min-w-0 justify-end relative z-10">
                                 {/* Global Search (Teacher & Admin only) */}
                                 {canGlobalSearch && <HeaderSearchBar />}
 

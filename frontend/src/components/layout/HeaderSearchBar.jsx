@@ -148,9 +148,9 @@ const HeaderSearchBar = ({ className = '' }) => {
     };
 
     return (
-        <div ref={containerRef} className={`relative hidden sm:block min-w-0 lg:flex-1 ${className}`}>
-            <div className={`flex items-center gap-2 rounded-full border transition-all duration-200 px-3 sm:px-4 py-2 sm:py-2.5 w-36 sm:w-44 lg:w-full ${isDark ? 'bg-white/5 border-white/10' : 'bg-gray-50 border-gray-200'} focus-within:border-primary focus-within:shadow-md focus-within:shadow-primary/10 ${isDark ? 'focus-within:bg-white/10' : 'focus-within:bg-white'}`}>
-                <Search className="w-4 h-4 shrink-0 text-gray-400" />
+        <div ref={containerRef} className={`relative hidden sm:block min-w-0 flex-1 ${className}`}>
+            <div className={`flex items-center gap-2 rounded-xl border transition-all duration-200 px-3 sm:px-4 py-2 sm:py-2.5 w-full ${isDark ? 'bg-white/5 border-white/10' : 'bg-gray-50 border-gray-200'} focus-within:border-primary focus-within:shadow-md focus-within:shadow-primary/10 ${isDark ? 'focus-within:bg-white/10' : 'focus-within:bg-white'}`}>
+                <Search className="w-4 h-4 shrink-0 text-primary" />
                 <input
                     type="text"
                     value={query}
@@ -177,7 +177,7 @@ const HeaderSearchBar = ({ className = '' }) => {
 
             {open && (
                 <div
-                    className={`absolute top-full right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] rounded-2xl shadow-2xl border overflow-hidden z-[100] animate-[fadeIn_0.15s_ease-out] ${isDark ? 'bg-[var(--bg-sidebar)] border-white/10' : 'bg-white border-gray-100'}`}
+                    className={`absolute top-full right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] shadow-2xl border overflow-hidden z-[100] animate-[fadeIn_0.15s_ease-out] ${isDark ? 'bg-[var(--bg-sidebar)] border-white/10' : 'bg-white border-gray-100'}`}
                 >
                     <div className={`px-3 py-2.5 border-b flex items-center justify-between ${isDark ? 'border-white/10' : 'border-gray-100'}`}>
                         <span className={`text-[10px] font-black uppercase tracking-widest ${isDark ? 'text-white/40' : 'text-gray-400'}`}>
