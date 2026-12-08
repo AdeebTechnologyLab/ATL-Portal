@@ -21,6 +21,8 @@ const projectData = (project, linkedTotals = {}) => {
     const companyTotal = companies.reduce((sum, company) => sum + Number(company.totalPayable || 0), 0);
     const developerPaid = Number(linkedTotals.teamExpense ?? savedDeveloperPaid);
     const clientTotal = Number(plain.clientTotal || 0);
+    const purchases = (plain.purchases || []).map(purchase => (purchase.toObject ? purchase.toObject() : purchase));
+    const purchaseCost = purchases.length ? purchases.reduce((sum, purchase) => sum + Number(purchase.totalPayable || 0), 0) : Number(plain.purchaseCost || 0);
     const clientReceived = Number(linkedTotals.income ?? plain.clientReceived ?? 0);
     const clientDue = Math.max(0, clientTotal - clientReceived);
     const developerDue = Math.max(0, developerTotal - developerPaid);
@@ -29,12 +31,16 @@ const projectData = (project, linkedTotals = {}) => {
         ...plain,
         developers,
         companies,
+        purchases,
         clientReceived,
+        purchaseCost,
         status: developerTotal > 0 && developerDue === 0 ? 'completed' : 'processing',
         metrics: {
             developerTotal,
             developerPaid,
             companyTotal,
+            purchaseCost,
+            remaining: clientTotal - purchaseCost - developerTotal - companyTotal,
             clientDue,
             developerDue,
             currentCash: developerDue
@@ -85,12 +91,23 @@ router.put('/projects/:id', async (req, res) => {
     try {
         const project = await FinanceProject.findOne({ _id: req.params.id, assignedTeachers: req.user._id });
         if (!project) return res.status(404).json({ success: false, message: 'Project not found or not assigned to you' });
-        const { name, clientName, clientPhone, clientTotal, clientReceived, developers, companies, status, startDate, completionDate, description } = req.body;
+        const { name, clientName, clientPhone, clientTotal, purchases, purchaseCost, clientReceived, developers, companies, status, startDate, completionDate, description } = req.body;
         const updates = {};
         if (name !== undefined) updates.name = name;
         if (clientName !== undefined) updates.clientName = clientName;
         if (clientPhone !== undefined) updates.clientPhone = clientPhone;
         if (clientTotal !== undefined) updates.clientTotal = Number(clientTotal || 0);
+        if (purchases !== undefined) {
+            updates.purchases = (purchases || []).map(purchase => ({
+                name: purchase.name || '',
+                designation: purchase.designation || '',
+                percentage: Number(purchase.percentage || 0),
+                totalPayable: Number(purchase.totalPayable || 0)
+            }));
+            updates.purchaseCost = updates.purchases.reduce((sum, purchase) => sum + purchase.totalPayable, 0);
+        } else if (purchaseCost !== undefined) {
+            updates.purchaseCost = Number(purchaseCost || 0);
+        }
         if (clientReceived !== undefined) updates.clientReceived = Number(clientReceived || 0);
         if (developers !== undefined) updates.developers = developers;
         if (companies !== undefined) updates.companies = companies;

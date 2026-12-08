@@ -27,38 +27,55 @@ const projectData = (project, linkedTotals = {}) => {
     const developerPaid = Number(linkedTotals.teamExpense ?? savedDeveloperPaid);
     const companyPaid = Number(linkedTotals.companyExpense ?? savedCompanyPaid);
     const clientTotal = Number(plain.clientTotal || 0);
+    const purchases = (plain.purchases || []).map(purchase => (purchase.toObject ? purchase.toObject() : purchase));
+    const purchaseCost = purchases.length ? purchases.reduce((sum, purchase) => sum + Number(purchase.totalPayable || 0), 0) : Number(plain.purchaseCost || 0);
     const clientReceived = Number(linkedTotals.income ?? plain.clientReceived ?? 0);
     const clientDue = Math.max(0, clientTotal - clientReceived);
     const developerDue = Math.max(0, developerTotal - developerPaid);
     const companyDue = Math.max(0, companyTotal - companyPaid);
+    const remaining = clientTotal - purchaseCost - developerTotal - companyTotal;
 
     return {
         ...plain,
         developers,
         companies,
+        purchases,
         clientReceived,
+        purchaseCost,
         status: developerTotal > 0 && developerDue === 0 ? 'completed' : 'processing',
         metrics: {
             developerTotal,
             developerPaid,
             companyTotal,
             companyPaid,
+            purchaseCost,
+            remaining,
             clientDue,
             developerDue,
             companyDue,
-            expectedProfit: companyTotal || clientTotal - developerTotal,
+            expectedProfit: companyTotal || clientTotal - purchaseCost - developerTotal,
             currentCash: developerDue,
             financialStatus: clientDue === 0 && developerDue === 0 && companyDue === 0 ? 'cleared' : 'outstanding'
         }
     };
 };
 
-const normalizeProjectPayload = body => ({
-    name: body.name,
-    clientName: body.clientName,
-    clientPhone: body.clientPhone || '',
-    clientTotal: Number(body.clientTotal || 0),
-    clientReceived: Number(body.clientReceived || 0),
+const normalizeProjectPayload = body => {
+    const purchases = (body.purchases || []).map(purchase => ({
+        name: purchase.name || '',
+        designation: purchase.designation || '',
+        percentage: Number(purchase.percentage || 0),
+        totalPayable: Number(purchase.totalPayable || 0)
+    }));
+    const purchaseCost = purchases.length ? purchases.reduce((sum, purchase) => sum + purchase.totalPayable, 0) : Number(body.purchaseCost || 0);
+    return {
+        name: body.name,
+        clientName: body.clientName,
+        clientPhone: body.clientPhone || '',
+        clientTotal: Number(body.clientTotal || 0),
+        purchaseCost,
+        purchases,
+        clientReceived: Number(body.clientReceived || 0),
     developers: (body.developers || []).map(developer => ({
         name: developer.name,
         designation: developer.designation || '',
@@ -78,7 +95,8 @@ const normalizeProjectPayload = body => ({
     completionDate: body.status === 'completed' ? (body.completionDate || new Date()) : null,
     description: body.description || '',
     assignedTeachers: (body.assignedTeachers || []).map(id => id.toString ? id.toString() : id)
-});
+    };
+};
 
 router.get('/', async (req, res) => {
     try {

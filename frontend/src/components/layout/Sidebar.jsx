@@ -625,8 +625,6 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
                 ...(jobChatSummary.totalAssigned > 0 ? [{ id: 'job-chat', labelKey: 'Job Chat', icon: MessageSquare, path: '/job/job-chat', badge: jobChatSummary.totalUnread }] : []),
                 { id: 'completed', labelKey: 'Completed', icon: Award, path: '/job/tasks', state: { tab: 'completed' } },
                 { id: 'payments', labelKey: 'Payments', icon: Wallet, path: '/job/payments' },
-                { id: 'expired', labelKey: 'Expired', icon: Clock, path: '/job/tasks', state: { tab: 'expired' } },
-                { id: 'showcase', labelKey: 'Feedback', icon: MessageSquare, path: '/job/tasks', state: { tab: 'showcase' } },
                 { id: 'profile', labelKey: 'nav.myProfile', icon: User, path: '/job/profile' },
                 { id: 'discussion-room', labelKey: 'Discussion Room', icon: MessageSquare, path: '/job/discussion-room', badge: discussionUnread },
             ],

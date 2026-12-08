@@ -49,13 +49,14 @@ const BrowseTasks = () => {
     const [galleryOpen, setGalleryOpen] = useState(false);
     const [galleryImages, setGalleryImages] = useState([]);
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
+    const [expandedFeedback, setExpandedFeedback] = useState({});
 
     const location = useLocation();
     const navigate = useNavigate();
     
     useEffect(() => {
         if (location.state?.tab) {
-            setActiveTab(location.state.tab);
+            setActiveTab(['showcase', 'expired'].includes(location.state.tab) ? 'available' : location.state.tab);
         }
         if (location.state?.searchQuery) {
             setSearchQuery(location.state.searchQuery);
@@ -227,14 +228,27 @@ const BrowseTasks = () => {
     // Get expired tasks (deadline passed without assignment)
     const expiredTasks = tasks.filter(t => t.status === 'open' && isExpired(t));
 
+    const showcaseTasks = completedShowcase.filter(task => task.feedback?.length > 0);
+
     const getCurrentTasks = () => {
         switch (activeTab) {
             case 'applied': return appliedTasks;
             case 'assigned': return assignedTasks;
             case 'completed': return completedTasks;
-            case 'expired': return expiredTasks;
-            case 'showcase': return completedShowcase.filter(task => task.feedback?.length > 0);
-            default: return availableTasks;
+            default: {
+                // Sab posts ek list mein (dedupe by _id): available -> expired -> applied -> assigned -> completed -> baqi -> showcase
+                const seen = new Set();
+                const merged = [];
+                [availableTasks, expiredTasks, appliedTasks, assignedTasks, completedTasks, tasks, showcaseTasks].forEach(list =>
+                    list.forEach(t => {
+                        const id = String(t?._id || '');
+                        if (!id || seen.has(id)) return;
+                        seen.add(id);
+                        merged.push(t);
+                    })
+                );
+                return merged;
+            }
         }
     };
 
@@ -529,7 +543,7 @@ const BrowseTasks = () => {
 
                             {/* Actions */}
                             <div className="pt-3 sm:pt-4 border-t border-gray-100 dark:border-slate-700 space-y-2.5">
-                                {expired && activeTab !== 'showcase' && (
+                                {expired && (
                                     <div className="w-full py-2.5 bg-gray-100 text-gray-400 rounded-xl font-medium text-center flex items-center justify-center gap-2 cursor-not-allowed">
                                         <AlertCircle className="w-4 h-4" />
                                         Deadline Over
@@ -547,7 +561,7 @@ const BrowseTasks = () => {
                                 {hasApplied(task) && !assigned && (
                                     <div className="text-center text-sm text-gray-500 py-2">Application under review</div>
                                 )}
-                                {assigned && !submitted && activeTab !== 'showcase' && (
+                                {assigned && !submitted && (
                                     <div className="flex gap-2">
                                         <button
                                             onClick={() => { setSelectedTask(task); setSubmitModalOpen(true); }}
@@ -577,7 +591,7 @@ const BrowseTasks = () => {
                                             <Eye className="w-4 h-4" />
                                             View Payment
                                         </button>
-                                        {activeTab !== 'showcase' && !hasUserFeedback && (
+                                        {!hasUserFeedback && (
                                             <>
                                                 <div className="text-center text-xs text-amber-600 mb-1">
                                                     Action Required: Please leave feedback to complete this task.
@@ -592,70 +606,81 @@ const BrowseTasks = () => {
                                         )}
                                     </div>
                                 )}
-                                {activeTab === 'showcase' && task.feedback && task.feedback.length > 0 && (
-                                    <div className="mt-4 space-y-3 bg-indigo-50/50 dark:bg-gray-900 p-4 rounded-xl border border-indigo-100 dark:border-gray-700">
-                                        <p className="text-xs font-bold text-indigo-700 dark:text-primary uppercase tracking-widest">Jobber Feedback</p>
-                                        {task.feedback.map((f, i) => (
-                                            <div key={i} className="border-t border-indigo-100 dark:border-gray-700 pt-2 first:border-0 first:pt-0">
-                                                <div className="flex items-center gap-2 mb-1">
-                                                    <div className="flex items-center gap-2">
-                                                        <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center overflow-hidden border border-indigo-200 shadow-sm">
-                                                            {f.user?.photo ? (
-                                                                <img src={f.user.photo} alt={f.user.name} className="w-full h-full object-cover" />
-                                                            ) : (
-                                                            <span className="text-xs font-bold text-indigo-600 dark:text-primary">{(f.user?.name || 'A').charAt(0)}</span>
-                                                            )}
-                                                        </div>
-                                                        <div>
-                                                            <span className="block text-sm font-semibold text-indigo-900 dark:text-white">{f.user?.name || 'Anonymous'}</span>
-                                                            <div className="flex text-amber-500 text-xs mt-0.5" aria-label={`${f.rating || 0} out of 5 stars`}>
-                                                                {[...Array(5)].map((_, starIndex) => (
-                                                                    <span key={starIndex}>{starIndex < (f.rating || 0) ? '★' : '☆'}</span>
-                                                                ))}
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <p className="text-sm text-indigo-800 dark:text-gray-300 italic">"{f.text}"</p>
-                                                <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-1">Total Earnings: Rs {Number(f.user?.totalEarnings || 0).toLocaleString()}</p>
-                                                <div className="hidden" aria-hidden="true">
-                                                    {[...Array(5)].map((_, starIndex) => (
-                                                        <span key={starIndex}>{starIndex < (f.rating || 0) ? '★' : '☆'}</span>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
                             </div>
 
-                            {task.applicants?.length > 0 && !expired && activeTab !== 'showcase' && (
+                            {task.applicants?.length > 0 && !expired && (
                                 <div className="mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-gray-100 dark:border-slate-700">
                                     <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">
                                         Applied Users ({getUniqueApplicants(task).length})
                                     </p>
-                                    <div className="flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto no-scrollbar pb-1">
+                                    <div className="flex flex-nowrap gap-2 overflow-x-auto no-scrollbar pb-1">
                                         {getUniqueApplicants(task).map((applicant, applicantIndex) => (
                                             <div
                                                 key={applicant.user?._id || applicantIndex}
-                                                className="flex flex-none items-center gap-2 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-full pr-3 py-1 pl-1"
+                                                title={applicant.user?.name || 'Applicant'}
+                                                className="flex-none w-9 h-9 rounded-full overflow-hidden bg-gradient-to-br from-primary to-indigo-600 flex items-center justify-center text-white text-xs font-bold shrink-0 border-2 border-white dark:border-slate-700 shadow-sm"
                                             >
-                                                <div className="w-7 h-7 rounded-full overflow-hidden bg-gradient-to-br from-primary to-indigo-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
-                                                    {applicant.user?.photo ? (
-                                                        <img src={applicant.user.photo} alt={applicant.user?.name || 'Applicant'} className="w-full h-full object-cover" />
-                                                    ) : (
-                                                        applicant.user?.name?.charAt(0) || '?'
-                                                    )}
-                                                </div>
-                                                <span className="text-xs font-semibold text-gray-700 dark:text-slate-300 whitespace-nowrap">
-                                                    {applicant.user?.name || 'Applicant'} · Rs {Number(applicant.user?.totalEarnings || 0).toLocaleString()}
-                                                </span>
+                                                {applicant.user?.photo ? (
+                                                    <img src={applicant.user.photo} alt={applicant.user?.name || 'Applicant'} className="w-full h-full object-cover" />
+                                                ) : (
+                                                    applicant.user?.name?.charAt(0) || '?'
+                                                )}
                                             </div>
                                         ))}
                                     </div>
                                 </div>
                             )}
 
+                            {task.feedback && task.feedback.length > 0 && (
+                                <div className="mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-gray-100 dark:border-slate-700 space-y-3 bg-indigo-50/50 dark:bg-gray-900 p-4 rounded-xl border border-indigo-100 dark:border-gray-700">
+                                    <p className="text-xs font-bold text-indigo-700 dark:text-primary uppercase tracking-widest">Jobber Feedback</p>
+                                    {task.feedback.map((f, i) => (
+                                        <div key={i} className="border-t border-indigo-100 dark:border-gray-700 pt-2 first:border-0 first:pt-0">
+                                            <div className="flex items-center gap-2 mb-1">
+                                                <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center overflow-hidden border border-indigo-200 shadow-sm">
+                                                    {f.user?.photo ? (
+                                                        <img src={f.user.photo} alt={f.user.name} className="w-full h-full object-cover" />
+                                                    ) : (
+                                                        <span className="text-xs font-bold text-indigo-600 dark:text-primary">{(f.user?.name || 'A').charAt(0)}</span>
+                                                    )}
+                                                </div>
+                                                <div>
+                                                    <span className="block text-sm font-semibold text-indigo-900 dark:text-white">{f.user?.name || 'Anonymous'}</span>
+                                                    <div className="flex items-center gap-2" aria-label={`${f.rating || 0} out of 5 stars`}>
+                                                        <div className="flex text-amber-500 text-xs mt-0.5">
+                                                            {[...Array(5)].map((_, starIndex) => (
+                                                                <span key={starIndex}>{starIndex < (f.rating || 0) ? '★' : '☆'}</span>
+                                                            ))}
+                                                        </div>
+                                                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">Earnings: Rs {Number(f.user?.totalEarnings || 0).toLocaleString()}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {(() => {
+                                                const fbKey = `${task._id}-${i}`;
+                                                const isExpanded = expandedFeedback[fbKey];
+                                                const isLong = (f.text || '').length > 120;
+                                                return (
+                                                    <div className="flex items-start gap-1.5">
+                                                        <p className={`flex-1 text-sm text-indigo-800 dark:text-gray-300 italic ${!isExpanded && isLong ? 'line-clamp-1' : ''}`}>
+                                                            "{f.text}"
+                                                        </p>
+                                                        {isLong && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setExpandedFeedback(prev => ({ ...prev, [fbKey]: !prev[fbKey] }))}
+                                                                className="shrink-0 text-sm font-bold text-primary hover:underline"
+                                                            >
+                                                                {isExpanded ? 'Read less' : 'Read more'}
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })()}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                         </motion.div>
                     );
                 })}

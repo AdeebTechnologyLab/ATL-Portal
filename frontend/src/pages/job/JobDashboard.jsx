@@ -5,12 +5,14 @@ import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import {
-    Briefcase, Clock, FileText, CheckCircle, XCircle, AlertCircle
+    Briefcase, Clock, FileText, CheckCircle, XCircle, AlertCircle, ChevronRight, Upload
 } from 'lucide-react';
 import { taskAPI } from '../../services/api';
 import { formatDate } from '../../utils/dateFormatter';
 import { getSocketURL } from '../../config/apiBaseUrl';
 import ProfileCompletionBanner from '../../components/shared/ProfileCompletionBanner';
+import Modal from '../../components/ui/Modal';
+import { ButtonLoader } from '../../components/ui/Loader';
 
 const JobDashboard = () => {
     const loadingGifUrl = useLoadingGifUrl();
@@ -19,6 +21,13 @@ const JobDashboard = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [tasks, setTasks] = useState([]);
     const [assignedTasks, setAssignedTasks] = useState([]);
+    const [action, setAction] = useState(null); // { type: 'apply'|'submit'|'feedback'|'info', task, infoTitle, infoText }
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [actionError, setActionError] = useState('');
+    const [applyMessage, setApplyMessage] = useState('');
+    const [submission, setSubmission] = useState({ notes: '', projectLink: '', bankName: '', accountName: '', accountNumber: '', requestedAmount: '' });
+    const [submissionFile, setSubmissionFile] = useState(null);
+    const [feedbackData, setFeedbackData] = useState({ rating: 5, text: '' });
 
     const SOCKET_URL = getSocketURL();
     useEffect(() => {
@@ -53,13 +62,101 @@ const JobDashboard = () => {
         }
     };
 
-    const applicationSteps = [
-        { id: 1, title: 'Account Created', status: 'completed', date: formatDate(user?.createdAt) || 'Done' },
-        { id: 2, title: 'Profile Complete', status: user?.phone ? 'completed' : 'current', date: user?.phone ? 'Done' : 'In Progress' },
-        { id: 3, title: 'Browse Tasks', status: tasks.length > 0 ? 'completed' : 'pending', date: tasks.length > 0 ? 'Available' : 'Pending' },
-        { id: 4, title: 'Apply for Tasks', status: assignedTasks.length > 0 ? 'completed' : 'pending', date: assignedTasks.length > 0 ? 'Applied' : 'Pending' },
-        { id: 5, title: 'Complete Work', status: 'pending', date: 'Pending' },
-    ];
+    const isAssignedToTask = (task) => {
+        const userId = String(user?.id || user?._id);
+        if (!task?.assignedTo) return false;
+        if (Array.isArray(task.assignedTo)) {
+            return task.assignedTo.some(u => String(u?._id || u) === userId);
+        }
+        return String(task.assignedTo?._id || task.assignedTo) === userId;
+    };
+
+    const userId = String(user?.id || user?._id);
+
+    const getMyApplication = task => (task.applicants || [])
+        .filter(a => String(a.user?._id || a.user) === userId)
+        .sort((a, b) => (b.cycle || 1) - (a.cycle || 1))[0];
+
+    const getMySubmission = (task, cycle) => (task.submissions || [])
+        .filter(s => String(s.user?._id || s.user) === userId && (s.cycle || 1) === cycle)
+        .sort((a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0))[0];
+
+    const getMyPayment = (task, cycle) => [...(task.paymentHistory || [])]
+        .reverse()
+        .find(p => String(p.user?._id || p.user) === userId && (p.cycle || 1) === cycle);
+
+    const getMyFeedback = (task, cycle) => (task.feedback || [])
+        .filter(f => String(f.user?._id || f.user) === userId && (f.cycle || 1) === cycle)
+        .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))[0];
+
+    const taskActivityDate = task => new Date(
+        getMyPayment(task, getMyApplication(task)?.cycle || 1)?.paidAt ||
+        task.assignedAt || getMyApplication(task)?.appliedAt || task.createdAt || 0
+    ).getTime();
+
+    const myTasks = Array.isArray(assignedTasks) ? assignedTasks : [];
+
+    const overviewStats = (() => {
+        const applied = myTasks.filter(t => !!getMyApplication(t)).length;
+        const assigned = myTasks.filter(t => isAssignedToTask(t)).length;
+        const submitted = myTasks.filter(t => {
+            const cycle = getMyApplication(t)?.cycle || 1;
+            return !!getMySubmission(t, cycle) && !getMyPayment(t, cycle);
+        }).length;
+        const earned = myTasks.reduce((sum, t) => {
+            const cycle = getMyApplication(t)?.cycle || 1;
+            const payment = getMyPayment(t, cycle);
+            return sum + (Number(payment?.amount) || 0);
+        }, 0);
+        const pendingFeedback = myTasks.filter(t => {
+            const cycle = getMyApplication(t)?.cycle || 1;
+            return !!getMyPayment(t, cycle) && !getMyFeedback(t, cycle);
+        }).length;
+        return { applied, assigned, submitted, earned, pendingFeedback };
+    })();
+
+    const inProgressTasks = myTasks.filter(task => {
+        const cycle = getMyApplication(task)?.cycle || 1;
+        const paid = !!getMyPayment(task, cycle);
+        const feedbackDone = !!getMyFeedback(task, cycle);
+        return !(paid && feedbackDone);
+    });
+    const buildJobSteps = (task) => {
+        const app = getMyApplication(task);
+        const cycle = app?.cycle || 1;
+        const submission = getMySubmission(task, cycle);
+        const payment = getMyPayment(task, cycle);
+        const feedback = getMyFeedback(task, cycle);
+        const requested = !!submission && Number(String(submission.requestedAmount || 0).toString().replace(/,/g, '')) > 0;
+
+        const stepsDef = [
+            { id: 1, title: 'Job Apply', done: !!app, date: app?.appliedAt, action: 'apply' },
+            { id: 2, title: 'Job Assign', done: isAssignedToTask(task), date: task.assignedAt, action: 'info-assign' },
+            { id: 3, title: 'Project Submit', done: !!submission, date: submission?.submittedAt, action: 'submit' },
+            { id: 4, title: 'Payment Request', done: requested, date: submission?.submittedAt, action: 'submit' },
+            { id: 5, title: 'Payment Received', done: !!payment, date: payment?.paidAt, action: 'info-payment' },
+            { id: 6, title: 'Feedback and Complete', done: !!feedback, date: feedback?.createdAt, action: 'feedback' },
+        ];
+
+        let currentTaken = false;
+        return stepsDef.map(step => {
+            let status;
+            if (step.done) status = 'completed';
+            else if (!currentTaken) { status = 'current'; currentTaken = true; }
+            else status = 'pending';
+            return {
+                id: step.id,
+                title: step.title,
+                status,
+                action: step.action,
+                date: step.done ? formatDate(step.date) : 'Pending'
+            };
+        });
+    };
+
+    const jobCards = [...(inProgressTasks.length ? inProgressTasks : myTasks)]
+        .sort((a, b) => taskActivityDate(b) - taskActivityDate(a))
+        .map(task => ({ task, steps: buildJobSteps(task) }));
 
     const getStatusIcon = (status) => {
         switch (status) {
@@ -71,6 +168,90 @@ const JobDashboard = () => {
                 return <AlertCircle className="w-6 h-6 text-gray-300" />;
             default:
                 return <XCircle className="w-6 h-6 text-red-500" />;
+        }
+    };
+
+    const openStepAction = (task, step) => {
+        if (step.status === 'completed' || !step.action) return;
+        setActionError('');
+        if (step.action === 'apply') {
+            setApplyMessage('');
+            setAction({ type: 'apply', task });
+        } else if (step.action === 'submit') {
+            setSubmission({ notes: '', projectLink: '', bankName: '', accountName: '', accountNumber: '', requestedAmount: '' });
+            setSubmissionFile(null);
+            setAction({ type: 'submit', task });
+        } else if (step.action === 'feedback') {
+            setFeedbackData({ rating: 5, text: '' });
+            setAction({ type: 'feedback', task });
+        } else if (step.action === 'info-assign') {
+            setAction({
+                type: 'info', task,
+                infoTitle: 'Job Assign',
+                infoText: 'Aapki application review ho rahi hai. Admin aapko job assign karega — tab tak yahan par iska status update hota rahega.'
+            });
+        } else if (step.action === 'info-payment') {
+            setAction({
+                type: 'info', task,
+                infoTitle: 'Payment Received',
+                infoText: 'Payment admin ke complete karne ke baad yahan show hoga. Payment milte hi yeh step green ho jayega.'
+            });
+        }
+    };
+
+    const handleApply = async () => {
+        if (!applyMessage.trim() || !action?.task) return;
+        setIsSubmitting(true);
+        setActionError('');
+        try {
+            await taskAPI.apply(action.task._id, applyMessage.trim());
+            setAction(null);
+            await fetchDashboardData();
+        } catch (err) {
+            setActionError(err.response?.data?.message || 'Failed to apply. Please try again.');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleSubmitWork = async () => {
+        if (!action?.task) return;
+        if (!submission.notes.trim() || !submission.bankName.trim() || !submission.accountName.trim() || !submission.accountNumber.trim() || !submission.requestedAmount) {
+            setActionError('Please fill all required fields');
+            return;
+        }
+        setIsSubmitting(true);
+        setActionError('');
+        try {
+            const formData = new FormData();
+            formData.append('notes', submission.notes);
+            formData.append('projectLink', submission.projectLink.trim());
+            if (submissionFile) formData.append('file', submissionFile);
+            const accountDetails = `Bank: ${submission.bankName} | Account Name: ${submission.accountName} | Account Number: ${submission.accountNumber}`;
+            formData.append('accountDetails', accountDetails);
+            formData.append('requestedAmount', submission.requestedAmount.replace(/,/g, ''));
+            await taskAPI.submit(action.task._id, formData);
+            setAction(null);
+            await fetchDashboardData();
+        } catch (err) {
+            setActionError(err.response?.data?.message || 'Failed to submit. Please try again.');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleFeedback = async () => {
+        if (!feedbackData.text.trim() || !action?.task) return;
+        setIsSubmitting(true);
+        setActionError('');
+        try {
+            await taskAPI.addFeedback(action.task._id, feedbackData);
+            setAction(null);
+            await fetchDashboardData();
+        } catch (err) {
+            setActionError(err.response?.data?.message || 'Failed to submit feedback.');
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -90,8 +271,8 @@ const JobDashboard = () => {
                 animate={{ opacity: 1, y: 0 }}
                 className="bg-gradient-to-r from-primary to-primary-dark rounded-2xl p-4 sm:p-8 text-white relative overflow-hidden"
             >
-                <div className="flex items-center justify-between">
-                    <div>
+                <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
                         <h1 className="text-xl sm:text-3xl font-bold mb-1 sm:mb-2 break-words">
                             Welcome, {user?.name || 'Applicant'}! 👋
                         </h1>
@@ -99,79 +280,57 @@ const JobDashboard = () => {
                             Browse available tasks and track your work!
                         </p>
                     </div>
+                    <button
+                        onClick={() => navigate('/job/tasks', { state: { tab: 'available' } })}
+                        className="flex-none inline-flex items-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 bg-white text-primary text-xs sm:text-sm font-black rounded-xl shadow-lg hover:bg-gray-100 active:scale-95 transition-all"
+                    >
+                        <Briefcase className="w-4 h-4" />
+                        Find Job
+                    </button>
                 </div>
             </motion.div>
 
             <ProfileCompletionBanner />
 
             {/* Stats Overview */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.1 }}
-                    className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-3.5 sm:p-6 shadow-sm border border-gray-100 dark:border-slate-700"
-                >
-                    <h2 className="text-base sm:text-xl font-semibold text-gray-900 dark:text-white mb-3 sm:mb-6 flex items-center gap-2">
-                        <FileText className="w-5 h-5 text-primary" />
-                        Task Overview
-                    </h2>
+            <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1 }}
+                className="bg-white dark:bg-slate-900 rounded-2xl p-3.5 sm:p-6 shadow-sm border border-gray-100 dark:border-slate-700"
+            >
+                <h2 className="text-base sm:text-xl font-semibold text-gray-900 dark:text-white mb-3 sm:mb-6 flex items-center gap-2">
+                    <FileText className="w-5 h-5 text-primary" />
+                    Task Overview
+                </h2>
 
-                    <div className="grid grid-cols-2 gap-2.5 sm:gap-6">
-                        <div className="p-3 sm:p-4 bg-purple-50 dark:bg-purple-950/20 rounded-xl border border-purple-100 dark:border-purple-900">
-                            <p className="text-[10px] sm:text-sm text-gray-500 dark:text-slate-400 mb-1">Available Tasks</p>
-                            <p className="text-xl sm:text-2xl font-bold text-purple-900 dark:text-purple-300">{tasks.length}</p>
-                        </div>
-                        <div className="p-3 sm:p-4 bg-green-50 dark:bg-emerald-950/20 rounded-xl border border-green-100 dark:border-emerald-900">
-                            <p className="text-[10px] sm:text-sm text-gray-500 dark:text-slate-400 mb-1">My Assigned Tasks</p>
-                            <p className="text-xl sm:text-2xl font-bold text-green-900 dark:text-emerald-300">{assignedTasks.length}</p>
-                        </div>
-                        <div className="p-3 sm:p-4 bg-blue-50 dark:bg-blue-950/20 rounded-xl border border-blue-100 dark:border-blue-900 min-w-0">
-                            <p className="text-[10px] sm:text-sm text-gray-500 dark:text-slate-400 mb-1">Location</p>
-                            <p className="text-sm sm:text-base font-semibold text-blue-900 dark:text-blue-300 capitalize break-words">{user?.location || 'Not set'}</p>
-                        </div>
-                        <div className="p-3 sm:p-4 bg-primary/5 dark:bg-orange-950/20 rounded-xl border border-primary/10 dark:border-orange-900">
-                            <p className="text-[10px] sm:text-sm text-gray-500 dark:text-slate-400 mb-1">Account Status</p>
-                            <p className="text-sm sm:text-base font-semibold text-orange-900 dark:text-orange-300">{user?.isActive ? 'Active' : 'Pending'}</p>
-                        </div>
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
+                    <div className="p-3 sm:p-4 bg-purple-50 dark:bg-purple-950/20 rounded-xl border border-purple-100 dark:border-purple-900">
+                        <p className="text-[10px] sm:text-sm text-gray-500 dark:text-slate-400 mb-1">Available Tasks</p>
+                        <p className="text-xl sm:text-2xl font-bold text-purple-900 dark:text-purple-300">{tasks.length}</p>
                     </div>
-                </motion.div>
-
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.2 }}
-                    className="bg-white dark:bg-slate-900 rounded-2xl p-3.5 sm:p-6 shadow-sm border border-gray-100 dark:border-slate-700"
-                >
-                    <h2 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white mb-3 sm:mb-4">Quick Actions</h2>
-                    <div className="grid grid-cols-2 lg:grid-cols-1 gap-2.5 sm:gap-3">
-                        <button
-                            onClick={() => navigate('/job/tasks')}
-                            className="w-full flex flex-col sm:flex-row items-center gap-2 sm:gap-3 p-3 sm:p-4 bg-purple-50 dark:bg-purple-950/20 rounded-xl hover:bg-primary/10 transition-colors"
-                        >
-                            <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
-                                <Briefcase className="w-5 h-5 text-primary" />
-                            </div>
-                            <div className="text-center sm:text-left">
-                                <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white">Job Posting</h3>
-                                <p className="hidden sm:block text-sm text-primary">Find available job postings</p>
-                            </div>
-                        </button>
-                        <button
-                            onClick={() => navigate('/job/profile')}
-                            className="w-full flex flex-col sm:flex-row items-center gap-2 sm:gap-3 p-3 sm:p-4 bg-gray-50 dark:bg-slate-800 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors"
-                        >
-                            <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
-                                <FileText className="w-5 h-5 text-gray-600" />
-                            </div>
-                            <div className="text-center sm:text-left">
-                                <p className="text-sm sm:text-base font-semibold text-gray-900 dark:text-white">My Profile</p>
-                                <p className="hidden sm:block text-sm text-gray-600 dark:text-slate-400">Update your information</p>
-                            </div>
-                        </button>
+                    <div className="p-3 sm:p-4 bg-blue-50 dark:bg-blue-950/20 rounded-xl border border-blue-100 dark:border-blue-900">
+                        <p className="text-[10px] sm:text-sm text-gray-500 dark:text-slate-400 mb-1">Applied Jobs</p>
+                        <p className="text-xl sm:text-2xl font-bold text-blue-900 dark:text-blue-300">{overviewStats.applied}</p>
                     </div>
-                </motion.div>
-            </div>
+                    <div className="p-3 sm:p-4 bg-green-50 dark:bg-emerald-950/20 rounded-xl border border-green-100 dark:border-emerald-900">
+                        <p className="text-[10px] sm:text-sm text-gray-500 dark:text-slate-400 mb-1">Assigned Job</p>
+                        <p className="text-xl sm:text-2xl font-bold text-green-900 dark:text-emerald-300">{overviewStats.assigned}</p>
+                    </div>
+                    <div className="p-3 sm:p-4 bg-amber-50 dark:bg-amber-950/20 rounded-xl border border-amber-100 dark:border-amber-900">
+                        <p className="text-[10px] sm:text-sm text-gray-500 dark:text-slate-400 mb-1">Awaiting Payment</p>
+                        <p className="text-xl sm:text-2xl font-bold text-amber-900 dark:text-amber-300">{overviewStats.submitted}</p>
+                    </div>
+                    <div className="p-3 sm:p-4 bg-rose-50 dark:bg-rose-950/20 rounded-xl border border-rose-100 dark:border-rose-900">
+                        <p className="text-[10px] sm:text-sm text-gray-500 dark:text-slate-400 mb-1">Feedback Pending</p>
+                        <p className="text-xl sm:text-2xl font-bold text-rose-900 dark:text-rose-300">{overviewStats.pendingFeedback}</p>
+                    </div>
+                    <div className="p-3 sm:p-4 bg-emerald-50 dark:bg-emerald-950/20 rounded-xl border border-emerald-100 dark:border-emerald-900">
+                        <p className="text-[10px] sm:text-sm text-gray-500 dark:text-slate-400 mb-1">Total Earned</p>
+                        <p className="text-xl sm:text-2xl font-bold text-emerald-900 dark:text-emerald-300 break-words">Rs {overviewStats.earned.toLocaleString('en-US')}</p>
+                    </div>
+                </div>
+            </motion.div>
 
             {/* Progress Steps */}
             <motion.div
@@ -180,34 +339,73 @@ const JobDashboard = () => {
                 transition={{ delay: 0.3 }}
                 className="bg-white dark:bg-slate-900 rounded-2xl p-3.5 sm:p-6 shadow-sm border border-gray-100 dark:border-slate-700"
             >
-                <h2 className="text-base sm:text-xl font-semibold text-gray-900 dark:text-white mb-3 sm:mb-6 flex items-center gap-2">
+                <h2 className="text-base sm:text-xl font-semibold text-gray-900 dark:text-white mb-1 sm:mb-2 flex items-center gap-2">
                     <Clock className="w-5 h-5 text-primary" />
-                    Getting Started
+                    My Job
                 </h2>
 
-                <div className="space-y-1 sm:space-y-4">
-                    {applicationSteps.map((step, index) => (
-                        <div key={step.id} className="flex items-start gap-3 sm:gap-4">
-                            <div className="flex flex-col items-center">
-                                {getStatusIcon(step.status)}
-                                {index < applicationSteps.length - 1 && (
-                                    <div className={`w-0.5 h-9 sm:h-12 ${step.status === 'completed' ? 'bg-green-300' : 'bg-gray-200 dark:bg-slate-700'
-                                        }`} />
-                                )}
+                {jobCards.length === 0 ? (
+                    <div className="text-center py-6 sm:py-8">
+                        <FileText className="w-10 h-10 text-gray-300 dark:text-slate-600 mx-auto mb-3" />
+                        <p className="text-sm sm:text-base font-medium text-gray-500 dark:text-slate-400">No job yet</p>
+                        <p className="text-xs sm:text-sm text-gray-400 dark:text-slate-500 mt-1">Browse tasks and apply — your job progress will show up here.</p>
+                        <button
+                            onClick={() => navigate('/job/tasks')}
+                            className="mt-4 px-5 py-2.5 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-primary-dark transition-colors"
+                        >
+                            Browse Tasks
+                        </button>
+                    </div>
+                ) : (
+                    <div className="flex flex-col gap-4 md:flex-row md:overflow-x-auto md:snap-x md:no-scrollbar md:pb-2">
+                        {jobCards.map(({ task, steps }) => (
+                            <div
+                                key={task._id}
+                                className="w-full flex-none md:snap-start md:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.67rem)] xl:w-[calc(25%-0.75rem)] border border-gray-100 dark:border-slate-700 rounded-2xl p-3 sm:p-4 bg-gray-50/60 dark:bg-slate-800/40 text-left"
+                            >
+                                <div className="mb-3 pb-3 border-b border-gray-100 dark:border-slate-700">
+                                    <p className="text-[10px] font-black uppercase tracking-wider text-gray-400 dark:text-slate-500 mb-1">Project</p>
+                                    <p className="text-sm sm:text-base font-bold text-gray-900 dark:text-white break-words">{task.title}</p>
+                                </div>
+                                <div className="space-y-1 sm:space-y-3">
+                                    {steps.map((step, index) => {
+                                        const clickable = step.status !== 'completed' && !!step.action;
+                                        return (
+                                            <div
+                                                key={step.id}
+                                                onClick={() => openStepAction(task, step)}
+                                                className={`flex items-start gap-2.5 sm:gap-3 ${clickable ? 'cursor-pointer group/step -mx-1.5 px-1.5 py-1 rounded-xl hover:bg-primary/5 transition-colors' : ''}`}
+                                            >
+                                                <div className="flex flex-col items-center">
+                                                    {getStatusIcon(step.status)}
+                                                    {index < steps.length - 1 && (
+                                                        <div className={`w-0.5 h-7 sm:h-10 ${step.status === 'completed' ? 'bg-green-300' : 'bg-gray-200 dark:bg-slate-700'
+                                                            }`} />
+                                                    )}
+                                                </div>
+                                                <div className={`flex-1 pb-2 sm:pb-3 min-w-0 ${step.status === 'current' ? 'bg-blue-50 dark:bg-blue-950/20 -mx-1.5 px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl' : ''}`}>
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <h3 className={`font-medium ${step.status === 'pending' ? 'text-gray-400' : 'text-gray-900'
+                                                            } dark:text-white text-xs sm:text-sm break-words`}>
+                                                            {step.title}
+                                                        </h3>
+                                                        {clickable && (
+                                                            <ChevronRight className="w-3.5 h-3.5 text-primary shrink-0 opacity-70 group-hover/step:opacity-100 group-hover/step:translate-x-0.5 transition-all" />
+                                                        )}
+                                                    </div>
+                                                    <p className={`text-xs sm:text-sm ${step.status === 'pending' ? 'text-gray-300' : 'text-gray-500'
+                                                        }`}>
+                                                        {step.date}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
                             </div>
-                            <div className={`flex-1 pb-3 sm:pb-4 ${step.status === 'current' ? 'bg-blue-50 dark:bg-blue-950/20 -mx-2 sm:-mx-4 px-2 sm:px-4 py-2 sm:py-3 rounded-xl' : ''}`}>
-                                <h3 className={`font-medium ${step.status === 'pending' ? 'text-gray-400' : 'text-gray-900'
-                                    } dark:text-white text-sm sm:text-base`}>
-                                    {step.title}
-                                </h3>
-                                <p className={`text-sm ${step.status === 'pending' ? 'text-gray-300' : 'text-gray-500'
-                                    }`}>
-                                    {step.date}
-                                </p>
-                            </div>
-                        </div>
-                    ))}
-                </div>
+                        ))}
+                    </div>
+                )}
             </motion.div>
 
             {/* Info Box */}
@@ -247,6 +445,170 @@ const JobDashboard = () => {
                     </div>
                 </div>
             </motion.div>
+
+            {/* Step Action Modals */}
+            <Modal isOpen={!!action && action.type === 'apply'} onClose={() => setAction(null)} title="Apply for Job" size="md" centerOnMobile>
+                {action?.task && (
+                    <div className="space-y-4">
+                        <div className="p-4 bg-primary/5 rounded-xl">
+                            <h3 className="font-semibold text-gray-900 dark:text-white">{action.task.title}</h3>
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">Why should we hire you? *</label>
+                            <textarea
+                                value={applyMessage}
+                                onChange={(e) => setApplyMessage(e.target.value)}
+                                placeholder="Write your application message..."
+                                rows={4}
+                                className="w-full px-4 py-3 border border-gray-200 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary outline-none"
+                            />
+                        </div>
+                        {actionError && <p className="text-sm text-red-500">{actionError}</p>}
+                        <div className="flex gap-3 pt-2">
+                            <button onClick={() => setAction(null)} className="flex-1 py-3 text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-xl font-medium">Cancel</button>
+                            <button
+                                onClick={handleApply}
+                                disabled={!applyMessage.trim() || isSubmitting}
+                                className="flex-1 py-3 bg-primary hover:bg-primary-dark text-white rounded-xl font-medium flex items-center justify-center gap-2 disabled:opacity-50"
+                            >
+                                <ButtonLoader isLoading={isSubmitting}>Submit Application</ButtonLoader>
+                            </button>
+                        </div>
+                    </div>
+                )}
+            </Modal>
+
+            <Modal isOpen={!!action && action.type === 'submit'} onClose={() => setAction(null)} title="Submit Your Work" size="md" centerOnMobile>
+                {action?.task && (
+                    <div className="space-y-4">
+                        <div className="p-4 bg-gray-50 dark:bg-slate-800 rounded-xl">
+                            <h3 className="font-semibold text-gray-900 dark:text-white">{action.task.title}</h3>
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">Work Description / Notes *</label>
+                            <textarea
+                                value={submission.notes}
+                                onChange={(e) => setSubmission({ ...submission, notes: e.target.value })}
+                                placeholder="Describe what you've completed..."
+                                rows={3}
+                                className="w-full px-4 py-3 border border-gray-200 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary outline-none"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">Project Link</label>
+                            <input
+                                type="url"
+                                value={submission.projectLink}
+                                onChange={(e) => setSubmission({ ...submission, projectLink: e.target.value })}
+                                placeholder="https://..."
+                                className="w-full px-4 py-3 border border-gray-200 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary outline-none"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">File (optional)</label>
+                            <label className="flex items-center justify-center gap-2 w-full px-4 py-3 border border-dashed border-gray-300 dark:border-slate-600 rounded-xl cursor-pointer hover:bg-gray-50 dark:hover:bg-slate-800 text-sm text-gray-600 dark:text-slate-300">
+                                <Upload className="w-4 h-4" />
+                                {submissionFile ? submissionFile.name : 'Choose file'}
+                                <input type="file" className="hidden" onChange={(e) => setSubmissionFile(e.target.files?.[0] || null)} />
+                            </label>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">Bank Name *</label>
+                                <input value={submission.bankName} onChange={(e) => setSubmission({ ...submission, bankName: e.target.value })} placeholder="Bank" className="w-full px-4 py-3 border border-gray-200 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary outline-none" />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">Account Name *</label>
+                                <input value={submission.accountName} onChange={(e) => setSubmission({ ...submission, accountName: e.target.value })} placeholder="Account title" className="w-full px-4 py-3 border border-gray-200 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary outline-none" />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">Account Number *</label>
+                                <input value={submission.accountNumber} onChange={(e) => setSubmission({ ...submission, accountNumber: e.target.value })} placeholder="IBAN / Account #" className="w-full px-4 py-3 border border-gray-200 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary outline-none" />
+                            </div>
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">Requested Amount (Rs) *</label>
+                            <input
+                                inputMode="numeric"
+                                value={submission.requestedAmount}
+                                onChange={(e) => {
+                                    const digits = e.target.value.replace(/[^\d]/g, '');
+                                    setSubmission({ ...submission, requestedAmount: digits ? Number(digits).toLocaleString('en-US') : '' });
+                                }}
+                                placeholder="0"
+                                className="w-full px-4 py-3 border border-gray-200 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary outline-none"
+                            />
+                        </div>
+                        {actionError && <p className="text-sm text-red-500">{actionError}</p>}
+                        <div className="flex gap-3 pt-2">
+                            <button onClick={() => setAction(null)} className="flex-1 py-3 text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-xl font-medium">Cancel</button>
+                            <button
+                                onClick={handleSubmitWork}
+                                disabled={isSubmitting}
+                                className="flex-1 py-3 bg-primary hover:bg-primary-dark text-white rounded-xl font-medium flex items-center justify-center gap-2 disabled:opacity-50"
+                            >
+                                <ButtonLoader isLoading={isSubmitting}>Submit Work</ButtonLoader>
+                            </button>
+                        </div>
+                    </div>
+                )}
+            </Modal>
+
+            <Modal isOpen={!!action && action.type === 'feedback'} onClose={() => setAction(null)} title="Share Your Experience" size="md" centerOnMobile>
+                {action?.task && (
+                    <div className="space-y-4">
+                        <div className="p-4 bg-indigo-50 dark:bg-indigo-950/20 rounded-xl">
+                            <h3 className="font-semibold text-indigo-900 dark:text-indigo-300">{action.task.title}</h3>
+                            <p className="text-sm text-indigo-600 dark:text-indigo-400 mt-1">Submit feedback for this completed task</p>
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2 text-center">Your Rating</label>
+                            <div className="flex justify-center gap-2 text-3xl">
+                                {[1, 2, 3, 4, 5].map((star) => (
+                                    <button
+                                        key={star}
+                                        onClick={() => setFeedbackData({ ...feedbackData, rating: star })}
+                                        className={`transition-colors ${feedbackData.rating >= star ? 'text-amber-500' : 'text-gray-300 dark:text-slate-600'}`}
+                                    >
+                                        ★
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">Write your feedback *</label>
+                            <textarea
+                                value={feedbackData.text}
+                                onChange={(e) => setFeedbackData({ ...feedbackData, text: e.target.value })}
+                                placeholder="How was your experience working on this task?"
+                                rows={4}
+                                className="w-full px-4 py-3 border border-gray-200 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary outline-none"
+                            />
+                        </div>
+                        {actionError && <p className="text-sm text-red-500">{actionError}</p>}
+                        <div className="flex gap-3 pt-2">
+                            <button onClick={() => setAction(null)} className="flex-1 py-3 text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-xl font-medium">Cancel</button>
+                            <button
+                                onClick={handleFeedback}
+                                disabled={!feedbackData.text.trim() || isSubmitting}
+                                className="flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium flex items-center justify-center gap-2 disabled:opacity-50"
+                            >
+                                <ButtonLoader isLoading={isSubmitting}>Submit Feedback</ButtonLoader>
+                            </button>
+                        </div>
+                    </div>
+                )}
+            </Modal>
+
+            <Modal isOpen={!!action && action.type === 'info'} onClose={() => setAction(null)} title={action?.infoTitle || 'Status'} size="sm" centerOnMobile>
+                <div className="space-y-4">
+                    <div className="p-4 bg-blue-50 dark:bg-blue-950/20 rounded-xl">
+                        <h3 className="font-semibold text-blue-900 dark:text-blue-300">{action?.task?.title}</h3>
+                    </div>
+                    <p className="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">{action?.infoText}</p>
+                    <button onClick={() => setAction(null)} className="w-full py-3 bg-primary hover:bg-primary-dark text-white rounded-xl font-medium">Got it</button>
+                </div>
+            </Modal>
         </div>
     );
 };

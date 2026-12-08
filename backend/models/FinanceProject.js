@@ -16,6 +16,13 @@ const companySchema = new mongoose.Schema({
     paidAmount: { type: Number, min: 0, default: 0 }
 }, { _id: true });
 
+const purchaseSchema = new mongoose.Schema({
+    name: { type: String, trim: true, default: '' },
+    designation: { type: String, trim: true, default: '' },
+    percentage: { type: Number, min: 0, default: 0 },
+    totalPayable: { type: Number, min: 0, default: 0 }
+}, { _id: true });
+
 const financeProjectSchema = new mongoose.Schema({
     sourceTask: {
         type: mongoose.Schema.Types.ObjectId,
@@ -28,6 +35,8 @@ const financeProjectSchema = new mongoose.Schema({
     clientName: { type: String, required: true, trim: true },
     clientPhone: { type: String, trim: true, default: '' },
     clientTotal: { type: Number, required: true, min: 0 },
+    purchaseCost: { type: Number, min: 0, default: 0 },
+    purchases: { type: [purchaseSchema], default: [] },
     clientReceived: { type: Number, min: 0, default: 0 },
     developers: { type: [developerSchema], default: [] },
     companies: { type: [companySchema], default: [] },

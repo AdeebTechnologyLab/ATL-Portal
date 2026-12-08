@@ -16,6 +16,8 @@ const formatAmountInput = value => {
 const fieldClass = 'w-full px-3 py-3 rounded-xl bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-600 text-gray-900 dark:text-white outline-none focus:border-primary';
 const emptyDeveloper = () => ({ name: '', designation: '', percentage: '', totalPayable: '', paidAmount: '' });
 const emptyCompany = () => ({ name: 'Adeeb Tech Lab', designation: 'Salman Adeeb', percentage: '', totalPayable: '', paidAmount: '' });
+const emptyPurchase = () => ({ name: '', designation: '', percentage: '', totalPayable: '' });
+const purchaseTotalOf = purchases => (purchases || []).reduce((sum, purchase) => sum + parseAmount(purchase.totalPayable), 0);
 const freshToday = () => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -81,12 +83,19 @@ const TeacherProjects = () => {
             paidAmount: formatAmountInput(d.paidAmount)
         })) : [emptyDeveloper()];
         const teamTotal = developers.reduce((sum, d) => sum + parseAmount(d.totalPayable), 0);
-        const remaining = Math.max(0, parseAmount(project.clientTotal) - teamTotal);
+        const purchaseTotal = purchaseTotalOf(project.purchases || (Number(project.purchaseCost || 0) > 0 ? [{ totalPayable: project.purchaseCost }] : []));
+        const remaining = Math.max(0, parseAmount(project.clientTotal) - purchaseTotal - teamTotal);
         setEditForm({
             name: project.name || '',
             clientName: project.clientName || '',
             clientPhone: project.clientPhone || '',
             clientTotal: formatAmountInput(project.clientTotal),
+            purchases: (project.purchases || []).length ? project.purchases.map(p => ({
+                name: p.name || '',
+                designation: p.designation || '',
+                percentage: `${p.percentage || 0}%`,
+                totalPayable: formatAmountInput(p.totalPayable)
+            })) : (Number(project.purchaseCost || 0) > 0 ? [{ name: '', designation: '', percentage: '', totalPayable: formatAmountInput(project.purchaseCost) }] : [emptyPurchase()]),
             clientReceived: formatAmountInput(project.clientReceived),
             developers,
             companies: (project.companies || []).length ? project.companies.map(c => ({
@@ -110,18 +119,25 @@ const TeacherProjects = () => {
         developers: prev.developers.map((d, i) => i === index ? { ...d, [key]: value } : d)
     }));
 
+    const updatePurchase = (index, key, value) => setEditForm(prev => ({
+        ...prev,
+        purchases: (prev.purchases || []).map((p, i) => i === index ? { ...p, [key]: value } : p)
+    }));
+
+    const shareBase = prev => Math.max(0, parseAmount(prev.clientTotal) - purchaseTotalOf(prev.purchases));
+
     const updateDeveloperShare = (index, key, value) => setEditForm(prev => {
-        const clientTotal = parseAmount(prev.clientTotal);
+        const base = shareBase(prev);
         const developers = prev.developers.map((d, i) => {
             if (i !== index) return d;
             if (key === 'percentage') {
                 const pct = value.replace(/[^\d.]/g, '');
-                const totalPayable = clientTotal && pct !== '' ? formatAmountInput(Math.round(clientTotal * Number(pct) / 100)) : '';
+                const totalPayable = base && pct !== '' ? formatAmountInput(Math.round(base * Number(pct) / 100)) : '';
                 return { ...d, percentage: pct === '' ? '' : `${pct}%`, totalPayable };
             }
             const totalPayable = formatAmountInput(value);
             const amount = parseAmount(totalPayable);
-            const percentage = clientTotal ? `${Number((amount / clientTotal * 100).toFixed(2))}%` : '';
+            const percentage = base ? `${Number((amount / base * 100).toFixed(2))}%` : '';
             return { ...d, totalPayable, percentage };
         });
         return { ...prev, developers };
@@ -133,37 +149,63 @@ const TeacherProjects = () => {
     }));
 
     const updateCompanyShare = (index, key, value) => setEditForm(prev => {
-        const clientTotal = parseAmount(prev.clientTotal);
+        const base = shareBase(prev);
         const companies = prev.companies.map((c, i) => {
             if (i !== index) return c;
             if (key === 'percentage') {
                 const pct = value.replace(/[^\d.]/g, '');
-                const totalPayable = clientTotal && pct !== '' ? formatAmountInput(Math.round(clientTotal * Number(pct) / 100)) : '';
+                const totalPayable = base && pct !== '' ? formatAmountInput(Math.round(base * Number(pct) / 100)) : '';
                 return { ...c, percentage: pct === '' ? '' : `${pct}%`, totalPayable };
             }
             const totalPayable = formatAmountInput(value);
             const amount = parseAmount(totalPayable);
-            const percentage = clientTotal ? `${Number((amount / clientTotal * 100).toFixed(2))}%` : '';
+            const percentage = base ? `${Number((amount / base * 100).toFixed(2))}%` : '';
             return { ...c, totalPayable, percentage };
         });
         return { ...prev, companies };
     });
 
-    const updateProjectTotal = value => setEditForm(prev => {
-        const clientTotal = formatAmountInput(value);
-        const amount = parseAmount(clientTotal);
+    const recalcSharesByPercentage = prev => {
+        const base = shareBase(prev);
         const developers = prev.developers.map(d => d.percentage === '' ? d : {
             ...d,
-            totalPayable: amount ? formatAmountInput(Math.round(amount * parsePercentage(d.percentage) / 100)) : ''
+            totalPayable: base ? formatAmountInput(Math.round(base * parsePercentage(d.percentage) / 100)) : ''
         });
         const companies = prev.companies.map(c => c.percentage === '' ? c : {
             ...c,
-            totalPayable: amount ? formatAmountInput(Math.round(amount * parsePercentage(c.percentage) / 100)) : ''
+            totalPayable: base ? formatAmountInput(Math.round(base * parsePercentage(c.percentage) / 100)) : ''
         });
-        return { ...prev, clientTotal, developers, companies };
+        return { ...prev, developers, companies };
+    };
+
+    const updateProjectTotal = value => setEditForm(prev => {
+        const clientTotal = formatAmountInput(value);
+        const amount = parseAmount(clientTotal);
+        const purchases = (prev.purchases || []).map(p => p.percentage === '' ? p : {
+            ...p,
+            totalPayable: amount ? formatAmountInput(Math.round(amount * parsePercentage(p.percentage) / 100)) : ''
+        });
+        return recalcSharesByPercentage({ ...prev, clientTotal, purchases });
     });
 
-    const projectRemainingValue = parseAmount(editForm.clientTotal) - (editForm.developers || []).reduce((sum, d) => sum + parseAmount(d.totalPayable), 0) - (editForm.companies || []).reduce((sum, c) => sum + parseAmount(c.totalPayable), 0);
+    const updatePurchaseShare = (index, key, value) => setEditForm(prev => {
+        const clientTotal = parseAmount(prev.clientTotal);
+        const purchases = (prev.purchases || []).map((p, i) => {
+            if (i !== index) return p;
+            if (key === 'percentage') {
+                const pct = value.replace(/[^\d.]/g, '');
+                const totalPayable = clientTotal && pct !== '' ? formatAmountInput(Math.round(clientTotal * Number(pct) / 100)) : '';
+                return { ...p, percentage: pct === '' ? '' : `${pct}%`, totalPayable };
+            }
+            const totalPayable = formatAmountInput(value);
+            const amount = parseAmount(totalPayable);
+            const percentage = clientTotal ? `${Number((amount / clientTotal * 100).toFixed(2))}%` : '';
+            return { ...p, totalPayable, percentage };
+        });
+        return recalcSharesByPercentage({ ...prev, purchases });
+    });
+
+    const projectRemainingValue = parseAmount(editForm.clientTotal) - purchaseTotalOf(editForm.purchases) - (editForm.developers || []).reduce((sum, d) => sum + parseAmount(d.totalPayable), 0) - (editForm.companies || []).reduce((sum, c) => sum + parseAmount(c.totalPayable), 0);
 
     const saveEdit = async () => {
         setSaving(true);
@@ -173,6 +215,13 @@ const TeacherProjects = () => {
                 clientName: editForm.clientName,
                 clientPhone: editForm.clientPhone,
                 clientTotal: parseAmount(editForm.clientTotal),
+                purchases: (editForm.purchases || []).filter(p => p.name.trim() || parseAmount(p.totalPayable)).map(p => ({
+                    name: p.name.trim(),
+                    designation: p.designation.trim(),
+                    percentage: parsePercentage(p.percentage),
+                    totalPayable: parseAmount(p.totalPayable)
+                })),
+                purchaseCost: purchaseTotalOf(editForm.purchases),
                 clientReceived: parseAmount(editForm.clientReceived),
                 developers: editForm.developers.filter(d => d.name.trim()).map(d => ({
                     name: d.name.trim(),
@@ -364,6 +413,30 @@ const TeacherProjects = () => {
                             </div>
                         </div>
 
+                        {/* Purchase Cost */}
+                        <div className="rounded-2xl border border-orange-200 dark:border-orange-800 p-4">
+                            <div className="flex items-center justify-between mb-3">
+                                <div>
+                                    <h3 className="font-black dark:text-white">Purchase Cost</h3>
+                                    <p className="text-[10px] text-gray-400">Jo cheezein purchase ki hain; percentage ya Rs amount enter karein.</p>
+                                </div>
+                                <button type="button" onClick={() => setEditForm(prev => ({ ...prev, purchases: [...(prev.purchases || []), emptyPurchase()] }))} className="px-3 py-2 rounded-xl bg-orange-500/10 text-orange-600 text-xs font-black flex items-center gap-2">
+                                    <UserRoundPlus className="w-4 h-4" /> Add Purchase
+                                </button>
+                            </div>
+                            <div className="space-y-2">
+                                {(editForm.purchases || []).map((purchase, index) => (
+                                    <div key={index} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_.7fr_1fr_auto] gap-2">
+                                        <input placeholder="Name" value={purchase.name} onChange={e => updatePurchase(index, 'name', e.target.value)} className={fieldClass} />
+                                        <input placeholder="Designation" value={purchase.designation} onChange={e => updatePurchase(index, 'designation', e.target.value)} className={fieldClass} />
+                                        <input inputMode="decimal" placeholder="Percentage %" value={purchase.percentage} onChange={e => updatePurchaseShare(index, 'percentage', e.target.value)} className={fieldClass} />
+                                        <input inputMode="numeric" placeholder="Total payable (Rs)" value={purchase.totalPayable} onChange={e => updatePurchaseShare(index, 'totalPayable', e.target.value)} className={fieldClass} />
+                                        <button type="button" disabled={(editForm.purchases || []).length <= 1} onClick={() => setEditForm(prev => ({ ...prev, purchases: (prev.purchases || []).filter((_, pi) => pi !== index) }))} className="p-3 text-rose-500 disabled:opacity-30"><Trash2 className="w-4 h-4" /></button>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
                         {/* Team Members */}
                         <div className="rounded-2xl border border-gray-100 dark:border-slate-700 p-4">
                             <div className="flex items-center justify-between mb-3">
@@ -439,9 +512,10 @@ const TeacherProjects = () => {
                                 </div>
                                 <button type="button" onClick={() => setEditForm(prev => {
                                     const clientTotal = parseAmount(prev.clientTotal);
+                                    const purchaseTotal = purchaseTotalOf(prev.purchases);
                                     const teamTotal = (prev.developers || []).reduce((sum, d) => sum + parseAmount(d.totalPayable), 0);
                                     const compTotal = (prev.companies || []).reduce((sum, c) => sum + parseAmount(c.totalPayable), 0);
-                                    const remaining = Math.max(0, clientTotal - teamTotal - compTotal);
+                                    const remaining = Math.max(0, clientTotal - purchaseTotal - teamTotal - compTotal);
                                     return { ...prev, companies: [...prev.companies, { ...emptyCompany(), totalPayable: remaining ? formatAmountInput(remaining) : '' }] };
                                 })} className="px-3 py-2 rounded-xl bg-primary/10 text-primary text-xs font-black flex items-center gap-2">
                                     <UserRoundPlus className="w-4 h-4" /> Add Company
@@ -464,7 +538,7 @@ const TeacherProjects = () => {
                         <div className={`rounded-2xl border p-4 flex items-center justify-between ${projectRemainingValue < 0 ? 'bg-rose-50 border-rose-200 dark:bg-rose-950/20' : 'bg-emerald-50 border-emerald-200 dark:bg-emerald-950/20'}`}>
                             <div>
                                 <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">Remaining Amount</p>
-                                <p className="text-xs text-gray-400 mt-1">Client Total - Team Payable - Company Payable</p>
+                                <p className="text-xs text-gray-400 mt-1">Client Total - Purchase Cost - Team Payable - Company Payable</p>
                             </div>
                             <p className={`text-xl font-black ${projectRemainingValue < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{money(projectRemainingValue)}</p>
                         </div>
