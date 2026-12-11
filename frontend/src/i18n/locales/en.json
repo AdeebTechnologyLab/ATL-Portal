@@ -19,6 +19,7 @@
     "attendanceSettings": "Time Table",
     "myProfile": "Profile",
     "myCourses": "Courses",
+    "joinCourses": "Join Courses",
     "attendance": "Attendance",
     "feePayment": "Fee Payment",
     "myAttendance": "Attendance",
@@ -28,7 +29,8 @@
     "meetingLogs": "Meeting Logs",
     "myTests": "Tests",
     "marksSheet": "Marks Sheet",
-    "mySkills": "Skills"
+    "mySkills": "Skills",
+    "joinSkills": "Join Skills"
   },
   "roles": {
     "admin": "Administrator",
@@ -167,8 +169,8 @@
     "payFee": "Pay Fee",
     "portal": "Portal",
     "noActiveEnrollments": "No active enrollments",
-    "browseSkills": "Browse Skills",
-    "browseCourses": "Browse Courses",
+    "browseSkills": "Join Skills",
+    "browseCourses": "Join Courses",
     "completed": "Completed",
     "paused": "Paused",
     "verificationPending": "Verification Pending",

@@ -251,7 +251,7 @@ const PaidTasksManagement = ({ assigned = false }) => {
             case 'assigned': return { variant: 'warning', label: 'Assigned' };
             case 'submitted': return { variant: 'info', label: 'Pending Review' };
             case 'completed': return { variant: 'primary', label: 'Completed' };
-            default: return { variant: 'secondary', label: status };
+            default: return { variant: 'default', label: status };
         }
     };
 
@@ -791,7 +791,10 @@ const PaidTasksManagement = ({ assigned = false }) => {
                             transition={{ delay: index * 0.1 }}
                             className={`bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl p-3.5 sm:p-6 border border-gray-100 dark:border-slate-700 shadow-sm dark:shadow-black/20 ${task.status === 'assigned' ? 'opacity-95' : ''}`}
                         >
-                            <div className="flex items-start justify-end mb-2 sm:mb-4">
+                            <div className="flex items-start justify-between gap-2 mb-3 sm:mb-4">
+                                <Badge variant={statusConfig.variant} className="shrink-0">
+                                    {statusConfig.label}
+                                </Badge>
                                               <div className="flex flex-wrap items-center justify-end gap-2">
                                     {(user?.role === 'admin' || assigned) && <button
                                         onClick={() => handleDeleteTask(task._id)}
@@ -815,10 +818,10 @@ const PaidTasksManagement = ({ assigned = false }) => {
                             </div>
 
                             {(task.images && task.images.length > 0 || task.image) && (
-                                <div className="mb-4 aspect-video rounded-xl overflow-hidden bg-gray-100 flex items-center justify-center">
+                                <div className="relative mb-4 aspect-video rounded-xl overflow-hidden bg-gray-100 flex items-center justify-center">
                                     <img src={task.images && task.images.length > 0 ? task.images[0] : task.image} alt={task.title} className="w-full h-full object-cover" />
                                     {(task.images && task.images.length > 1) && (
-                                        <div className="absolute top-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded-md">
+                                        <div className="absolute top-2 right-2 bg-black/60 backdrop-blur-sm text-white text-[10px] font-bold px-2 py-1 rounded-md">
                                             +{task.images.length - 1} images
                                         </div>
                                     )}
@@ -841,108 +844,72 @@ const PaidTasksManagement = ({ assigned = false }) => {
                                     <Calendar className="w-4 h-4" />
                                     {task.isLifetime ? 'Lifetime' : (task.deadline && formatDate(task.deadline))}
                                 </span>
-                                <span className={task.type === 'product' ? "font-bold text-primary" : "font-bold text-primary"}>
+                                <span className="font-bold text-primary">
                                     Rs {isNaN(Number(task.budget)) ? task.budget : Number(task.budget).toLocaleString()}
                                 </span>
                             </div>
-
-                            {/* Assigned Person Info */}
-                            {task.assignedTo && task.assignedTo.length > 0 && (
-                                <div className="mb-4 p-3 bg-amber-50 rounded-xl border border-amber-100">
-                                    <p className="text-xs font-bold text-amber-700 uppercase tracking-wider mb-1">Assigned To ({task.assignedTo.length})</p>
-                                    <div className="flex flex-wrap gap-1">
-                                        {task.assignedTo.map((u, i) => (
-                                            <Badge key={i} variant="warning" className="flex items-center gap-1">
-                                                {u.name}
-                                                <button
-                                                    onClick={(e) => { e.stopPropagation(); handleUnassignTask(task._id, u._id); }}
-                                                    className="ml-1 hover:text-red-600 focus:outline-none"
-                                                    title="Remove User"
-                                                >
-                                                    &times;
-                                                </button>
-                                            </Badge>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
 
                             {/* Keep the card compact; full payment details open in a dialog. */}
                             {(user?.role === 'admin' || assigned) && task.paymentHistory && task.paymentHistory.length > 0 && (
                                 <button
                                     type="button"
                                     onClick={() => setViewingPaymentHistoryTask(task)}
-                                    className="mb-4 w-full px-3 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 dark:text-emerald-300 rounded-xl border border-emerald-200 dark:border-emerald-800 flex items-center justify-center gap-2 text-sm font-bold transition-colors"
+                                    className="mb-4 w-full px-3 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/60 dark:text-emerald-300 rounded-xl border border-emerald-200 dark:border-emerald-900 flex items-center justify-center gap-2 text-xs sm:text-sm font-bold transition-colors"
                                     title="View payment names, amounts and screenshots"
                                 >
                                     <Eye className="w-4 h-4" />
-                                    View Payments ({task.paymentHistory.length})
+                                    View Payments
+                                    <span className="min-w-5 h-5 px-1.5 rounded-md bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center">
+                                        {task.paymentHistory.length}
+                                    </span>
                                 </button>
                             )}
 
                             {/* Actions based on status */}
-                            <div className="flex gap-2 pt-4 border-t border-gray-100 dark:border-slate-700">
+                            <div className="pt-4 border-t border-gray-100 dark:border-slate-700 space-y-2">
                                 {task.status === 'open' && (
                                     <button
                                         onClick={() => handleViewApplicants(task)}
-                                        className="flex-1 py-2 text-sm font-bold text-primary dark:text-orange-300 bg-purple-50 hover:bg-primary/10 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-xl border border-transparent dark:border-slate-700 flex items-center justify-center gap-1 transition-colors"
+                                        className="w-full py-2.5 text-xs sm:text-sm font-bold text-primary dark:text-purple-300 bg-purple-50 dark:bg-slate-800 hover:bg-primary/10 dark:hover:bg-slate-700 rounded-xl border border-primary/10 dark:border-slate-700 flex items-center justify-center gap-1.5 transition-colors"
                                     >
                                         <Users className="w-4 h-4" />
                                         {task.applicants?.length || 0} Applicants
                                     </button>
                                 )}
                                 {task.status === 'assigned' && (
-                                    <div className="flex gap-2 w-full">
-                                        <button
-                                            onClick={() => handleViewApplicants(task)}
-                                            className={`flex-1 py-2 text-sm font-medium rounded-xl flex items-center justify-center gap-1 relative ${hasNewApplicants ? 'bg-red-50 text-red-600 hover:bg-red-100 ring-1 ring-red-200' : 'text-amber-600 bg-amber-50 hover:bg-amber-100'}`}
-                                            title="View Applicants & Assign More"
-                                        >
-                                            <Users className="w-4 h-4" />
-                                            {hasNewApplicants ? `New Applicants (${unassignedApplicantsCount})` : `Assigned (${task.assignedTo?.length || 0})`}
-                                            {hasNewApplicants && (
-                                                <span className="absolute top-0 right-0 -mr-1 -mt-1 w-3 h-3 bg-red-500 rounded-full animate-pulse border-2 border-white"></span>
-                                            )}
-                                        </button>
-                                        {(user?.role === 'admin' || assigned) && <button
-                                            onClick={() => openPaymentDialog(task)}
-                                            className="px-4 py-2 text-sm font-medium text-primary bg-primary/5 hover:bg-primary/10 rounded-xl flex items-center justify-center gap-1"
-                                            title="Complete & Pay Task"
-                                        >
-                                            <CheckCircle className="w-4 h-4" />
-                                            Complete & Pay
-                                        </button>}
-                                    </div>
+                                    <button
+                                        onClick={() => handleViewApplicants(task)}
+                                        className={`relative w-full py-2.5 text-xs sm:text-sm font-bold rounded-xl flex items-center justify-center gap-1.5 transition-colors ${hasNewApplicants ? 'bg-red-50 text-red-600 hover:bg-red-100 border border-red-200' : 'text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 dark:bg-slate-800 dark:border-slate-700 dark:text-amber-300'}`}
+                                        title="View Applicants & Assign More"
+                                    >
+                                        <Users className="w-4 h-4" />
+                                        {hasNewApplicants ? `New Applicants (${unassignedApplicantsCount})` : `Assigned (${task.assignedTo?.length || 0})`}
+                                        {hasNewApplicants && (
+                                            <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse border-2 border-white dark:border-slate-900"></span>
+                                        )}
+                                    </button>
                                 )}
                                 {task.status === 'submitted' && (
-                                    <div className="flex gap-2 w-full">
+                                    <>
                                         <button
                                             onClick={() => { setSelectedTask(task); setViewMode('submission'); }}
-                                            className="flex-1 py-2 text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl flex items-center justify-center gap-1"
+                                            className="w-full py-2.5 text-xs sm:text-sm font-bold text-white bg-primary hover:bg-purple-700 rounded-xl flex items-center justify-center gap-1.5 shadow-sm shadow-purple-200 dark:shadow-none transition-colors"
                                         >
                                             <Eye className="w-4 h-4" />
-                                            Review {task.submissions?.length || 0} Submissions
+                                            Review {task.submissions?.length || 0} Submission{task.submissions?.length === 1 ? '' : 's'}
                                         </button>
                                         <button
                                             onClick={() => handleViewApplicants(task)}
-                                            className="px-4 py-2 text-sm font-medium text-primary bg-purple-50 hover:bg-primary/10 rounded-xl flex items-center justify-center gap-1"
+                                            className="w-full py-2.5 text-xs sm:text-sm font-bold text-gray-600 dark:text-slate-300 bg-white dark:bg-slate-800 hover:border-primary/40 hover:text-primary border border-gray-200 dark:border-slate-700 rounded-xl flex items-center justify-center gap-1.5 transition-colors"
                                             title="View Applicants & Assign More"
                                         >
                                             <Users className="w-4 h-4" />
                                             Applicants
                                         </button>
-                                        {(user?.role === 'admin' || assigned) && <button
-                                            onClick={() => openPaymentDialog(task)}
-                                            className="px-4 py-2 text-sm font-medium text-primary bg-primary/5 hover:bg-primary/10 rounded-xl flex items-center justify-center gap-1"
-                                            title="Complete & Pay Task"
-                                        >
-                                            <CheckCircle className="w-4 h-4" />
-                                            Complete & Pay
-                                        </button>}
-                                    </div>
+                                    </>
                                 )}
                                 {task.status === 'completed' && (
-                                    <div className="flex-1 py-2 text-sm text-center text-primary bg-primary/5 rounded-xl flex items-center justify-center gap-1">
+                                    <div className="w-full py-2.5 text-xs sm:text-sm text-center font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-xl flex items-center justify-center gap-1.5">
                                         <CheckCircle className="w-4 h-4" />
                                         Payment Sent
                                     </div>

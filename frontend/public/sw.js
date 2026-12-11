@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'static-v1';
-const RUNTIME_CACHE = 'runtime-v1';
+const STATIC_CACHE = 'static-v2';
+const RUNTIME_CACHE = 'runtime-v2';
 
 self.addEventListener('push', function (e) {
     const data = e.data ? e.data.json() : {};
@@ -52,18 +52,35 @@ self.addEventListener('notificationclick', function (e) {
 
 self.addEventListener('fetch', (event) => {
     const { request } = event;
-    const url = new URL(request.url);
-
     if (request.method !== 'GET') return;
 
-    // Never cache API or socket requests
-    if (url.pathname.startsWith('/api') || url.pathname.startsWith('/socket.io')) {
-        event.respondWith(fetch(request));
+    const url = new URL(request.url);
+    if (url.origin !== self.location.origin) return;
+
+    // Never cache API or socket requests (browser default rakho)
+    if (url.pathname.startsWith('/api') || url.pathname.startsWith('/socket.io')) return;
+
+    // Page loads: NETWORK-FIRST hamesha taaki live par wahi UI mile jo local par hai.
+    // Offline hone par purana cache fallback.
+    if (request.mode === 'navigate' || request.destination === 'document') {
+        event.respondWith(
+            fetch(request)
+                .then((response) => {
+                    if (response && response.status === 200) {
+                        const copy = response.clone();
+                        caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
+                    }
+                    return response;
+                })
+                .catch(() =>
+                    caches.match(request).then((cached) => cached || caches.match('/'))
+                )
+        );
         return;
     }
 
-    // Cache-first for hashed static assets
-    if (url.origin === self.location.origin && /\.[a-f0-9]{8,}\.(js|css|woff2?|png|jpg|jpeg|webp|svg|gif)$/i.test(url.pathname)) {
+    // Hashed static assets: cache-first (filename content par depend karta hai)
+    if (/\.[a-f0-9]{8,}\.(js|css|woff2?|png|jpg|jpeg|webp|svg|gif)$/i.test(url.pathname)) {
         event.respondWith(
             caches.match(request).then((cached) => {
                 if (cached) return cached;
@@ -79,25 +96,19 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Stale-while-revalidate for same-origin navigations and other static files
-    if (url.origin === self.location.origin) {
-        event.respondWith(
-            caches.match(request).then((cached) => {
-                const networkFetch = fetch(request).then((response) => {
-                    if (response && response.status === 200) {
-                        const copy = response.clone();
-                        caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
-                    }
-                    return response;
-                }).catch(() => cached);
-                return cached || networkFetch;
-            })
-        );
-        return;
-    }
-
-    // Default network
-    event.respondWith(fetch(request));
+    // Baaki same-origin files (logo, manifest...): stale-while-revalidate
+    event.respondWith(
+        caches.match(request).then((cached) => {
+            const networkFetch = fetch(request).then((response) => {
+                if (response && response.status === 200) {
+                    const copy = response.clone();
+                    caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
+                }
+                return response;
+            }).catch(() => cached);
+            return cached || networkFetch;
+        })
+    );
 });
 
 self.addEventListener('install', (event) => {

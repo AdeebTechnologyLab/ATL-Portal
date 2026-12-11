@@ -6,6 +6,15 @@ import App from './App.jsx'
 import { ThemeProvider } from './context/ThemeContext.jsx'
 
 if ('serviceWorker' in navigator) {
+  // Naya SW control le tab page ko ek baar reload karo — taaki live par
+  // hamesha wahi build dikhe jo local par hai (purana cache kabhi na chale).
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
+
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   });

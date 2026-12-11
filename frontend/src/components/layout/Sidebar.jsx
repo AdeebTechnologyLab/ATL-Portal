@@ -592,7 +592,7 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
             student: [
                 { id: 'dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, path: '/student/dashboard', badge: studentNavCounts.dashboard },
                 { id: 'profile', labelKey: 'nav.myProfile', icon: User, path: '/student/profile' },
-                { id: 'courses', labelKey: 'nav.myCourses', icon: BookOpen, path: '/student/courses', badge: studentNavCounts.courses },
+                { id: 'courses', labelKey: 'nav.joinCourses', icon: BookOpen, path: '/student/courses', badge: studentNavCounts.courses },
                 { id: 'class-logs', labelKey: 'Notebook', icon: ClipboardList, path: '/student/notebook', badge: studentNavCounts.classLogs },
                 { id: 'assignments', labelKey: 'nav.assignments', icon: FileText, path: '/student/assignments', badge: studentNavCounts.assignments },
                 { id: 'tests', labelKey: 'nav.myTests', icon: Zap, path: '/student/tests', badge: studentNavCounts.tests },
@@ -606,7 +606,7 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
             intern: [
                 { id: 'dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, path: '/intern/dashboard' },
                 { id: 'profile', labelKey: 'nav.myProfile', icon: User, path: '/intern/profile' },
-                { id: 'courses', labelKey: 'nav.mySkills', icon: BookOpen, path: '/intern/courses' },
+                { id: 'courses', labelKey: 'nav.joinSkills', icon: BookOpen, path: '/intern/courses' },
                 { id: 'class-logs', labelKey: 'Notebook', icon: ClipboardList, path: '/intern/notebook' },
                 { id: 'assignments', labelKey: 'nav.dailyTask', icon: FileText, path: '/intern/assignments' },
                 { id: 'tests', labelKey: 'nav.myTests', icon: Zap, path: '/intern/tests' },
@@ -883,7 +883,7 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
                                         <motion.span
                                             initial={{ scale: 0 }}
                                             animate={{ scale: 1 }}
-                                            className={`${item.id === 'fees' ? 'bg-emerald-500 shadow-emerald-500/20' : item.id === 'discussion-room' ? 'bg-red-500 shadow-red-500/20' : 'bg-primary shadow-primary/20'} text-white text-[10px] font-black min-w-5 h-5 px-1 rounded-full flex items-center justify-center shadow-lg`}
+                                            className={`${item.labelKey === 'nav.feePayment' ? 'bg-red-500 shadow-red-500/20' : item.id === 'fees' ? 'bg-emerald-500 shadow-emerald-500/20' : item.id === 'discussion-room' ? 'bg-red-500 shadow-red-500/20' : 'bg-primary shadow-primary/20'} text-white text-[10px] font-black min-w-5 h-5 px-1 rounded-full flex items-center justify-center shadow-lg`}
                                             title="Notifications"
                                         >
                                             {item.badge > 99 ? '99+' : item.badge}

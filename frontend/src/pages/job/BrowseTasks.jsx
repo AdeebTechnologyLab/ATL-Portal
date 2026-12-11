@@ -559,7 +559,13 @@ const BrowseTasks = () => {
                                     </button>
                                 )}
                                 {hasApplied(task) && !assigned && (
-                                    <div className="text-center text-sm text-gray-500 py-2">Application under review</div>
+                                    <div className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-amber-700 dark:text-amber-300 text-[11px] font-black uppercase tracking-widest shadow-sm">
+                                        <span className="relative flex h-2 w-2 shrink-0">
+                                            <span className="absolute inline-flex h-full w-full rounded-full bg-amber-500 animate-status-ping opacity-75"></span>
+                                            <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500 animate-pulse"></span>
+                                        </span>
+                                        Application under review
+                                    </div>
                                 )}
                                 {assigned && !submitted && (
                                     <div className="flex gap-2">

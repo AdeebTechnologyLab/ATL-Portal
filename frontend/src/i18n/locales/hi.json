@@ -18,6 +18,7 @@
     "feeVerification": "शुल्क सत्यापन",
     "myProfile": "प्रोफ़ाइल",
     "myCourses": "कोर्स",
+    "joinCourses": "कोर्स जॉइन करें",
     "attendance": "उपस्थिति",
     "feePayment": "शुल्क भुगतान",
     "myAttendance": "उपस्थिति",
@@ -28,7 +29,8 @@
     "meetingLogs": "मीटिंग लॉग्स",
     "myTests": "परीक्षण",
     "marksSheet": "अंक पत्र",
-    "mySkills": "कौशल"
+    "mySkills": "कौशल",
+    "joinSkills": "कौशल जॉइन करें"
   },
   "roles": {
     "admin": "प्रशासक",
@@ -164,8 +166,8 @@
     "payFee": "शुल्क का भुगतान करें",
     "portal": "पोर्टल",
     "noActiveEnrollments": "कोई सक्रिय कोर्स नहीं",
-    "browseSkills": "कौशल खोजें",
-    "browseCourses": "कोर्स खोजें",
+    "browseSkills": "कौशल जॉइन करें",
+    "browseCourses": "कोर्स जॉइन करें",
     "completed": "पूर्ण",
     "paused": "रोका गया",
     "verificationPending": "सत्यापन लंबित",

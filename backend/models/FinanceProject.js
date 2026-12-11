@@ -28,8 +28,13 @@ const financeProjectSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: 'PaidTask',
         default: null,
-        unique: true,
-        sparse: true
+        // Partial unique index: sirf tab unique jab real task linked ho.
+        // Null values par restriction nahi — warna 2nd project par E11000 aata tha.
+        index: {
+            unique: true,
+            name: 'sourceTask_partial_unique',
+            partialFilterExpression: { sourceTask: { $type: 'objectId' } }
+        }
     },
     name: { type: String, required: true, trim: true },
     clientName: { type: String, required: true, trim: true },

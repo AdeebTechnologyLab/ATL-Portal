@@ -329,8 +329,8 @@ const BrowseCourses = () => {
         <div className="space-y-4 sm:space-y-6">
             {/* Header */}
             <PageHeader
-                title={role === 'intern' ? 'Browse Skills' : 'Courses'}
-                subtitle={role === 'intern' ? 'Browse internship skills' : undefined}
+                title={role === 'intern' ? 'Join Skills' : 'Courses'}
+                subtitle={role === 'intern' ? 'Join internship skills' : undefined}
                 icon={BookOpen}
             />
 

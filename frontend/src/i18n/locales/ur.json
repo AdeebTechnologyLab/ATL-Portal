@@ -19,6 +19,7 @@
     "feeVerification": "فیس کی تصدیق",
     "myProfile": "پروفائل",
     "myCourses": "کورسز",
+    "joinCourses": "کورسز میں شامل ہوں",
     "attendance": "حاضری",
     "feePayment": "فیس کی ادائیگی",
     "myAttendance": "حاضری",
@@ -28,7 +29,8 @@
     "meetingLogs": "میٹنگ لاگز",
     "myTests": "ٹیسٹ",
     "marksSheet": "مارکس شیٹ",
-    "mySkills": "مہارتیں"
+    "mySkills": "مہارتیں",
+    "joinSkills": "مہارات میں شامل ہوں"
   },
   "roles": {
     "admin": "منتظم",
@@ -164,8 +166,8 @@
     "payFee": "فیس ادا کریں",
     "portal": "پورٹل",
     "noActiveEnrollments": "کوئی فعال کورس نہیں",
-    "browseSkills": "مہارتیں تلاش کریں",
-    "browseCourses": "کورسز تلاش کریں",
+    "browseSkills": "مہارات میں شامل ہوں",
+    "browseCourses": "کورسز میں شامل ہوں",
     "completed": "مکمل",
     "paused": "روکا ہوا",
     "verificationPending": "تصدیق زیر التواء",

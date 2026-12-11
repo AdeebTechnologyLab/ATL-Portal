@@ -544,7 +544,7 @@ const AssignmentSubmission = () => {
                                 <BookOpen className="w-16 h-16 text-gray-200 mx-auto mb-4" />
                                 <h3 className="text-xl font-bold text-gray-400 uppercase tracking-widest">No Active Courses</h3>
                                 <p className="text-gray-400 text-sm mt-2">Enroll in a course to start your journey</p>
-                                <button onClick={() => navigate(`/${role}/courses`)} className="mt-6 px-8 py-3 bg-primary text-white rounded-xl font-black text-xs uppercase tracking-widest shadow-xl shadow-orange-200">Browse Courses</button>
+                                <button onClick={() => navigate(`/${role}/courses`)} className="mt-6 px-8 py-3 bg-primary text-white rounded-xl font-black text-xs uppercase tracking-widest shadow-xl shadow-orange-200">Join Courses</button>
                             </div>
                         ) : (
                             myCourses.map((course) => (

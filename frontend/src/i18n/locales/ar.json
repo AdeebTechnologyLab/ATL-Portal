@@ -28,7 +28,8 @@
     "meetingLogs": "سجلات الاجتماعات",
     "myTests": "الاختبارات",
     "marksSheet": "كشف الدرجات",
-    "mySkills": "المهارات"
+    "mySkills": "المهارات",
+    "joinSkills": "انضم إلى المهارات"
   },
   "roles": {
     "admin": "المسؤول",
@@ -164,7 +165,7 @@
     "payFee": "دفع الرسوم",
     "portal": "البوابة",
     "noActiveEnrollments": "لا توجد دورات نشطة",
-    "browseSkills": "تصفح المهارات",
+    "browseSkills": "انضم إلى المهارات",
     "browseCourses": "تصفح الدورات",
     "completed": "مكتمل",
     "paused": "مؤقتاً",
