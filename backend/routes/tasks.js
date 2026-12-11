@@ -397,7 +397,21 @@ router.put('/:id/assign', protect, authorize('admin', 'teacher'), requireActiveT
         task.assignedAt = new Date();
         const assignApplications = task.applicants.filter(applicant => String(applicant.user) === String(userId));
         const assignApplication = assignApplications.sort((a, b) => (b.cycle || 1) - (a.cycle || 1))[0];
-        if (assignApplication) assignApplication.status = 'assigned';
+        if (assignApplication && assignApplication.status === 'completed') {
+            // User pehle wala cycle already complete kar chuka hai (payment + feedback
+            // dono mil chuke). Doosri baar job karne ke liye NAYA cycle start karo —
+            // warna submission/payment/feedback sab purane cycle par atak jate the
+            // aur feedback sirf ek hi baar le kar saka tha.
+            task.applicants.push({
+                user: userId,
+                message: assignApplication.message || '',
+                appliedAt: new Date(),
+                cycle: (assignApplication.cycle || 1) + 1,
+                status: 'assigned'
+            });
+        } else if (assignApplication) {
+            assignApplication.status = 'assigned';
+        }
 
         // Keep status as 'assigned' if at least one person is working on it
         // If it was 'open', change to 'assigned'. If it was already 'assigned', it stays 'assigned'.
@@ -821,8 +835,17 @@ router.post('/:id/feedback', protect, authorize('job'), async (req, res) => {
 
         const userApplications = task.applicants.filter(a => String(a.user) === String(req.user.id));
         const currentApplication = userApplications.sort((a, b) => (b.cycle || 1) - (a.cycle || 1))[0];
-        const currentCycle = currentApplication?.cycle || 1;
-        let paymentRecord = [...(task.paymentHistory || [])].reverse().find(payment => String(payment.user) === String(req.user.id) && (payment.cycle || 1) === currentCycle && !payment.feedbackSubmitted);
+        const applicationCycle = currentApplication?.cycle || 1;
+
+        // Feedback us payment ke liye lo jiska feedback abhi pending hai —
+        // isliye jitni baar payment mili hai, feedback utni baar diya ja sakta hai.
+        const pendingPayment = [...(task.paymentHistory || [])]
+            .reverse()
+            .find(payment => String(payment.user) === String(req.user.id) && payment.feedbackSubmitted === false);
+        const currentCycle = pendingPayment ? (pendingPayment.cycle || 1) : applicationCycle;
+        let paymentRecord = pendingPayment || [...(task.paymentHistory || [])]
+            .reverse()
+            .find(payment => String(payment.user) === String(req.user.id) && (payment.cycle || 1) === currentCycle);
         if (!paymentRecord && task.paymentSent) {
             task.paymentHistory.push({
                 user: req.user.id,
@@ -837,7 +860,9 @@ router.post('/:id/feedback', protect, authorize('job'), async (req, res) => {
 
         if (!task.feedback) task.feedback = [];
         const alreadyFeedback = task.feedback.some(f => f.user.toString() === req.user.id && (f.cycle || 1) === currentCycle);
-        if (alreadyFeedback) {
+        // Ek payment = ek feedback. Agar koi payment pending hai to feedback allowed hai,
+        // chahe us cycle ka pehle feedback de chuka ho (doosri payment ke liye).
+        if (!pendingPayment && alreadyFeedback) {
             return res.status(400).json({ success: false, message: 'You have already submitted feedback for this task' });
         }
 
