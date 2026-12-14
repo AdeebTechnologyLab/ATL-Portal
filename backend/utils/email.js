@@ -78,7 +78,7 @@ const isRetryableSmtpError = (error) => {
     );
 };
 
-const sendEmail = async ({ to, subject, html, text }) => {
+const sendEmail = async ({ to, subject, html, text, attachments }) => {
     const from = process.env.EMAIL_FROM || process.env.EMAIL_USER;
     let lastError;
 
@@ -91,6 +91,7 @@ const sendEmail = async ({ to, subject, html, text }) => {
                 subject,
                 html,
                 text: text || undefined,
+                attachments: Array.isArray(attachments) && attachments.length ? attachments : undefined,
             });
 
             console.log(`✅ Email sent to ${to} (messageId: ${info.messageId})`);

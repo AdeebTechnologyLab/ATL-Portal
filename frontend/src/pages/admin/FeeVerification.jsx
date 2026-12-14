@@ -14,6 +14,7 @@ import AdminFeeMethods from './AdminFeeMethods';
 import { showToast } from '../../utils/customToast';
 import Loader, { ButtonLoader } from '../../components/ui/Loader';
 import { formatDate } from '../../utils/dateFormatter';
+import { buildFeeChallan, challanToBase64 } from '../../utils/challanGenerator';
 import { io } from 'socket.io-client';
 
 import { getSocketURL, getBackendOrigin } from '../../config/apiBaseUrl';
@@ -49,6 +50,37 @@ const FeeVerification = () => {
 
     // Installment Form State
     const [installmentPlan, setInstallmentPlan] = useState([{ amount: '', dueDate: '' }]);
+
+    // Challan Download
+    const [paymentMethods, setPaymentMethods] = useState([]);
+    const [downloadingChallan, setDownloadingChallan] = useState('');
+
+    useEffect(() => {
+        paymentMethodAPI.getPublic()
+            .then((res) => setPaymentMethods(res.data.data || []))
+            .catch(() => {});
+    }, []);
+
+    const handleDownloadChallan = async (fee, installment) => {
+        const key = `${fee._id}-${installment._id}`;
+        try {
+            setDownloadingChallan(key);
+            const idx = (fee.installments || []).findIndex((i) => i._id === installment._id);
+            const { doc, filename } = await buildFeeChallan({
+                user: fee.user,
+                fee,
+                installment,
+                installmentNumber: idx >= 0 ? idx + 1 : 1,
+                paymentMethods,
+            });
+            doc.save(filename);
+        } catch (err) {
+            console.error('Failed to generate challan:', err);
+            showToast.error('Download Failed', 'Challan generate nahi ho saka. Please try again.');
+        } finally {
+            setDownloadingChallan('');
+        }
+    };
 
     useEffect(() => {
         setError('');
@@ -382,10 +414,24 @@ const FeeVerification = () => {
         const subject = `Fee Payment Reminder - ${fee.course?.title || 'LMS Adeeb Technology Lab'}`;
         const location = fee.course?.city || fee.user?.location;
         const locString = location ? ` ${location.charAt(0).toUpperCase() + location.slice(1)}` : '';
-        const message = `Assalam-o-Alaikum ${fee.user?.name},\n\nThis is a reminder from LMS Adeeb Technology Lab${locString} regarding your course fee for ${fee.course?.title}.\n\nStatus: ${inst.status}\nAmount: Rs ${inst.amount?.toLocaleString()}\nDue Date: ${formatDate(inst.dueDate)}\n\nPlease submit your fee and upload the receipt on the portal: https://adeebtechhub.online/\n\nThank you!`;
+        const message = `Assalam-o-Alaikum ${fee.user?.name},\n\nThis is a reminder from LMS Adeeb Technology Lab${locString} regarding your course fee for ${fee.course?.title}.\n\nStatus: ${inst.status}\nAmount: Rs ${inst.amount?.toLocaleString()}\nDue Date: ${formatDate(inst.dueDate)}\n\nPlease submit your fee and upload the receipt on the portal: https://adeebtechhub.online/\n\nYour fee challan is attached as a PDF — download and pay it on time.\n\nThank you!`;
 
         try {
-            await emailAPI.send({ to, subject, heading: subject, message });
+            let attachment;
+            try {
+                const idx = (fee.installments || []).findIndex((i) => i._id === inst._id);
+                const { doc, filename } = await buildFeeChallan({
+                    user: fee.user,
+                    fee,
+                    installment: inst,
+                    installmentNumber: idx >= 0 ? idx + 1 : 1,
+                    paymentMethods,
+                });
+                attachment = { filename, data: challanToBase64(doc) };
+            } catch (challanErr) {
+                console.error('Challan build failed, sending email without attachment:', challanErr);
+            }
+            await emailAPI.send({ to, subject, heading: subject, message, attachment });
             showToast.success('Email Sent', `Fee reminder emailed to ${fee.user?.name || to}. Click to open details.`, Mail, {
                 onClick: () => handleManageInstallments(fee),
                 duration: 5000,
@@ -675,7 +721,7 @@ const FeeVerification = () => {
                                                             const portalLink = "https://adeebtechhub.online/";
                                                             const userLoc = fee.course?.city || fee.user?.location;
                                                             const locString = userLoc ? ` ${userLoc.charAt(0).toUpperCase() + userLoc.slice(1)}` : '';
-                                                            const msg = `Assalam-o-Alaikum ${fee.user?.name},\n\nThis is a reminder from *LMS Adeeb Technology Lab${locString}* regarding your course fee for *${fee.course?.title}*.\n\n*Status:* ${inst.status}\n*Amount:* Rs ${inst.amount?.toLocaleString()}\n*Due Date:* ${formatDate(inst.dueDate)}\n\nPlease submit your fee and upload the receipt on the portal: ${portalLink}\n\nThank you!`;
+                                                            const msg = `Assalam-o-Alaikum ${fee.user?.name},\n\nThis is a reminder from *LMS Adeeb Technology Lab${locString}* regarding your course fee for *${fee.course?.title}*.\n\n*Status:* ${inst.status}\n*Amount:* Rs ${inst.amount?.toLocaleString()}\n*Due Date:* ${formatDate(inst.dueDate)}\n\nPlease submit your fee and upload the receipt on the portal: ${portalLink}\n\nDownload your fee challan from the portal: Fee Payment → Download Challan.\n\nThank you!`;
                                                             window.open(`https://wa.me/${formattedPhone}?text=${encodeURIComponent(msg)}`, '_blank');
                                                         }}
                                                         className="flex-1 sm:flex-none min-w-0 h-9 px-2.5 sm:px-3.5 bg-[#25D366] hover:bg-[#128C7E] text-white rounded-lg text-[10px] sm:text-xs font-bold uppercase tracking-wide flex items-center justify-center gap-1.5 transition-all shadow-sm hover:shadow-md"
@@ -699,7 +745,7 @@ const FeeVerification = () => {
                                                             const portalLink = "https://adeebtechhub.online/";
                                                             const userLoc = fee.course?.city || fee.user?.location;
                                                             const locString = userLoc ? ` ${userLoc.charAt(0).toUpperCase() + userLoc.slice(1)}` : '';
-                                                            const msg = `Assalam-o-Alaikum ${fee.user?.name},\n\nThis is a reminder from *LMS Adeeb Technology Lab${locString}* regarding your course fee for *${fee.course?.title}*.\n\n*Status:* ${inst.status}\n*Amount:* Rs ${inst.amount?.toLocaleString()}\n*Due Date:* ${formatDate(inst.dueDate)}\n\nPlease submit your fee and upload the receipt on the portal: ${portalLink}\n\nThank you!`;
+                                                            const msg = `Assalam-o-Alaikum ${fee.user?.name},\n\nThis is a reminder from *LMS Adeeb Technology Lab${locString}* regarding your course fee for *${fee.course?.title}*.\n\n*Status:* ${inst.status}\n*Amount:* Rs ${inst.amount?.toLocaleString()}\n*Due Date:* ${formatDate(inst.dueDate)}\n\nPlease submit your fee and upload the receipt on the portal: ${portalLink}\n\nDownload your fee challan from the portal: Fee Payment → Download Challan.\n\nThank you!`;
                                                             window.open(`https://wa.me/${formattedPhone}?text=${encodeURIComponent(msg)}`, '_blank');
                                                         }}
                                                         className="flex-1 sm:flex-none min-w-0 h-9 px-2.5 sm:px-3.5 bg-rose-500 hover:bg-rose-600 text-white rounded-lg text-[10px] sm:text-xs font-bold uppercase tracking-wide flex items-center justify-center gap-1.5 transition-all shadow-sm hover:shadow-md"
@@ -820,7 +866,7 @@ const FeeVerification = () => {
                                                             const portalLink = "https://adeebtechhub.online/";
                                                             const userLoc = fee.course?.city || fee.user?.location;
                                                             const locString = userLoc ? ` ${userLoc.charAt(0).toUpperCase() + userLoc.slice(1)}` : '';
-                                                            const msg = `Assalam-o-Alaikum ${fee.user?.name},\n\nThis is a reminder from *LMS Adeeb Technology Lab${locString}* regarding your course fee for *${fee.course?.title}*.\n\n*Status:* Pending\n*Amount:* Rs ${inst.amount?.toLocaleString()}\n*Due Date:* ${formatDate(inst.dueDate)}\n\nPlease submit your fee and upload the receipt on the portal: ${portalLink}\n\nThank you!`;
+                                                            const msg = `Assalam-o-Alaikum ${fee.user?.name},\n\nThis is a reminder from *LMS Adeeb Technology Lab${locString}* regarding your course fee for *${fee.course?.title}*.\n\n*Status:* Pending\n*Amount:* Rs ${inst.amount?.toLocaleString()}\n*Due Date:* ${formatDate(inst.dueDate)}\n\nPlease submit your fee and upload the receipt on the portal: ${portalLink}\n\nDownload your fee challan from the portal: Fee Payment → Download Challan.\n\nThank you!`;
                                                             window.open(`https://wa.me/${formattedPhone}?text=${encodeURIComponent(msg)}`, '_blank');
                                                         }}
                                                         className="flex-1 sm:flex-none min-w-0 h-9 px-2.5 sm:px-3.5 bg-[#25D366] hover:bg-[#128C7E] text-white rounded-lg text-[10px] sm:text-xs font-bold uppercase tracking-wide flex items-center justify-center gap-1.5 transition-all shadow-sm hover:shadow-md"
@@ -850,7 +896,7 @@ const FeeVerification = () => {
                                                             const portalLink = "https://adeebtechhub.online/";
                                                             const userLoc = fee.course?.city || fee.user?.location;
                                                             const locString = userLoc ? ` ${userLoc.charAt(0).toUpperCase() + userLoc.slice(1)}` : '';
-                                                            const msg = `Assalam-o-Alaikum ${fee.user?.name},\n\nThis is a reminder from *LMS Adeeb Technology Lab${locString}* regarding your course fee for *${fee.course?.title}*.\n\n*Status:* ${inst.status}\n*Amount:* Rs ${inst.amount?.toLocaleString()}\n*Due Date:* ${formatDate(inst.dueDate)}\n\nPlease submit your fee and upload the receipt on the portal: ${portalLink}\n\nThank you!`;
+                                                            const msg = `Assalam-o-Alaikum ${fee.user?.name},\n\nThis is a reminder from *LMS Adeeb Technology Lab${locString}* regarding your course fee for *${fee.course?.title}*.\n\n*Status:* ${inst.status}\n*Amount:* Rs ${inst.amount?.toLocaleString()}\n*Due Date:* ${formatDate(inst.dueDate)}\n\nPlease submit your fee and upload the receipt on the portal: ${portalLink}\n\nDownload your fee challan from the portal: Fee Payment → Download Challan.\n\nThank you!`;
                                                             window.open(`https://wa.me/${formattedPhone}?text=${encodeURIComponent(msg)}`, '_blank');
                                                         }}
                                                         className="flex-1 sm:flex-none min-w-0 h-9 px-2.5 sm:px-3.5 bg-rose-500 hover:bg-rose-600 text-white rounded-lg text-[10px] sm:text-xs font-bold uppercase tracking-wide flex items-center justify-center gap-1.5 transition-all shadow-sm hover:shadow-md"
@@ -881,6 +927,15 @@ const FeeVerification = () => {
                                                             <span className="truncate">Email</span>
                                                         </button>
                                                     )}
+                                                    <button
+                                                        onClick={() => handleDownloadChallan(fee, inst)}
+                                                        disabled={downloadingChallan === `${fee._id}-${inst._id}`}
+                                                        className="flex-1 sm:flex-none min-w-0 h-9 px-2.5 sm:px-3.5 bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg text-[10px] sm:text-xs font-bold uppercase tracking-wide flex items-center justify-center gap-1.5 transition-all shadow-sm hover:shadow-md disabled:opacity-60 disabled:cursor-wait"
+                                                        title="Download Challan PDF"
+                                                    >
+                                                        <Download className="w-3.5 h-3.5 shrink-0" />
+                                                        <span className="truncate">Challan</span>
+                                                    </button>
                                                     <button
                                                         onClick={() => handleDeleteInstallment(fee._id, inst._id)}
                                                         className="shrink-0 h-9 w-9 flex items-center justify-center text-red-400 hover:text-red-600 hover:bg-red-100 rounded-lg transition-all"

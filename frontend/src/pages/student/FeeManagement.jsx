@@ -4,7 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { io } from 'socket.io-client';
 import {
-    CreditCard, Upload, Clock, CheckCircle, AlertCircle, FileText, FileImage, Trash2, X, Eye, Wallet
+    CreditCard, Upload, Clock, CheckCircle, AlertCircle, FileText, FileImage, Trash2, X, Eye, Wallet, Download, Loader2
 } from 'lucide-react';
 import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
@@ -12,6 +12,7 @@ import Loader, { ButtonLoader } from '../../components/ui/Loader';
 import PageHeader from '../../components/shared/PageHeader';
 import { feeAPI, enrollmentAPI, paymentMethodAPI } from '../../services/api';
 import { formatDate } from '../../utils/dateFormatter';
+import { generateFeeChallan } from '../../utils/challanGenerator';
 import { getSocketURL, getBackendOrigin } from '../../config/apiBaseUrl';
 
 const FeeManagement = () => {
@@ -33,6 +34,7 @@ const FeeManagement = () => {
     const [previewUrl, setPreviewUrl] = useState(null);
     const [paymentMethods, setPaymentMethods] = useState([]);
     const [copiedId, setCopiedId] = useState(null);
+    const [downloadingChallan, setDownloadingChallan] = useState(null);
 
     const navigate = useNavigate();
     const QR_LINKS = {
@@ -163,6 +165,24 @@ const FeeManagement = () => {
         setPaymentAmount(installment.amount);
         setSlipId('');
         setIsUploadModalOpen(true);
+    };
+
+    const handleDownloadChallan = async (fee, installment, index) => {
+        const key = installment?._id || `${fee?._id}-${index}`;
+        try {
+            setDownloadingChallan(key);
+            await generateFeeChallan({
+                user,
+                fee,
+                installment,
+                installmentNumber: index + 1,
+                paymentMethods
+            });
+        } catch (err) {
+            console.error('Failed to generate challan:', err);
+        } finally {
+            setDownloadingChallan(null);
+        }
     };
 
     const handleFileChange = (e) => {
@@ -420,7 +440,19 @@ const FeeManagement = () => {
 
                                                     <div className="flex items-center justify-between gap-3 sm:gap-4">
                                                         <span className={`font-bold text-base sm:text-lg ${isOverdue ? 'text-red-700 dark:text-red-300' : 'text-gray-900 dark:text-white'}`}>Rs {(inst.amount || 0).toLocaleString()}</span>
-                                                        <div className="flex items-center justify-end gap-2">
+                                                        <div className="flex flex-wrap items-center justify-end gap-2">
+                                                            <button
+                                                                onClick={() => handleDownloadChallan(fee, inst, index)}
+                                                                disabled={downloadingChallan === (inst._id || `${fee._id}-${index}`)}
+                                                                className="px-2.5 sm:px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 text-xs sm:text-sm font-medium rounded-lg transition-colors flex items-center gap-1.5 shadow-sm active:scale-95 whitespace-nowrap hover:border-primary/40 hover:text-primary disabled:opacity-60"
+                                                                title="Download Challan"
+                                                            >
+                                                                {downloadingChallan === (inst._id || `${fee._id}-${index}`)
+                                                                    ? <Loader2 className="w-4 h-4 animate-spin" />
+                                                                    : <Download className="w-4 h-4" />}
+                                                                <span className="hidden sm:inline">Download Challan</span>
+                                                                <span className="sm:hidden">Challan</span>
+                                                            </button>
                                                             {inst.receiptUrl && (
                                                                 <button
                                                                     onClick={() => setQrPreview({ open: true, src: getImageUrl(inst.receiptUrl), title: 'Your Payment Receipt' })}
@@ -437,7 +469,7 @@ const FeeManagement = () => {
                                                                     className={`px-3 sm:px-4 py-2 ${fee.enrollmentIsPaused ? 'bg-gray-300 cursor-not-allowed' : 'bg-primary hover:bg-primary/90'} text-white text-xs sm:text-sm font-medium rounded-lg transition-colors flex items-center gap-1.5 sm:gap-2 shadow-sm active:scale-95 whitespace-nowrap`}
                                                                 >
                                                                     <Upload className="w-4 h-4" />
-                                                                    {fee.enrollmentIsPaused ? 'LOCKED' : (isOverdue ? 'Pay Late Fee' : 'Pay Now')}
+                                                                    {fee.enrollmentIsPaused ? 'LOCKED' : (isOverdue ? 'Upload' : 'Pay Now')}
                                                                 </button>
                                                             )}
                                                             {inst.status === 'submitted' && (
