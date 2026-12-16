@@ -18,7 +18,7 @@ export const PLATFORM_HOVER = {
 export const SOCIAL_LINK_GROUPS = [
     {
         id: 'adeeb-tech-lab',
-        title: 'Adeeb Technology Lab',
+        title: 'Adeeb Technology Hub',
         badge: 'Company',
         links: [
             { platform: 'website', label: 'Website', href: 'https://adeeb-technology-lab-website.vercel.app/' },

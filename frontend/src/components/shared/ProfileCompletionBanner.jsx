@@ -41,6 +41,9 @@ const ProfileCompletionBanner = () => {
     const { isDark } = useTheme();
 
     const onDashboard = location.pathname.replace(/\/+$/, '').endsWith('/dashboard');
+    const onProfile =
+        ['student', 'intern', 'teacher'].includes(role) &&
+        location.pathname.replace(/\/+$/, '').endsWith('/profile');
 
     const missingFields = useMemo(() => {
         if (!user || role === 'admin') return [];
@@ -65,7 +68,7 @@ const ProfileCompletionBanner = () => {
         navigate(profileRoutes[role] || '/student/profile');
     };
 
-    if (!user || role === 'admin' || !onDashboard || missingFields.length === 0) return null;
+    if (!user || role === 'admin' || (!onDashboard && !onProfile) || missingFields.length === 0) return null;
 
     const completionPct = Math.round(
         ((ROLE_FIELDS[role]?.length || 8) - missingFields.length) / (ROLE_FIELDS[role]?.length || 8) * 100

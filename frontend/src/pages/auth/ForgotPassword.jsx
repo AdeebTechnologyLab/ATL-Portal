@@ -147,7 +147,7 @@ const ForgotPassword = () => {
                         <div className="w-20 h-20 bg-white/10 rounded-2xl flex items-center justify-center border border-white/20 overflow-hidden mb-4">
                             <img
                                 src="/logo.png"
-                                alt="Adeeb Technology Lab Logo"
+                                alt="Adeeb Technology Hub Logo"
                                 className="w-full h-full object-cover"
                                 onError={(e) => {
                                     e.target.style.display = 'none';
@@ -156,7 +156,7 @@ const ForgotPassword = () => {
                             />
                             <AlertCircle className="w-10 h-10 text-[#FF8E01] hidden" />
                         </div>
-                        <h2 className="text-white text-2xl font-bold tracking-tight">Adeeb Technology Lab</h2>
+                        <h2 className="text-white text-2xl font-bold tracking-tight">Adeeb Technology Hub</h2>
                     </div>
 
                     <h1 className="text-3xl font-bold text-white mb-2">

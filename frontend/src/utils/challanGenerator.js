@@ -4,7 +4,7 @@ import { formatDate } from './dateFormatter';
 const LOGO_URL = '/logo.png';
 const PARTNER_LOGO_URL = '/courslogo.png';
 
-const ORG_NAME = 'Adeeb Technology Lab';
+const ORG_NAME = 'Adeeb Technology Hub';
 const ORG_TAGLINE = 'Digital tech expert software house LMS';
 
 const INK = [30, 41, 59];

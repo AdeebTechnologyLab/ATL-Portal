@@ -133,8 +133,9 @@ const DashboardLayout = () => {
 
     const isLearner = role === 'student' || role === 'intern';
     const canGlobalSearch = ['admin', 'teacher', 'student', 'intern', 'job'].includes(role);
-    // Quiz Battle fee ke baghair bhi khelna allowed hai
-    const feeAccessAllowedPaths = [`/${role}/dashboard`, `/${role}/courses`, `/${role}/assignments`, `/${role}/notebook`, `/${role}/tests`, `/${role}/attendance`, `/${role}/chat`, `/${role}/discussion-room`, `/${role}/fees`, `/${role}/profile`, `/${role}/settings`, `/${role}/help-support`, `/${role}/quiz-game`];
+    // Due date guzar chane ke baad sirf fee payment screen hi khuli rehti hai
+    // (baqi sab kuch disable - fee verify hone tak)
+    const feeAccessAllowedPaths = [`/${role}/fees`];
     const isFeeAccessAllowedPath = feeAccessAllowedPaths.some(path => location.pathname.startsWith(path));
     const shouldShowFeeLock = isLearner && feeAccessStatus.hasOverdue && !isFeeAccessAllowedPath;
 
@@ -160,6 +161,13 @@ const DashboardLayout = () => {
     useEffect(() => {
         fetchFeeAccessStatus();
     }, [fetchFeeAccessStatus]);
+
+    // Fee overdue hai to jis bhi screen par ho, seedha fee payment screen khol do
+    useEffect(() => {
+        if (shouldShowFeeLock) {
+            navigate(`/${role}/fees`, { replace: true });
+        }
+    }, [shouldShowFeeLock, role, navigate]);
 
     useEffect(() => {
         const timer = setInterval(() => setCurrentDateTime(new Date()), 1000);
@@ -811,7 +819,7 @@ const DashboardLayout = () => {
                                                     </div>
                                                     <div>
                                                         <h3 className={`text-sm font-black tracking-tight ${isDark ? 'text-white' : 'text-gray-900'}`}>Notifications</h3>
-                                                        <p className="text-[10px] font-bold text-primary uppercase tracking-widest">Adeeb Tech Lab</p>
+                                                        <p className="text-[10px] font-bold text-primary uppercase tracking-widest">Adeeb Tech Hub</p>
                                                     </div>
                                                 </div>
                                                 <button

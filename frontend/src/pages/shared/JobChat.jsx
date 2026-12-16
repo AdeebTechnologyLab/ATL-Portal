@@ -86,12 +86,25 @@ const JobChat = () => {
     };
 
     useEffect(() => {
-        if (user?.role !== 'job' || activeJob || jobs.length === 0) return;
-        const requestedJob = location.state?.taskId
-            ? jobs.find(job => String(job._id) === String(location.state.taskId))
-            : null;
-        openApplicantJobChat(requestedJob || jobs[0]);
-    }, [jobs, location.state?.taskId, user?.role, activeJob]);
+        if (activeJob || jobs.length === 0) return;
+        const requestedTaskId = location.state?.taskId;
+        const requestedContactId = location.state?.contactId;
+        if (user?.role === 'job') {
+            const requestedJob = requestedTaskId
+                ? jobs.find(job => String(job._id) === String(requestedTaskId))
+                : null;
+            openApplicantJobChat(requestedJob || jobs[0]);
+            return;
+        }
+        // Admin/Teacher: auto-open the exact conversation passed from the job card
+        if (!requestedTaskId) return;
+        const requestedJob = jobs.find(job => String(job._id) === String(requestedTaskId));
+        if (!requestedJob) return;
+        const requestedContact = requestedContactId
+            ? (requestedJob.contacts || []).find(contact => String(contact._id) === String(requestedContactId))
+            : (requestedJob.contacts || [])[0];
+        if (requestedContact) openChat(requestedJob, requestedContact);
+    }, [jobs, location.state?.taskId, location.state?.contactId, user?.role, activeJob]);
 
     const send = async e => {
         e.preventDefault();

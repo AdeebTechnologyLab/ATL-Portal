@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Bell, Info, AlertCircle, CheckCircle, CreditCard, FileText, Award, Calendar, Zap, GraduationCap, Megaphone, Clock } from 'lucide-react';
+import { X, Bell, Info, AlertCircle, CheckCircle, CreditCard, FileText, Award, Calendar, Zap, GraduationCap, Megaphone } from 'lucide-react';
 import { notificationAPI, authAPI } from '../../services/api';
 import { useDispatch } from 'react-redux';
 import { updateUser } from '../../features/auth/authSlice';
@@ -94,30 +94,6 @@ const NotificationPopup = () => {
     const handleDismiss = () => {
         setIsVisible(false);
     };
-
-    // Hide the official notice popup for 10 days.
-    const handleSnooze = async () => {
-        const snoozeUntil = Date.now() + 10 * 24 * 60 * 60 * 1000;
-        localStorage.setItem('atl_official_notice_snooze_until', String(snoozeUntil));
-        setIsVisible(false);
-        try {
-            await authAPI.updateNotificationPreference({ snoozeUntil: new Date(snoozeUntil).toISOString() });
-            dispatch(updateUser({
-                preferences: {
-                    ...(user?.preferences || {}),
-                    notificationPopup: {
-                        ...(user?.preferences?.notificationPopup || {}),
-                        snoozeUntil: new Date(snoozeUntil).toISOString(),
-                    },
-                },
-            }));
-        } catch (error) {
-            // The local snooze still keeps it hidden on this device.
-            console.error('Failed to save snooze preference:', error);
-        }
-    };
-
-
 
     if (!isVisible || activeNotifications.length === 0 || role === 'admin') return null;
 
@@ -266,9 +242,9 @@ const NotificationPopup = () => {
                                 </div>
                                 <div>
                                     <div className="flex items-center gap-1.5 md:gap-2">
-                                        <h1 className="text-primary font-black text-[8px] md:text-[10px] uppercase tracking-[0.15em] md:tracking-[0.2em]">LMS Adeeb Tech Lab</h1>
+                                        <h1 className="text-primary font-black text-[8px] md:text-[10px] uppercase tracking-[0.15em] md:tracking-[0.2em]">LMS Adeeb Tech Hub</h1>
                                         <div className="h-0.5 w-0.5 md:h-1 md:w-1 rounded-full bg-gray-400" />
-                                        <span className={`text-[8px] md:text-[10px] font-bold uppercase tracking-widest ${isDark ? 'text-white/40' : 'text-gray-400'}`}>Official Notice</span>
+                                        <span className={`text-[8px] md:text-[10px] font-bold uppercase tracking-widest ${isDark ? 'text-white/40' : 'text-gray-400'}`}>Dashboard Notice</span>
                                     </div>
                                     <h2 className={`text-base md:text-2xl font-black tracking-tight leading-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>Important Announcements</h2>
                                     <p className={`text-[10px] md:text-xs font-medium ${isDark ? 'text-gray-300' : 'text-slate-500'}`}>
@@ -278,14 +254,6 @@ const NotificationPopup = () => {
                                 </div>
                             </div>
                             <div className="flex items-center gap-1 md:gap-2 flex-shrink-0">
-                                <button
-                                    onClick={handleSnooze}
-                                    title="Temporary close for 10 days"
-                                    className={`flex items-center gap-1.5 px-2.5 md:px-3 py-2 md:py-3 rounded-xl md:rounded-2xl transition-all active:scale-90 flex-shrink-0 text-[10px] md:text-xs font-bold ${isDark ? 'text-white/50 hover:text-white hover:bg-white/10' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'}`}
-                                >
-                                    <Clock className="w-4 h-4 md:w-5 md:h-5" />
-                                    <span>Close 10 Days</span>
-                                </button>
                                 <button
                                     onClick={handleDismiss}
                                     className={`p-2 md:p-3 rounded-xl md:rounded-2xl transition-all active:scale-90 flex-shrink-0 ${isDark ? 'text-white/40 hover:text-white hover:bg-white/10' : 'text-slate-400 hover:text-slate-900 hover:bg-slate-100'}`}

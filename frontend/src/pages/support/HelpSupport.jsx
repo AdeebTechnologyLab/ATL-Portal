@@ -127,7 +127,7 @@ const HelpSupport = () => {
             <p className="text-primary-lighter/90 text-xs font-semibold tracking-wide mb-1" dir="ltr">
               Help & Support · FAQ / FQNA
             </p>
-            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold leading-tight mb-2">Adeeb Technology Lab</h1>
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold leading-tight mb-2">Adeeb Technology Hub</h1>
             <p className="text-white/80 text-xs sm:text-sm md:text-base max-w-xl leading-relaxed">
               Website, Bahawalpur Campus, and Islamabad Campus — complete Q&A all in one place
             </p>
@@ -337,7 +337,7 @@ const HelpSupport = () => {
       )}
 
       <p className="text-center text-xs text-gray-400 dark:text-white/30 mt-10" dir="ltr">
-        Complete FAQ Set · Adeeb Technology Lab © {new Date().getFullYear()}
+        Complete FAQ Set · Adeeb Technology Hub © {new Date().getFullYear()}
       </p>
     </motion.div>
   );

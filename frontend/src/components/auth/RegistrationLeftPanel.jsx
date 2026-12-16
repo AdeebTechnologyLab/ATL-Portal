@@ -145,7 +145,7 @@ const RegistrationLeftPanel = ({ formType, mobileOpen = false, onMobileClose }) 
                                 />
                                 <FallbackIcon className="w-6 h-6 text-primary hidden" />
                             </div>
-                            <h2 className="text-gray-900 text-lg sm:text-xl font-bold leading-tight">LMS Adeeb Technology Lab</h2>
+                            <h2 className="text-gray-900 text-lg sm:text-xl font-bold leading-tight">LMS Adeeb Technology Hub</h2>
                         </div>
                         <button
                             type="button"

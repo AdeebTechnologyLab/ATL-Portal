@@ -68,7 +68,7 @@ const TeacherCertificates = () => {
             {/* Page Header */}
             <PageHeader
                 title="My Certificate"
-                subtitle="Issued by Adeeb Technology Lab"
+                subtitle="Issued by Adeeb Technology Hub"
                 icon={Award}
             />
 
@@ -174,7 +174,7 @@ const TeacherCertificates = () => {
 
                     {/* Footer Seal */}
                     <div className="pt-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-400">
-                        <span>Adeeb Technology Lab — Official Certificate</span>
+                        <span>Adeeb Technology Hub — Official Certificate</span>
                         <div className="flex items-center gap-1.5">
                             <div className="w-1.5 h-1.5 rounded-full bg-primary" />
                             <span className="font-semibold text-primary">Verified</span>

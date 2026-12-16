@@ -1,4 +1,4 @@
-/** Adeeb Technology Lab — complete FAQ / FQNA (website + campuses) */
+/** Adeeb Technology Hub — complete FAQ / FQNA (website + campuses) */
 
 export const FAQ_HIGHLIGHTS = [
   { label: 'Campuses', value: '2', sub: 'Bahawalpur & Islamabad' },
@@ -13,8 +13,8 @@ export const FAQ_SECTIONS = [
     title: 'General Questions',
     titleEn: 'General Questions',
     items: [
-      { id: 'q1', q: 'What is Adeeb Technology Lab?', a: 'Adeeb Technology Lab is a professional computer training institute offering modern IT and digital skills courses.' },
-      { id: 'q2', q: 'Where is Adeeb Technology Lab located?', a: 'Our campuses are located in Bahawalpur and Islamabad.' },
+      { id: 'q1', q: 'What is Adeeb Technology Hub?', a: 'Adeeb Technology Hub is a professional computer training institute offering modern IT and digital skills courses.' },
+      { id: 'q2', q: 'Where is Adeeb Technology Hub located?', a: 'Our campuses are located in Bahawalpur and Islamabad.' },
       { id: 'q3', q: 'How many campuses are there?', a: 'There are 2 campuses.' },
       { id: 'q4', q: 'How many courses are available?', a: 'There are 34+ professional courses available.' },
       { id: 'q5', q: 'How many students have been trained?', a: 'Over 5,000 students have been trained successfully.' },
@@ -123,7 +123,7 @@ export const FAQ_SECTIONS = [
     title: 'Key Features',
     titleEn: 'Features Questions',
     items: [
-      { id: 'q52', q: 'Why should I choose Adeeb Technology Lab?', a: 'We provide expert certified trainers, practical real-world projects, recognized certificates, and affordable fee structures.' },
+      { id: 'q52', q: 'Why should I choose Adeeb Technology Hub?', a: 'We provide expert certified trainers, practical real-world projects, recognized certificates, and affordable fee structures.' },
       { id: 'q53', q: 'Will we work on live industry projects?', a: 'Yes, all students work on live industry projects as part of their training.' },
       { id: 'q54', q: 'Do you help with portfolio building?', a: 'Yes, we guide you to build a professional portfolio to showcase to potential employers.' },
       { id: 'q55', q: 'Do you provide job interview preparation?', a: 'Yes, we provide resume building, mock interviews, and career counseling.' },

@@ -51,11 +51,11 @@ const buildWishMessage = (person, roleLabel) => {
         '',
         'May your special day be filled with joy, and the year ahead bring you success, good health and endless happiness.',
         '',
-        'Thank you for being a wonderful part of Adeeb Technology Lab.',
+        'Thank you for being a wonderful part of Adeeb Technology Hub.',
         '',
         'With warm regards,',
         'HR Department',
-        'Adeeb Technology Lab',
+        'Adeeb Technology Hub',
         '',
         `Portal: ${origin}`,
     ].join('\n');

@@ -241,7 +241,7 @@ const RoleSelection = () => {
                                 <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent" />
                                 <img
                                     src="/logo.png"
-                                    alt="Adeeb Technology Lab Logo"
+                                    alt="Adeeb Technology Hub Logo"
                                     className="w-full h-full object-contain z-10"
                                     onError={(e) => {
                                         e.target.style.display = "none";
@@ -263,7 +263,7 @@ const RoleSelection = () => {
                                 className="text-white text-3xl font-bold leading-tight"
                                 style={{ fontFamily: "'Space Grotesk', sans-serif" }}
                             >
-                                Adeeb Technology Lab
+                                Adeeb Technology Hub
                             </h2>
                             <p
                                 className="text-white/60 text-sm mt-1"

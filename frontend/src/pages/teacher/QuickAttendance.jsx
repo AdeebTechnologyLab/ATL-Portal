@@ -303,7 +303,7 @@ const QuickAttendance = () => {
         // WHATSAPP POPUP LOGIC (Triggered before await to bypass browser popup blocker)
         if (whatsappEnabled && student.guardianPhone) {
             const isIntern = student.audience === 'interns';
-            const academyName = isIntern ? "Adeeb Technology Lab" : "The Computer Courses";
+            const academyName = isIntern ? "Adeeb Technology Hub" : "The Computer Courses";
             const tagline = isIntern ? "Digital Tech Expert Software House" : "Learn and Earn";
             const campus = student.location && student.location !== 'N/A' ? ` ${student.location}` : "";
             const dt = new Date().toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
@@ -352,7 +352,7 @@ const QuickAttendance = () => {
             // Header Section
             doc.setFontSize(22);
             doc.setTextColor(16, 185, 129); // primary
-            doc.text('LMS ADEEB TECH LAB', 14, 20);
+            doc.text('LMS ADEEB TECH HUB', 14, 20);
 
             doc.setFontSize(14);
             doc.setTextColor(100, 116, 139); // Slate-500
@@ -445,7 +445,7 @@ const QuickAttendance = () => {
             // Header Section
             doc.setFontSize(24);
             doc.setTextColor(16, 185, 129);
-            doc.text('LMS ADEEB TECH LAB', 14, 20);
+            doc.text('LMS ADEEB TECH HUB', 14, 20);
 
             doc.setFontSize(14);
             doc.setTextColor(100, 116, 139);

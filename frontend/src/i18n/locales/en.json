@@ -1,6 +1,6 @@
 ﻿{
   "app": {
-    "name": "Adeeb Technology Lab",
+    "name": "Adeeb Technology Hub",
     "tagline": "Digital tech expert software house LMS",
     "portal": "{{role}} Portal"
   },
@@ -129,7 +129,7 @@
   },
   "social": {
     "title": "Social Media",
-    "adeebTechLab": "Adeeb Technology Lab",
+    "adeebTechLab": "Adeeb Technology Hub",
     "company": "Company",
     "theComputerCourses": "The Computer Courses",
     "academy": "Academy"

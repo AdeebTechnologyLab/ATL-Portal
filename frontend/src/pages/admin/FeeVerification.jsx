@@ -315,7 +315,7 @@ const FeeVerification = () => {
             const courseCity = courseData?.city ? courseData.city.charAt(0).toUpperCase() + courseData.city.slice(1) : 'Unknown Location';
             const targetAudience = courseData?.targetAudience ? courseData.targetAudience.charAt(0).toUpperCase() + courseData.targetAudience.slice(1) : 'Unknown Target';
 
-            const title = `Adeeb Technology Lab - ${courseName} - ${statusType.charAt(0).toUpperCase() + statusType.slice(1)} Students`;
+            const title = `Adeeb Technology Hub - ${courseName} - ${statusType.charAt(0).toUpperCase() + statusType.slice(1)} Students`;
 
             doc.setFontSize(20);
             doc.text(title, 14, 22);
@@ -411,10 +411,10 @@ const FeeVerification = () => {
             return;
         }
 
-        const subject = `Fee Payment Reminder - ${fee.course?.title || 'LMS Adeeb Technology Lab'}`;
+        const subject = `Fee Payment Reminder - ${fee.course?.title || 'LMS Adeeb Technology Hub'}`;
         const location = fee.course?.city || fee.user?.location;
         const locString = location ? ` ${location.charAt(0).toUpperCase() + location.slice(1)}` : '';
-        const message = `Assalam-o-Alaikum ${fee.user?.name},\n\nThis is a reminder from LMS Adeeb Technology Lab${locString} regarding your course fee for ${fee.course?.title}.\n\nStatus: ${inst.status}\nAmount: Rs ${inst.amount?.toLocaleString()}\nDue Date: ${formatDate(inst.dueDate)}\n\nPlease submit your fee and upload the receipt on the portal: https://adeebtechhub.online/\n\nYour fee challan is attached as a PDF — download and pay it on time.\n\nThank you!`;
+        const message = `Assalam-o-Alaikum ${fee.user?.name},\n\nThis is a reminder from LMS Adeeb Technology Hub${locString} regarding your course fee for ${fee.course?.title}.\n\nStatus: ${inst.status}\nAmount: Rs ${inst.amount?.toLocaleString()}\nDue Date: ${formatDate(inst.dueDate)}\n\nPlease submit your fee and upload the receipt on the portal: https://adeebtechhub.online/\n\nYour fee challan is attached as a PDF — download and pay it on time.\n\nThank you!`;
 
         try {
             let attachment;
@@ -721,7 +721,7 @@ const FeeVerification = () => {
                                                             const portalLink = "https://adeebtechhub.online/";
                                                             const userLoc = fee.course?.city || fee.user?.location;
                                                             const locString = userLoc ? ` ${userLoc.charAt(0).toUpperCase() + userLoc.slice(1)}` : '';
-                                                            const msg = `Assalam-o-Alaikum ${fee.user?.name},\n\nThis is a reminder from *LMS Adeeb Technology Lab${locString}* regarding your course fee for *${fee.course?.title}*.\n\n*Status:* ${inst.status}\n*Amount:* Rs ${inst.amount?.toLocaleString()}\n*Due Date:* ${formatDate(inst.dueDate)}\n\nPlease submit your fee and upload the receipt on the portal: ${portalLink}\n\nDownload your fee challan from the portal: Fee Payment → Download Challan.\n\nThank you!`;
+                                                            const msg = `Assalam-o-Alaikum ${fee.user?.name},\n\nThis is a reminder from *LMS Adeeb Technology Hub${locString}* regarding your course fee for *${fee.course?.title}*.\n\n*Status:* ${inst.status}\n*Amount:* Rs ${inst.amount?.toLocaleString()}\n*Due Date:* ${formatDate(inst.dueDate)}\n\nPlease submit your fee and upload the receipt on the portal: ${portalLink}\n\nDownload your fee challan from the portal: Fee Payment → Download Challan.\n\nThank you!`;
                                                             window.open(`https://wa.me/${formattedPhone}?text=${encodeURIComponent(msg)}`, '_blank');
                                                         }}
                                                         className="flex-1 sm:flex-none min-w-0 h-9 px-2.5 sm:px-3.5 bg-[#25D366] hover:bg-[#128C7E] text-white rounded-lg text-[10px] sm:text-xs font-bold uppercase tracking-wide flex items-center justify-center gap-1.5 transition-all shadow-sm hover:shadow-md"
@@ -745,7 +745,7 @@ const FeeVerification = () => {
                                                             const portalLink = "https://adeebtechhub.online/";
                                                             const userLoc = fee.course?.city || fee.user?.location;
                                                             const locString = userLoc ? ` ${userLoc.charAt(0).toUpperCase() + userLoc.slice(1)}` : '';
-                                                            const msg = `Assalam-o-Alaikum ${fee.user?.name},\n\nThis is a reminder from *LMS Adeeb Technology Lab${locString}* regarding your course fee for *${fee.course?.title}*.\n\n*Status:* ${inst.status}\n*Amount:* Rs ${inst.amount?.toLocaleString()}\n*Due Date:* ${formatDate(inst.dueDate)}\n\nPlease submit your fee and upload the receipt on the portal: ${portalLink}\n\nDownload your fee challan from the portal: Fee Payment → Download Challan.\n\nThank you!`;
+                                                            const msg = `Assalam-o-Alaikum ${fee.user?.name},\n\nThis is a reminder from *LMS Adeeb Technology Hub${locString}* regarding your course fee for *${fee.course?.title}*.\n\n*Status:* ${inst.status}\n*Amount:* Rs ${inst.amount?.toLocaleString()}\n*Due Date:* ${formatDate(inst.dueDate)}\n\nPlease submit your fee and upload the receipt on the portal: ${portalLink}\n\nDownload your fee challan from the portal: Fee Payment → Download Challan.\n\nThank you!`;
                                                             window.open(`https://wa.me/${formattedPhone}?text=${encodeURIComponent(msg)}`, '_blank');
                                                         }}
                                                         className="flex-1 sm:flex-none min-w-0 h-9 px-2.5 sm:px-3.5 bg-rose-500 hover:bg-rose-600 text-white rounded-lg text-[10px] sm:text-xs font-bold uppercase tracking-wide flex items-center justify-center gap-1.5 transition-all shadow-sm hover:shadow-md"
@@ -866,7 +866,7 @@ const FeeVerification = () => {
                                                             const portalLink = "https://adeebtechhub.online/";
                                                             const userLoc = fee.course?.city || fee.user?.location;
                                                             const locString = userLoc ? ` ${userLoc.charAt(0).toUpperCase() + userLoc.slice(1)}` : '';
-                                                            const msg = `Assalam-o-Alaikum ${fee.user?.name},\n\nThis is a reminder from *LMS Adeeb Technology Lab${locString}* regarding your course fee for *${fee.course?.title}*.\n\n*Status:* Pending\n*Amount:* Rs ${inst.amount?.toLocaleString()}\n*Due Date:* ${formatDate(inst.dueDate)}\n\nPlease submit your fee and upload the receipt on the portal: ${portalLink}\n\nDownload your fee challan from the portal: Fee Payment → Download Challan.\n\nThank you!`;
+                                                            const msg = `Assalam-o-Alaikum ${fee.user?.name},\n\nThis is a reminder from *LMS Adeeb Technology Hub${locString}* regarding your course fee for *${fee.course?.title}*.\n\n*Status:* Pending\n*Amount:* Rs ${inst.amount?.toLocaleString()}\n*Due Date:* ${formatDate(inst.dueDate)}\n\nPlease submit your fee and upload the receipt on the portal: ${portalLink}\n\nDownload your fee challan from the portal: Fee Payment → Download Challan.\n\nThank you!`;
                                                             window.open(`https://wa.me/${formattedPhone}?text=${encodeURIComponent(msg)}`, '_blank');
                                                         }}
                                                         className="flex-1 sm:flex-none min-w-0 h-9 px-2.5 sm:px-3.5 bg-[#25D366] hover:bg-[#128C7E] text-white rounded-lg text-[10px] sm:text-xs font-bold uppercase tracking-wide flex items-center justify-center gap-1.5 transition-all shadow-sm hover:shadow-md"
@@ -896,7 +896,7 @@ const FeeVerification = () => {
                                                             const portalLink = "https://adeebtechhub.online/";
                                                             const userLoc = fee.course?.city || fee.user?.location;
                                                             const locString = userLoc ? ` ${userLoc.charAt(0).toUpperCase() + userLoc.slice(1)}` : '';
-                                                            const msg = `Assalam-o-Alaikum ${fee.user?.name},\n\nThis is a reminder from *LMS Adeeb Technology Lab${locString}* regarding your course fee for *${fee.course?.title}*.\n\n*Status:* ${inst.status}\n*Amount:* Rs ${inst.amount?.toLocaleString()}\n*Due Date:* ${formatDate(inst.dueDate)}\n\nPlease submit your fee and upload the receipt on the portal: ${portalLink}\n\nDownload your fee challan from the portal: Fee Payment → Download Challan.\n\nThank you!`;
+                                                            const msg = `Assalam-o-Alaikum ${fee.user?.name},\n\nThis is a reminder from *LMS Adeeb Technology Hub${locString}* regarding your course fee for *${fee.course?.title}*.\n\n*Status:* ${inst.status}\n*Amount:* Rs ${inst.amount?.toLocaleString()}\n*Due Date:* ${formatDate(inst.dueDate)}\n\nPlease submit your fee and upload the receipt on the portal: ${portalLink}\n\nDownload your fee challan from the portal: Fee Payment → Download Challan.\n\nThank you!`;
                                                             window.open(`https://wa.me/${formattedPhone}?text=${encodeURIComponent(msg)}`, '_blank');
                                                         }}
                                                         className="flex-1 sm:flex-none min-w-0 h-9 px-2.5 sm:px-3.5 bg-rose-500 hover:bg-rose-600 text-white rounded-lg text-[10px] sm:text-xs font-bold uppercase tracking-wide flex items-center justify-center gap-1.5 transition-all shadow-sm hover:shadow-md"

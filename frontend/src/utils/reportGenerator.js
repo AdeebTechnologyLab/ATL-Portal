@@ -54,7 +54,7 @@ export const generateComprehensiveReport = async (user, enrollments, assignments
         doc.setTextColor(255, 255, 255);
         doc.setFontSize(22);
         doc.setFont('helvetica', 'bold');
-        doc.text('Adeeb Technology Lab', 14, 15);
+        doc.text('Adeeb Technology Hub', 14, 15);
 
         doc.setFontSize(14);
         doc.setFont('helvetica', 'normal');

@@ -442,7 +442,7 @@ const CertificateVerification = () => {
                     <div className="flex items-center gap-4 mb-8 pb-6 border-b border-white/10">
                         <img src="/logo.png" alt="Adeeb Tech" className="h-10" />
                         <div>
-                            <h3 className="text-lg font-black tracking-tight">Adeeb Technology Lab</h3>
+                            <h3 className="text-lg font-black tracking-tight">Adeeb Technology Hub</h3>
                             <p className="text-[11px] font-medium"><span className="text-primary">Digital Tech Expert</span> <span className="text-gray-500">· Bahawalpur & Islamabad</span></p>
                         </div>
                     </div>
@@ -475,7 +475,7 @@ const CertificateVerification = () => {
                     {/* Social Media - 2 columns */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8 pb-6 border-b border-white/10">
                         <div>
-                            <h4 className="text-[11px] font-black text-gray-500 uppercase tracking-widest mb-4">Adeeb Technology Lab (Company)</h4>
+                            <h4 className="text-[11px] font-black text-gray-500 uppercase tracking-widest mb-4">Adeeb Technology Hub (Company)</h4>
                             <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                                 <a href="https://adeeb-technology-lab-website.vercel.app/" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center p-2.5 bg-white/5 rounded-xl text-[10px] text-gray-500 hover:text-primary hover:bg-primary/10 transition-all border border-white/5 font-medium">Website</a>
                                 <a href="mailto:info.AdeebTechLab@gmail.com" className="flex items-center justify-center p-2.5 bg-white/5 rounded-xl text-[10px] text-gray-500 hover:text-primary hover:bg-primary/10 transition-all border border-white/5 font-medium">Email</a>
@@ -510,7 +510,7 @@ const CertificateVerification = () => {
 
                     {/* Copyright */}
                     <p className="text-[11px] text-gray-600 text-center font-medium">
-                        © {new Date().getFullYear()} Adeeb Technology Lab. All rights reserved.
+                        © {new Date().getFullYear()} Adeeb Technology Hub. All rights reserved.
                     </p>
                 </div>
             </footer>

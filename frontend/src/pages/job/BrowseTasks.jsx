@@ -1,14 +1,15 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-    Search, Calendar, Briefcase, CheckCircle, Send, Upload, CreditCard, AlertCircle, Link, Trash2, MessageSquare, ChevronLeft, ChevronRight, X, Eye
+    Search, Calendar, Briefcase, CheckCircle, Send, Upload, AlertCircle, Trash2, MessageSquare, ChevronLeft, ChevronRight, X, Save
 } from 'lucide-react';
 import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
-import { taskAPI, googleDriveAPI } from '../../services/api';
-import { getCategoryIcon, getCategoryColor, getCategoryBg } from '../../utils/taskCategoryIcons';
+import { taskAPI, googleDriveAPI, authAPI } from '../../services/api';
+import { updateUser } from '../../features/auth/authSlice';
+import { getCategoryIcon, getCategoryColor } from '../../utils/taskCategoryIcons';
 import Loader, { ButtonLoader } from '../../components/ui/Loader';
 import PageHeader from '../../components/shared/PageHeader';
 import BirthdayWish from '../../components/dashboard/BirthdayWish';
@@ -24,6 +25,7 @@ const GoogleDriveIcon = ({ className = '' }) => (
 
 const BrowseTasks = () => {
     const { user } = useSelector((state) => state.auth);
+    const dispatch = useDispatch();
     const [searchQuery, setSearchQuery] = useState('');
     const [activeTab, setActiveTab] = useState('available');
     const [selectedTask, setSelectedTask] = useState(null);
@@ -41,15 +43,18 @@ const BrowseTasks = () => {
     const [myTasks, setMyTasks] = useState([]);
     const [isFetching, setIsFetching] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [savingAccount, setSavingAccount] = useState(false);
+    const [accountSaved, setAccountSaved] = useState(false);
+    const [accountError, setAccountError] = useState('');
     const [error, setError] = useState('');
     const [completedShowcase, setCompletedShowcase] = useState([]);
     const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
     const [feedbackData, setFeedbackData] = useState({ rating: 5, text: '' });
-    const [viewingPayment, setViewingPayment] = useState(null);
     const [galleryOpen, setGalleryOpen] = useState(false);
     const [galleryImages, setGalleryImages] = useState([]);
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
     const [expandedFeedback, setExpandedFeedback] = useState({});
+    const [cancellingTaskId, setCancellingTaskId] = useState(null);
 
     const location = useLocation();
     const navigate = useNavigate();
@@ -165,12 +170,6 @@ const BrowseTasks = () => {
         );
     };
 
-    const getUniqueApplicants = (task) => {
-        const latestByUser = new Map();
-        (task.applicants || []).forEach(applicant => latestByUser.set(String(applicant.user?._id || applicant.user), applicant));
-        return [...latestByUser.values()];
-    };
-
     // Check if task is assigned to current user
     const isAssignedToMe = (task) => {
         if (!task.assignedTo) return false;
@@ -257,13 +256,22 @@ const BrowseTasks = () => {
     );
 
     // Render category icon component
-    const renderCategoryIcon = (category) => {
+    const renderCategoryIcon = (category, size = 'w-6 h-6') => {
         const IconComponent = getCategoryIcon(category);
-        return <IconComponent className={`w-6 h-6 ${getCategoryColor(category)}`} />;
+        return <IconComponent className={`${size} ${getCategoryColor(category)}`} />;
+    };
+
+    // Budget: numbers → "Rs 4,500", ranges → "Rs 10,000-50,000", text → shown as-is
+    const formatBudget = (budget) => {
+        if (budget == null || String(budget).trim() === '') return '';
+        const text = String(budget).trim();
+        const numeric = Number(text);
+        if (!isNaN(numeric)) return `Rs ${numeric.toLocaleString()}`;
+        return /\d/.test(text) ? `Rs ${text}` : text;
     };
 
     const handleApply = async () => {
-        if (!applicationMessage.trim() || !selectedTask) return;
+        if (!selectedTask) return;
         setIsSubmitting(true);
         setError('');
         try {
@@ -337,9 +345,29 @@ const BrowseTasks = () => {
         }
     };
 
+    const handleSaveAccount = async () => {
+        setSavingAccount(true);
+        setAccountError('');
+        try {
+            const response = await authAPI.updateProfile({
+                bankName: submission.bankName.trim(),
+                accountName: submission.accountName.trim(),
+                accountNumber: submission.accountNumber.trim()
+            });
+            if (response.data.user) dispatch(updateUser(response.data.user));
+            setAccountSaved(true);
+            setTimeout(() => setAccountSaved(false), 2500);
+        } catch (err) {
+            setAccountError(err.response?.data?.message || 'Account details could not be saved. Please try again.');
+        } finally {
+            setSavingAccount(false);
+        }
+    };
+
     const handleSubmitWork = async () => {
-        if (!submission.notes.trim() || !submission.bankName.trim() || !submission.accountName.trim() || !submission.accountNumber.trim() || !submission.requestedAmount || !selectedTask) {
-            alert('Please fill all required fields');
+        if (!selectedTask) return;
+        if (!submission.bankName.trim() || !submission.accountName.trim() || !submission.accountNumber.trim()) {
+            setAccountError('Please fill Bank Name, Account Name and Account Number, then tap Save.');
             return;
         }
         setIsSubmitting(true);
@@ -355,7 +383,11 @@ const BrowseTasks = () => {
                 formData.append('googleDriveFileId', driveFile.id || '');
                 formData.append('googleDriveFileName', driveFile.name || 'Google Drive Files');
             }
-            const accountDetails = `Bank: ${submission.bankName} | Account Name: ${submission.accountName} | Account Number: ${submission.accountNumber}`;
+            const accountDetails = [
+                submission.bankName.trim() && `Bank: ${submission.bankName.trim()}`,
+                submission.accountName.trim() && `Account Name: ${submission.accountName.trim()}`,
+                submission.accountNumber.trim() && `Account Number: ${submission.accountNumber.trim()}`
+            ].filter(Boolean).join(' | ');
             formData.append('accountDetails', accountDetails);
             formData.append('requestedAmount', submission.requestedAmount.replace(/,/g, ''));
             await taskAPI.submit(selectedTask._id, formData);
@@ -390,6 +422,21 @@ const BrowseTasks = () => {
             setError(err.response?.data?.message || 'Failed to submit feedback. Please try again.');
         } finally {
             setIsSubmitting(false);
+        }
+    };
+
+    const handleCancelApplication = async (task) => {
+        if (!window.confirm('Cancel your application for this job? You can apply again later.')) return;
+        setCancellingTaskId(task._id);
+        try {
+            await taskAPI.cancel(task._id);
+            await fetchTasks();
+            alert('Application cancelled successfully.');
+        } catch (err) {
+            console.error('Error cancelling application:', err);
+            alert(err.response?.data?.message || 'Failed to cancel application');
+        } finally {
+            setCancellingTaskId(null);
         }
     };
 
@@ -440,10 +487,6 @@ const BrowseTasks = () => {
                     const submitted = hasSubmitted(task);
                     const isPaid = task.paymentSent && task.status === 'completed';
                     const currentPayment = getCurrentPayment(task);
-                    const userId = String(user?.id || user?._id);
-                    const userPaymentHistory = (task.paymentHistory || []).filter(payment =>
-                        String(payment.user?._id || payment.user) === userId
-                    );
                     const expired = isExpired(task);
                     const hasUserFeedback = hasCurrentFeedback(task);
 
@@ -474,6 +517,20 @@ const BrowseTasks = () => {
                                 </div>
                             )}
 
+                            {(task.category || task.createdAt) && (
+                                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mb-1.5 text-[10px] font-black uppercase tracking-wider text-gray-400 dark:text-gray-500">
+                                    {task.category && (
+                                        <span className="inline-flex items-center gap-1">
+                                            {renderCategoryIcon(task.category, 'w-3.5 h-3.5')}
+                                            {task.category}
+                                        </span>
+                                    )}
+                                    {task.createdAt && (
+                                        <span>Posted {formatDate(task.createdAt)}</span>
+                                    )}
+                                </div>
+                            )}
+
                             <div className="flex items-start justify-between gap-2 sm:gap-3 mb-2.5 sm:mb-3">
                                 <h3 className="font-bold text-sm sm:text-base text-gray-900 dark:text-white leading-snug break-words">{task.title}</h3>
                                 <div className="flex items-center gap-2 shrink-0">
@@ -499,47 +556,25 @@ const BrowseTasks = () => {
                             </div>
 
 
-                            <div className="flex flex-nowrap sm:flex-wrap gap-1.5 sm:gap-1 mb-3 sm:mb-4 overflow-x-auto no-scrollbar pb-0.5">
-                                {(task.skills || '').split(',').map((skill, i) => (
-                                    <span key={i} className="flex-none px-2 py-1 bg-purple-50 dark:bg-slate-800 text-primary dark:text-orange-300 text-[10px] sm:text-xs rounded-md border border-transparent dark:border-slate-700 whitespace-nowrap">
-                                        {skill.trim()}
-                                    </span>
-                                ))}
-                            </div>
+                            {(task.skills || '').split(',').some(s => s.trim()) && (
+                                <div className="flex flex-nowrap sm:flex-wrap gap-1.5 sm:gap-1 mb-3 sm:mb-4 overflow-x-auto no-scrollbar pb-0.5">
+                                    {(task.skills || '').split(',').filter(s => s.trim()).map((skill, i) => (
+                                        <span key={i} className="flex-none px-2 py-1 bg-purple-50 dark:bg-slate-800 text-primary dark:text-orange-300 text-[10px] sm:text-xs rounded-md border border-transparent dark:border-slate-700 whitespace-nowrap">
+                                            {skill.trim()}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
 
                             <div className="flex items-center justify-between gap-3 text-xs sm:text-sm mb-3 sm:mb-4">
                                 <span className="flex items-center gap-1 text-gray-500 dark:text-slate-400">
                                     <Calendar className="w-4 h-4" />
                                     {task.isLifetime ? 'Lifetime' : (task.deadline && formatDate(task.deadline))}
                                 </span>
-                                <span className={task.type === 'product' ? "font-bold text-primary" : "font-bold text-primary"}>
-                                    Rs {isNaN(Number(task.budget)) ? task.budget : Number(task.budget).toLocaleString()}
+                                <span className="font-bold text-primary">
+                                    {formatBudget(task.budget)}
                                 </span>
                             </div>
-
-                            {/* Always show this user's historical payments on the same job post. */}
-                            {userPaymentHistory.length > 0 && (
-                                <div className="mb-3 sm:mb-4 p-2.5 sm:p-3 bg-emerald-50 dark:bg-emerald-950/20 rounded-xl border border-emerald-200 dark:border-emerald-900">
-                                    <p className="text-[10px] sm:text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider mb-2">
-                                        Your Payments
-                                    </p>
-                                    <div className="flex sm:block gap-2 overflow-x-auto no-scrollbar">
-                                        {[...userPaymentHistory].reverse().map((payment, paymentIndex) => (
-                                            <div key={payment._id || `${payment.cycle || 1}-${paymentIndex}`} className="flex flex-none sm:flex items-center justify-between gap-4 sm:gap-3 text-xs rounded-lg bg-white/70 dark:bg-slate-900/60 px-2.5 py-2 sm:bg-transparent sm:dark:bg-transparent sm:px-0">
-                                                <div>
-                                                    <p className="font-semibold text-gray-700 dark:text-slate-200 whitespace-nowrap">Cycle {payment.cycle || 1}</p>
-                                                    <p className="text-gray-500 dark:text-slate-400 whitespace-nowrap">
-                                                        {payment.paidAt ? formatDate(payment.paidAt) : 'Payment date unavailable'}
-                                                    </p>
-                                                </div>
-                                                <span className="font-black text-emerald-700">
-                                                    Rs {Number(payment.amount || 0).toLocaleString()}
-                                                </span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
 
                             {/* Actions */}
                             <div className="pt-3 sm:pt-4 border-t border-gray-100 dark:border-slate-700 space-y-2.5">
@@ -559,18 +594,41 @@ const BrowseTasks = () => {
                                     </button>
                                 )}
                                 {hasApplied(task) && !assigned && (
-                                    <div className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-amber-700 dark:text-amber-300 text-[11px] font-black uppercase tracking-widest shadow-sm">
-                                        <span className="relative flex h-2 w-2 shrink-0">
-                                            <span className="absolute inline-flex h-full w-full rounded-full bg-amber-500 animate-status-ping opacity-75"></span>
-                                            <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500 animate-pulse"></span>
-                                        </span>
-                                        Application under review
+                                    <div className="flex items-stretch gap-2">
+                                        <div className="flex-1 min-w-0 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-amber-700 dark:text-amber-300 text-[11px] font-black uppercase tracking-widest shadow-sm">
+                                            <span className="relative flex h-2 w-2 shrink-0">
+                                                <span className="absolute inline-flex h-full w-full rounded-full bg-amber-500 animate-status-ping opacity-75"></span>
+                                                <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500 animate-pulse"></span>
+                                            </span>
+                                            <span className="truncate">Application under review</span>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleCancelApplication(task)}
+                                            disabled={cancellingTaskId === task._id}
+                                            className="shrink-0 px-3 sm:px-4 py-2.5 rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 hover:bg-red-600 hover:text-white hover:border-red-600 text-[11px] font-black uppercase tracking-widest shadow-sm transition-colors flex items-center gap-1.5 disabled:opacity-60 disabled:pointer-events-none"
+                                            title="Cancel your application"
+                                        >
+                                            <X className="w-3.5 h-3.5" />
+                                            {cancellingTaskId === task._id ? 'Cancelling' : 'Cancel'}
+                                        </button>
                                     </div>
                                 )}
                                 {assigned && !submitted && (
                                     <div className="flex gap-2">
                                         <button
-                                            onClick={() => { setSelectedTask(task); setSubmitModalOpen(true); }}
+                                            onClick={() => {
+                                                setSelectedTask(task);
+                                                setSubmission(prev => ({
+                                                    ...prev,
+                                                    bankName: user?.bankName || prev.bankName,
+                                                    accountName: user?.accountName || prev.accountName,
+                                                    accountNumber: user?.accountNumber || prev.accountNumber
+                                                }));
+                                                setAccountSaved(false);
+                                                setAccountError('');
+                                                setSubmitModalOpen(true);
+                                            }}
                                             className="flex-[1.35] min-w-0 px-3 py-2.5 bg-primary hover:bg-primary text-white rounded-xl font-medium flex items-center justify-center gap-1.5 whitespace-nowrap"
                                         >
                                             <Upload className="w-4 h-4" />
@@ -586,56 +644,25 @@ const BrowseTasks = () => {
                                     </div>
                                 )}
                                 {submitted && !isPaid && (
-                                    <div className="text-center text-sm text-amber-600 py-2">Awaiting verification & payment</div>
+                                    <div className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 text-blue-700 dark:text-blue-300 text-[11px] font-black uppercase tracking-widest shadow-sm">
+                                        <Clock className="w-3.5 h-3.5" />
+                                        Awaiting verification &amp; payment
+                                    </div>
                                 )}
-                                {(isPaid || currentPayment) && (
+                                {(isPaid || currentPayment) && !hasUserFeedback && (
                                     <div className="flex flex-col gap-2.5">
+                                        <div className="text-center text-xs text-amber-600 mb-1">
+                                            Action Required: Please leave feedback to complete this task.
+                                        </div>
                                         <button
-                                            onClick={() => setViewingPayment({ task, payment: currentPayment })}
-                                            className="w-full min-h-11 py-2.5 bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors shadow-sm"
+                                            onClick={() => { setSelectedTask(task); setFeedbackModalOpen(true); }}
+                                            className="w-full py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-medium transition-colors flex items-center justify-center gap-2 animate-pulse"
                                         >
-                                            <Eye className="w-4 h-4" />
-                                            View Payment
+                                            <span>★</span> Leave Feedback
                                         </button>
-                                        {!hasUserFeedback && (
-                                            <>
-                                                <div className="text-center text-xs text-amber-600 mb-1">
-                                                    Action Required: Please leave feedback to complete this task.
-                                                </div>
-                                                <button
-                                                    onClick={() => { setSelectedTask(task); setFeedbackModalOpen(true); }}
-                                                    className="w-full py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-medium transition-colors flex items-center justify-center gap-2 animate-pulse"
-                                                >
-                                                    <span>★</span> Leave Feedback
-                                                </button>
-                                            </>
-                                        )}
                                     </div>
                                 )}
                             </div>
-
-                            {task.applicants?.length > 0 && !expired && (
-                                <div className="mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-gray-100 dark:border-slate-700">
-                                    <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">
-                                        Applied Users ({getUniqueApplicants(task).length})
-                                    </p>
-                                    <div className="flex flex-nowrap gap-2 overflow-x-auto no-scrollbar pb-1">
-                                        {getUniqueApplicants(task).map((applicant, applicantIndex) => (
-                                            <div
-                                                key={applicant.user?._id || applicantIndex}
-                                                title={applicant.user?.name || 'Applicant'}
-                                                className="flex-none w-9 h-9 rounded-full overflow-hidden bg-gradient-to-br from-primary to-indigo-600 flex items-center justify-center text-white text-xs font-bold shrink-0 border-2 border-white dark:border-slate-700 shadow-sm"
-                                            >
-                                                {applicant.user?.photo ? (
-                                                    <img src={applicant.user.photo} alt={applicant.user?.name || 'Applicant'} className="w-full h-full object-cover" />
-                                                ) : (
-                                                    applicant.user?.name?.charAt(0) || '?'
-                                                )}
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
 
                             {task.feedback && task.feedback.length > 0 && (
                                 <div className="mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-gray-100 dark:border-slate-700 space-y-3 bg-indigo-50/50 dark:bg-gray-900 p-4 rounded-xl border border-indigo-100 dark:border-gray-700">
@@ -652,14 +679,11 @@ const BrowseTasks = () => {
                                                 </div>
                                                 <div>
                                                     <span className="block text-sm font-semibold text-indigo-900 dark:text-white">{f.user?.name || 'Anonymous'}</span>
-                                                    <div className="flex items-center gap-2" aria-label={`${f.rating || 0} out of 5 stars`}>
-                                                        <div className="flex text-amber-500 text-xs mt-0.5">
+                                                        <div className="flex text-amber-500 text-xs mt-0.5" aria-label={`${f.rating || 0} out of 5 stars`}>
                                                             {[...Array(5)].map((_, starIndex) => (
                                                                 <span key={starIndex}>{starIndex < (f.rating || 0) ? '★' : '☆'}</span>
                                                             ))}
                                                         </div>
-                                                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">Earnings: Rs {Number(f.user?.totalEarnings || 0).toLocaleString()}</span>
-                                                    </div>
                                                 </div>
                                             </div>
                                             {(() => {
@@ -698,37 +722,6 @@ const BrowseTasks = () => {
                     <p className="text-sm sm:text-base text-gray-500 dark:text-slate-400">No tasks found</p>
                 </div>
             )}
-
-            {/* Leave Feedback Modal */}
-            <Modal isOpen={Boolean(viewingPayment)} onClose={() => setViewingPayment(null)} title="Payment Details" size="md" centerOnMobile>
-                {viewingPayment && (
-                    <div className="space-y-4">
-                        <div className="p-4 bg-gray-50 rounded-xl border border-gray-100">
-                            <p className="font-bold text-gray-900">{viewingPayment.task.title}</p>
-                            <p className="text-sm text-gray-500 mt-1">Payment received</p>
-                            <p className="text-2xl font-black text-primary mt-2">Rs {Number(viewingPayment.payment?.amount || 0).toLocaleString()}</p>
-                        </div>
-                        {viewingPayment.payment?.paymentProof ? (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setGalleryImages([viewingPayment.payment.paymentProof]);
-                                    setCurrentImageIndex(0);
-                                    setGalleryOpen(true);
-                                }}
-                                className="block w-full rounded-xl overflow-hidden border border-gray-200 bg-gray-50 cursor-zoom-in"
-                                title="Open full image"
-                            >
-                                <img src={viewingPayment.payment.paymentProof} alt="Payment screenshot" className="w-full max-h-[420px] object-contain" />
-                                <span className="flex items-center justify-center gap-2 py-3 text-sm font-bold text-primary"><Eye className="w-4 h-4" /> Open Full Screenshot</span>
-                            </button>
-                        ) : (
-                            <div className="p-6 text-center text-sm text-gray-500 bg-gray-50 rounded-xl">Payment screenshot is not available for this older payment.</div>
-                        )}
-                        <button onClick={() => setViewingPayment(null)} className="w-full py-3 bg-primary text-white rounded-xl font-bold">Close</button>
-                    </div>
-                )}
-            </Modal>
 
             {/* Leave Feedback Modal */}
             <Modal isOpen={feedbackModalOpen} onClose={() => setFeedbackModalOpen(false)} title="Share Your Experience" size="md" centerOnMobile>
@@ -795,7 +788,7 @@ const BrowseTasks = () => {
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">
-                                {selectedTask.type === 'product' ? 'At what price do you want to buy? *' : 'Why should we hire you? *'}
+                                {selectedTask.type === 'product' ? 'At what price do you want to buy?' : 'Why should we hire you?'}
                             </label>
                             <textarea
                                 value={applicationMessage}
@@ -826,21 +819,35 @@ const BrowseTasks = () => {
             {/* Submit Work Modal */}
             <Modal isOpen={submitModalOpen} onClose={() => setSubmitModalOpen(false)} title="Submit Your Work" size="md" centerOnMobile>
                 {selectedTask && (
-                    <div className="space-y-4">
-                        <div className="p-4 bg-gray-50 rounded-xl">
-                            <h3 className="font-semibold text-gray-900">{selectedTask.title}</h3>
-                            <p className="text-sm text-gray-500 mt-1">Deadline: {selectedTask.isLifetime ? 'Lifetime' : (selectedTask.deadline && formatDate(selectedTask.deadline))}</p>
+                    <div className="space-y-5">
+                        <div className="flex items-start gap-3 rounded-2xl border border-primary/15 bg-gradient-to-r from-primary/10 to-primary/5 p-4 dark:border-primary/30">
+                            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-primary text-white shadow-md shadow-primary/25">
+                                <Send className="w-5 h-5" />
+                            </span>
+                            <div className="min-w-0">
+                                <h3 className="font-bold text-gray-900 dark:text-white break-words">{selectedTask.title}</h3>
+                                <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
+                                    Deadline: {selectedTask.isLifetime ? 'Lifetime' : (selectedTask.deadline ? formatDate(selectedTask.deadline) : 'N/A')}
+                                </p>
+                            </div>
                         </div>
+
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Work Description / Notes *</label>
-                            <textarea
-                                value={submission.notes}
-                                onChange={(e) => setSubmission({ ...submission, notes: e.target.value })}
-                                placeholder="Describe what you've completed..."
-                                rows={3}
-                                className="w-full px-4 py-3 border border-gray-200 rounded-xl"
-                            />
-                        </div>
+                            <div className="mb-3 flex items-center gap-2">
+                                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-black text-white">1</span>
+                                <h4 className="text-[11px] font-black uppercase tracking-widest text-gray-500 dark:text-slate-400">Your Work</h4>
+                            </div>
+                            <div className="space-y-3">
+                                <div>
+                                    <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-slate-400">Work Description / Notes</label>
+                                    <textarea
+                                        value={submission.notes}
+                                        onChange={(e) => setSubmission({ ...submission, notes: e.target.value })}
+                                        placeholder="Describe what you've completed..."
+                                        rows={3}
+                                        className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition-all placeholder:text-gray-400 focus:border-primary focus:ring-4 focus:ring-primary/10 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+                                    />
+                                </div>
                         {/* Google Drive Upload Panel */}
                         <div className="rounded-xl border border-primary/30 bg-gradient-to-br from-primary/10 to-white p-4">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -914,67 +921,114 @@ const BrowseTasks = () => {
                                 </div>
                             )}
                         </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                <Link className="w-4 h-4 inline mr-1" />
-                                Project Link (e.g., GitHub, Drive)
-                            </label>
-                            <input
-                                type="url"
-                                value={submission.projectLink}
-                                onChange={(e) => setSubmission({ ...submission, projectLink: e.target.value })}
-                                placeholder="https://github.com/your-repo"
-                                className="w-full px-4 py-3 border border-gray-200 rounded-xl"
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                <CreditCard className="w-4 h-4 inline mr-1" />
-                                Payment Account Details *
-                            </label>
-                            <div className="space-y-2">
-                                <input
-                                    type="text"
-                                    value={submission.bankName}
-                                    onChange={(e) => setSubmission({ ...submission, bankName: e.target.value })}
-                                    placeholder="Bank Name (e.g., HBL, Meezan, JazzCash)"
-                                    className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
-                                />
-                                <input
-                                    type="text"
-                                    value={submission.accountName}
-                                    onChange={(e) => setSubmission({ ...submission, accountName: e.target.value })}
-                                    placeholder="Account Name (e.g., Muhammad Ali)"
-                                    className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
-                                />
-                                <input
-                                    type="text"
-                                    value={submission.accountNumber}
-                                    onChange={(e) => setSubmission({ ...submission, accountNumber: e.target.value })}
-                                    placeholder="Account Number / IBAN / Phone"
-                                    className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
-                                />
-                                <input
-                                    type="text"
-                                    inputMode="numeric"
-                                    value={submission.requestedAmount}
-                                    onChange={(e) => {
-                                        const digits = e.target.value.replace(/\D/g, '');
-                                        setSubmission({ ...submission, requestedAmount: digits ? Number(digits).toLocaleString('en-US') : '' });
-                                    }}
-                                    placeholder="Requested Payment (Rs)"
-                                    className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
-                                />
+                                <div>
+                                    <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-slate-400">Project Link (e.g., GitHub, Drive)</label>
+                                    <input
+                                        type="url"
+                                        value={submission.projectLink}
+                                        onChange={(e) => setSubmission({ ...submission, projectLink: e.target.value })}
+                                        placeholder="https://github.com/your-repo"
+                                        className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition-all placeholder:text-gray-400 focus:border-primary focus:ring-4 focus:ring-primary/10 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+                                    />
+                                </div>
                             </div>
                         </div>
-                        <div className="flex gap-3 pt-4 border-t">
-                            <button onClick={() => setSubmitModalOpen(false)} className="flex-1 py-3 text-gray-600 hover:bg-gray-100 rounded-xl font-medium">
+
+                        <div className="flex items-center gap-3">
+                            <div className="h-px flex-1 bg-gray-100 dark:bg-slate-700" />
+                            <span className="text-[10px] font-black uppercase tracking-widest text-gray-300 dark:text-slate-600">Payment</span>
+                            <div className="h-px flex-1 bg-gray-100 dark:bg-slate-700" />
+                        </div>
+
+                        <div>
+                            <div className="mb-1 flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-black text-white">2</span>
+                                    <h4 className="text-[11px] font-black uppercase tracking-widest text-gray-500 dark:text-slate-400">Payment Account Details</h4>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={handleSaveAccount}
+                                    disabled={savingAccount}
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-700 transition-colors hover:bg-emerald-100 disabled:opacity-60 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
+                                >
+                                    <ButtonLoader isLoading={savingAccount}>
+                                        {accountSaved ? (
+                                            <>
+                                                <CheckCircle className="h-3.5 w-3.5" /> Saved
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Save className="h-3.5 w-3.5" /> Save
+                                            </>
+                                        )}
+                                    </ButtonLoader>
+                                </button>
+                            </div>
+                            <p className="mb-3 ml-7 text-[11px] text-gray-400 dark:text-slate-500">Payments screen se auto-filled — yahan se save karke aage submit kar do</p>
+                            <div className="space-y-3 rounded-2xl border border-emerald-100 bg-emerald-50/50 p-3.5 dark:border-emerald-900/60 dark:bg-emerald-950/20">
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                    <div>
+                                        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-slate-400">Bank Name *</label>
+                                        <input
+                                            type="text"
+                                            value={submission.bankName}
+                                            onChange={(e) => setSubmission({ ...submission, bankName: e.target.value })}
+                                            placeholder="e.g. HBL"
+                                            className="w-full rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5 text-sm text-gray-900 outline-none transition-all placeholder:text-gray-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-emerald-900 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-slate-400">Account Name *</label>
+                                        <input
+                                            type="text"
+                                            value={submission.accountName}
+                                            onChange={(e) => setSubmission({ ...submission, accountName: e.target.value })}
+                                            placeholder="Account title"
+                                            className="w-full rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5 text-sm text-gray-900 outline-none transition-all placeholder:text-gray-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-emerald-900 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-slate-400">Account Number *</label>
+                                        <input
+                                            type="text"
+                                            value={submission.accountNumber}
+                                            onChange={(e) => setSubmission({ ...submission, accountNumber: e.target.value })}
+                                            placeholder="IBAN / Account #"
+                                            className="w-full rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5 text-sm text-gray-900 outline-none transition-all placeholder:text-gray-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-emerald-900 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+                                        />
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-slate-400">Requested Amount (Rs)</label>
+                                    <input
+                                        type="text"
+                                        inputMode="numeric"
+                                        value={submission.requestedAmount}
+                                        onChange={(e) => {
+                                            const digits = e.target.value.replace(/\D/g, '');
+                                            setSubmission({ ...submission, requestedAmount: digits ? Number(digits).toLocaleString('en-US') : '' });
+                                        }}
+                                        placeholder="0"
+                                        className="w-full rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5 text-sm text-gray-900 outline-none transition-all placeholder:text-gray-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-emerald-900 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                        {accountError && (
+                            <p className="flex items-center gap-1.5 text-sm font-medium text-red-500">
+                                <AlertCircle className="h-4 w-4 flex-none" />
+                                {accountError}
+                            </p>
+                        )}
+                        <div className="flex gap-3 border-t border-gray-100 pt-4 dark:border-slate-700">
+                            <button onClick={() => setSubmitModalOpen(false)} className="flex-1 rounded-xl border border-gray-200 py-3 text-sm font-bold text-gray-600 transition-colors hover:bg-gray-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800">
                                 Cancel
                             </button>
                             <button
                                 onClick={handleSubmitWork}
                                 disabled={isSubmitting}
-                                className="flex-1 py-3 bg-primary hover:bg-primary text-white rounded-xl font-medium flex items-center justify-center gap-2 disabled:opacity-70"
+                                className="flex-1 rounded-xl bg-gradient-to-r from-primary to-indigo-600 py-3 text-sm font-bold text-white shadow-lg shadow-primary/25 transition-all hover:shadow-xl disabled:opacity-50"
                             >
                                 <ButtonLoader isLoading={isSubmitting}>
                                     Submit Work

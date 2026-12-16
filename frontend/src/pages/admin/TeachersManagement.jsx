@@ -178,11 +178,11 @@ const TeachersManagement = () => {
 
     const downloadPDF = (type = 'full') => {
         const doc = new jsPDF('l', 'mm', 'a4');
-        const title = type === 'phone' ? 'AdeebTechLab - Teachers Phone Directory' :
-            type === 'email' ? 'AdeebTechLab - Teachers Email List' :
-                type === 'academic' ? 'AdeebTechLab - Teachers Academic Profile' :
-                    type === 'address' ? 'AdeebTechLab - Teachers Address List' :
-                        'AdeebTechLab - Teachers Complete Report';
+        const title = type === 'phone' ? 'AdeebTechHub - Teachers Phone Directory' :
+            type === 'email' ? 'AdeebTechHub - Teachers Email List' :
+                type === 'academic' ? 'AdeebTechHub - Teachers Academic Profile' :
+                    type === 'address' ? 'AdeebTechHub - Teachers Address List' :
+                        'AdeebTechHub - Teachers Complete Report';
 
         doc.setFontSize(20);
         doc.text(title, 14, 22);
@@ -500,14 +500,14 @@ const TeachersManagement = () => {
         const intro = forGuardian
             ? `Humein aap ko yeh batate hue khushi ho rahi hai ke *${teacher.name || 'Teacher'}* ne apna teaching assignment/course kamyabi se complete kar liya hai. Mubarak ho!`
             : `Aap ko bohat bohat mubarak ho! Aap ne apna teaching assignment/course kamyabi se complete kar liya hai.`;
-        return `*Teaching Completion Congratulations*\n*Adeeb Technology Lab*\n\n*Name:* ${teacher.name || 'N/A'}\n*Teacher ID:* ${teacher.rollNo || 'N/A'}\n*Course/Department:* ${courseNames}\n\n${intro}\n\nApna certificate dekhne aur download karne ke liye LMS Portal par login karein:\nhttps://adeebtechhub.online/\n\nAap ke mustaqbil ke liye bohat si nek khwahishat!\n\n*Regards,*\n*HR Department*\n*Adeeb Technology Lab*`;
+        return `*Teaching Completion Congratulations*\n*Adeeb Technology Hub*\n\n*Name:* ${teacher.name || 'N/A'}\n*Teacher ID:* ${teacher.rollNo || 'N/A'}\n*Course/Department:* ${courseNames}\n\n${intro}\n\nApna certificate dekhne aur download karne ke liye LMS Portal par login karein:\nhttps://adeebtechhub.online/\n\nAap ke mustaqbil ke liye bohat si nek khwahishat!\n\n*Regards,*\n*HR Department*\n*Adeeb Technology Hub*`;
     };
 
     const getOldTeacherMessage = (teacher, forGuardian = false) => {
         const intro = forGuardian
-            ? `*${teacher.name || 'Teacher'}* ne pehle Adeeb Technology Lab mein teaching opportunity ke liye apply kiya tha.`
-            : `Aap ne pehle Adeeb Technology Lab mein teaching opportunity ke liye apply kiya tha.`;
-        return `*Teaching Applications Are Open Again*\n*Adeeb Technology Lab*\n\n*Name:* ${teacher.name || 'N/A'}\n*Teacher ID:* ${teacher.rollNo || 'N/A'}\n*Specialization:* ${teacher.specialization || 'N/A'}\n\n${intro}\n\nApplications dobara open hain. Agar ${forGuardian ? 'woh' : 'aap'} apply karna ${forGuardian ? 'chahein' : 'chahte hain'}, to apni usi registered email se LMS Portal par login karke dobara apply kar sakte hain.\n\n*LMS Portal:*\nhttps://adeebtechhub.online/\n\nAgar email ya password yaad nahi hai, to hamare WhatsApp par contact karein. Hamari team login recover karne mein madad karegi.\n\n*Regards,*\n*HR Department*\n*Adeeb Technology Lab*`;
+            ? `*${teacher.name || 'Teacher'}* ne pehle Adeeb Technology Hub mein teaching opportunity ke liye apply kiya tha.`
+            : `Aap ne pehle Adeeb Technology Hub mein teaching opportunity ke liye apply kiya tha.`;
+        return `*Teaching Applications Are Open Again*\n*Adeeb Technology Hub*\n\n*Name:* ${teacher.name || 'N/A'}\n*Teacher ID:* ${teacher.rollNo || 'N/A'}\n*Specialization:* ${teacher.specialization || 'N/A'}\n\n${intro}\n\nApplications dobara open hain. Agar ${forGuardian ? 'woh' : 'aap'} apply karna ${forGuardian ? 'chahein' : 'chahte hain'}, to apni usi registered email se LMS Portal par login karke dobara apply kar sakte hain.\n\n*LMS Portal:*\nhttps://adeebtechhub.online/\n\nAgar email ya password yaad nahi hai, to hamare WhatsApp par contact karein. Hamari team login recover karne mein madad karegi.\n\n*Regards,*\n*HR Department*\n*Adeeb Technology Hub*`;
     };
 
     const openTeacherCompletionWhatsApp = (teacher, forGuardian = false) => {
@@ -529,8 +529,8 @@ const TeachersManagement = () => {
     const openTeacherCompletionEmail = async (teacher) => {
         if (!teacher.email) { window.alert('Email address not found for this teacher.'); return; }
         const subject = teacher.registeredOld
-            ? 'Teaching Applications Are Open Again - Adeeb Technology Lab'
-            : 'Congratulations on Completing Your Teaching Assignment - Adeeb Technology Lab';
+            ? 'Teaching Applications Are Open Again - Adeeb Technology Hub'
+            : 'Congratulations on Completing Your Teaching Assignment - Adeeb Technology Hub';
         const body = (teacher.registeredOld ? getOldTeacherMessage(teacher) : getTeacherCompletionMessage(teacher)).replaceAll('*', '');
         try {
             await emailAPI.send({ to: teacher.email, subject, heading: subject, message: body });

@@ -140,7 +140,7 @@ const InAppNotification = () => {
                                 onError={(e) => { e.target.style.display = 'none'; }}
                             />
                             <span className="text-[10px] font-black uppercase tracking-[0.18em] text-primary">
-                                LMS Adeeb Tech Lab
+                                LMS Adeeb Tech Hub
                             </span>
                             <span className={`ml-auto rounded-full bg-gradient-to-r ${visual.gradient} px-2 py-0.5 text-[8px] font-black uppercase tracking-wider text-white`}>
                                 {visual.category}

@@ -82,7 +82,7 @@ const VerifyCertificate = () => {
                         <div className="w-20 h-20 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 flex items-center justify-center overflow-hidden">
                             <img
                                 src="/logo.png"
-                                alt="Adeeb Technology Lab Logo"
+                                alt="Adeeb Technology Hub Logo"
                                 className="w-12 h-12 object-contain"
                                 onError={(e) => {
                                     e.target.style.display = 'none';
@@ -92,7 +92,7 @@ const VerifyCertificate = () => {
                             <GraduationCap className="w-12 h-12 text-white hidden" />
                         </div>
                         <div className="text-center">
-                            <h2 className="text-white text-3xl font-black tracking-tighter leading-none">Adeeb Technology Lab</h2>
+                            <h2 className="text-white text-3xl font-black tracking-tighter leading-none">Adeeb Technology Hub</h2>
                             <p className="text-primary text-[10px] font-black uppercase tracking-[0.4em] mt-2">Empowering Your Tech Journey</p>
                         </div>
                     </motion.div>
@@ -119,7 +119,7 @@ const VerifyCertificate = () => {
                         transition={{ delay: 0.2 }}
                         className="text-primary/10/80 text-lg max-w-2xl mx-auto font-medium"
                     >
-                        The Computer Courses Bahawalpur & Islamabad. Validated security for student credentials powered by Adeeb Technology Lab.
+                        The Computer Courses Bahawalpur & Islamabad. Validated security for student credentials powered by Adeeb Technology Hub.
                     </motion.p>
                 </div>
             </div>
@@ -290,7 +290,7 @@ const VerifyCertificate = () => {
                                                                             <p className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
                                                                                 <MapPin className="w-3.5 h-3.5 text-primary" /> Certified At
                                                                             </p>
-                                                                            <p className="text-lg font-bold text-slate-700">{formatLocation(courseData.location || group.location || 'Adeeb Technology Lab')}</p>
+                                                                            <p className="text-lg font-bold text-slate-700">{formatLocation(courseData.location || group.location || 'Adeeb Technology Hub')}</p>
                                                                         </div>
                                                                         <div className="md:col-span-2 space-y-4">
                                                                             <p className="text-xs font-black text-slate-400 uppercase tracking-widest">Mastery &amp; Specialization</p>
@@ -369,7 +369,7 @@ const VerifyCertificate = () => {
                         <div className="flex items-center gap-4 mb-8 pb-6 border-b border-white/10">
                             <img src="/logo.png" alt="Adeeb Tech" className="h-10" />
                             <div>
-                                <h3 className="text-lg font-black tracking-tight">Adeeb Technology Lab</h3>
+                                <h3 className="text-lg font-black tracking-tight">Adeeb Technology Hub</h3>
                                 <p className="text-[11px] font-medium"><span className="text-primary">Digital Tech Expert</span> <span className="text-gray-500">· Bahawalpur & Islamabad</span></p>
                             </div>
                         </div>
@@ -402,7 +402,7 @@ const VerifyCertificate = () => {
                         {/* Social Media - 2 columns */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8 pb-6 border-b border-white/10">
                             <div>
-                                <h4 className="text-[11px] font-black text-gray-500 uppercase tracking-widest mb-4">Adeeb Technology Lab (Company)</h4>
+                                <h4 className="text-[11px] font-black text-gray-500 uppercase tracking-widest mb-4">Adeeb Technology Hub (Company)</h4>
                                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                                     <a href="https://adeeb-technology-lab-website.vercel.app/" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center p-2.5 bg-white/5 rounded-xl text-[10px] text-gray-500 hover:text-primary hover:bg-primary/10 transition-all border border-white/5 font-medium">Website</a>
                                     <a href="mailto:info.AdeebTechLab@gmail.com" className="flex items-center justify-center p-2.5 bg-white/5 rounded-xl text-[10px] text-gray-500 hover:text-primary hover:bg-primary/10 transition-all border border-white/5 font-medium">Email</a>

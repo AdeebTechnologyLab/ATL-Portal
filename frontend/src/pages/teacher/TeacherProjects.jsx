@@ -15,7 +15,7 @@ const formatAmountInput = value => {
 };
 const fieldClass = 'w-full px-3 py-3 rounded-xl bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-600 text-gray-900 dark:text-white outline-none focus:border-primary';
 const emptyDeveloper = () => ({ name: '', designation: '', percentage: '', totalPayable: '', paidAmount: '' });
-const emptyCompany = () => ({ name: 'Adeeb Tech Lab', designation: 'Salman Adeeb', percentage: '', totalPayable: '', paidAmount: '' });
+const emptyCompany = () => ({ name: 'Adeeb Tech Hub', designation: 'Salman Adeeb', percentage: '', totalPayable: '', paidAmount: '' });
 const emptyPurchase = () => ({ name: '', designation: '', percentage: '', totalPayable: '' });
 const purchaseTotalOf = purchases => (purchases || []).reduce((sum, purchase) => sum + parseAmount(purchase.totalPayable), 0);
 const freshToday = () => {

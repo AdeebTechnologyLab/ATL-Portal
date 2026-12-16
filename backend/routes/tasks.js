@@ -549,24 +549,29 @@ router.post('/:id/cancel', protect, async (req, res) => {
             return res.status(404).json({ success: false, message: 'Task not found' });
         }
 
-        // Check if user is in the assigned list
-        const isAssigned = task.assignedTo && task.assignedTo.some(id => id.toString() === req.user.id || (id._id && id._id.toString() === req.user.id));
+        const matchesUser = (id) => Boolean(id) && (id.toString() === req.user.id || (id._id && id._id.toString() === req.user.id));
 
-        if (!isAssigned) {
+        // Assigned user ya sirf applicant - dono apni application cancel kar sakte hain
+        const isAssigned = task.assignedTo && task.assignedTo.some(matchesUser);
+        const isApplicant = task.applicants && task.applicants.some(app => matchesUser(app.user));
+
+        if (!isAssigned && !isApplicant) {
             return res.status(403).json({ success: false, message: 'You are not assigned to this task' });
         }
 
         // Remove user from assignedTo array
-        task.assignedTo = task.assignedTo.filter(id => id.toString() !== req.user.id && (!id._id || id._id.toString() !== req.user.id));
+        if (task.assignedTo) {
+            task.assignedTo = task.assignedTo.filter(id => !matchesUser(id));
+        }
 
         // Also remove them from applicants so they can apply again if they want
         if (task.applicants) {
-            task.applicants = task.applicants.filter(app => app.user.toString() !== req.user.id && (!app.user._id || app.user._id.toString() !== req.user.id));
+            task.applicants = task.applicants.filter(app => !matchesUser(app.user));
         }
 
         // Also remove any submission from this user if they had one
         if (task.submissions) {
-            task.submissions = task.submissions.filter(sub => sub.user.toString() !== req.user.id && (!sub.user._id || sub.user._id.toString() !== req.user.id));
+            task.submissions = task.submissions.filter(sub => !matchesUser(sub.user));
         }
 
         // If no one is assigned anymore, set status back to 'open'
@@ -577,7 +582,7 @@ router.post('/:id/cancel', protect, async (req, res) => {
 
         await task.save();
 
-        res.json({ success: true, task, message: 'Task assignment cancelled successfully' });
+        res.json({ success: true, task, message: isAssigned ? 'Task assignment cancelled successfully' : 'Application cancelled successfully' });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
     }

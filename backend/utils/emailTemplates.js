@@ -35,7 +35,7 @@ const renderMessageHtml = (message) =>
         .join('');
 
 const buildBrandedEmail = ({ heading, message, subtitle = 'Official Notification' }) => {
-    const safeHeading = escapeHtml(heading || 'Adeeb Technology Lab');
+    const safeHeading = escapeHtml(heading || 'Adeeb Technology Hub');
     const socialLinkStyle =
         'display:inline-block;margin:3px 4px;padding:8px 12px;border-radius:8px;background:#f3f4f6;color:#374151;text-decoration:none;font-size:12px;font-weight:bold;';
     const socialLinksHtml = SOCIAL_LINKS.map(
@@ -46,7 +46,7 @@ const buildBrandedEmail = ({ heading, message, subtitle = 'Official Notification
         <div style="font-family: Arial, Helvetica, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; background: #f5f6f8;">
             <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px; overflow: hidden;">
                 <div style="background: linear-gradient(135deg, #ff8e01, #e67e00); padding: 28px; text-align: center;">
-                    <h1 style="margin: 0; color: #ffffff; font-size: 22px;">Adeeb Technology Lab</h1>
+                    <h1 style="margin: 0; color: #ffffff; font-size: 22px;">Adeeb Technology Hub</h1>
                     <p style="margin: 6px 0 0; color: rgba(255,255,255,0.9); font-size: 13px; letter-spacing: 1px; text-transform: uppercase;">${escapeHtml(subtitle)}</p>
                 </div>
                 <div style="padding: 28px; color: #333333;">
@@ -59,14 +59,14 @@ const buildBrandedEmail = ({ heading, message, subtitle = 'Official Notification
                 <div style="padding: 22px 28px 28px; text-align: center; border-top: 1px solid #eeeeee; background: #fafafa;">
                     <p style="margin: 0 0 10px; font-size: 11px; color: #888888; text-transform: uppercase; letter-spacing: 1.5px; font-weight: bold;">Follow us</p>
                     <div style="margin: 0 0 16px;">${socialLinksHtml}</div>
-                    <p style="margin: 0; font-size: 12px; color: #999999;">© 2026 Adeeb Technology Lab. All rights reserved.</p>
-                    <p style="margin: 6px 0 0; font-size: 12px; color: #999999;">Great People work with Adeeb Technology Lab</p>
+                    <p style="margin: 0; font-size: 12px; color: #999999;">© 2026 Adeeb Technology Hub. All rights reserved.</p>
+                    <p style="margin: 6px 0 0; font-size: 12px; color: #999999;">Great People work with Adeeb Technology Hub</p>
                 </div>
             </div>
         </div>
     `;
 
-    const text = `${message || ''}\n\nFollow us:\n${SOCIAL_LINKS.map((link) => `${link.label}: ${link.href}`).join('\n')}\n\n© 2026 Adeeb Technology Lab. All rights reserved.\nGreat People work with Adeeb Technology Lab`;
+    const text = `${message || ''}\n\nFollow us:\n${SOCIAL_LINKS.map((link) => `${link.label}: ${link.href}`).join('\n')}\n\n© 2026 Adeeb Technology Hub. All rights reserved.\nGreat People work with Adeeb Technology Hub`;
 
     return { html, text };
 };

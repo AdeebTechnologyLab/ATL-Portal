@@ -1,19 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLoadingGifUrl } from '../../services/loadingGif';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CalendarDays, Eye, ReceiptText, Wallet, X } from 'lucide-react';
-import { taskAPI } from '../../services/api';
+import { AlertCircle, CalendarDays, Check, CreditCard, Edit2, Eye, ReceiptText, Save, Wallet, X } from 'lucide-react';
+import { authAPI, taskAPI } from '../../services/api';
+import { updateUser } from '../../features/auth/authSlice';
+import { ButtonLoader } from '../../components/ui/Loader';
 import { formatDate } from '../../utils/dateFormatter';
 import PageHeader from '../../components/shared/PageHeader';
 
 const PaymentHistory = () => {
     const loadingGifUrl = useLoadingGifUrl();
     const { user } = useSelector((state) => state.auth);
+    const dispatch = useDispatch();
     const [tasks, setTasks] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [selectedPayment, setSelectedPayment] = useState(null);
+    const [isEditingBank, setIsEditingBank] = useState(false);
+    const [bankForm, setBankForm] = useState({ bankName: '', accountName: '', accountNumber: '' });
+    const [savingBank, setSavingBank] = useState(false);
+    const [bankError, setBankError] = useState('');
+    const [bankSaved, setBankSaved] = useState(false);
 
     useEffect(() => {
         const loadPayments = async () => {
@@ -48,6 +56,36 @@ const PaymentHistory = () => {
 
     const totalPaid = payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
 
+    const startBankEdit = () => {
+        setBankForm({
+            bankName: user?.bankName || '',
+            accountName: user?.accountName || '',
+            accountNumber: user?.accountNumber || ''
+        });
+        setBankError('');
+        setIsEditingBank(true);
+    };
+
+    const saveBankDetails = async () => {
+        setSavingBank(true);
+        setBankError('');
+        try {
+            const response = await authAPI.updateProfile({
+                bankName: bankForm.bankName.trim(),
+                accountName: bankForm.accountName.trim(),
+                accountNumber: bankForm.accountNumber.trim()
+            });
+            if (response.data.user) dispatch(updateUser(response.data.user));
+            setIsEditingBank(false);
+            setBankSaved(true);
+            setTimeout(() => setBankSaved(false), 2500);
+        } catch (err) {
+            setBankError(err.response?.data?.message || 'Account details could not be saved. Please try again.');
+        } finally {
+            setSavingBank(false);
+        }
+    };
+
     if (loading) {
         return (
             <div className="flex min-h-[420px] flex-col items-center justify-center gap-3">
@@ -70,6 +108,83 @@ const PaymentHistory = () => {
                     </div>
                 }
             />
+
+            <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                        <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-primary/10 text-primary">
+                            <CreditCard className="h-5 w-5" />
+                        </span>
+                        <div>
+                            <h2 className="text-sm font-bold text-gray-900 dark:text-white sm:text-base">Payment Account Details</h2>
+                            <p className="text-xs text-gray-500 dark:text-slate-400">Submit Your Work form mein automatically fill hoti hain — khaali karke bhi save kar sakte ho</p>
+                        </div>
+                    </div>
+                    {!isEditingBank ? (
+                        <div className="flex items-center gap-2">
+                            {bankSaved && (
+                                <span className="flex items-center gap-1 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-black uppercase tracking-wider text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400">
+                                    <Check className="h-3.5 w-3.5" />
+                                    Saved
+                                </span>
+                            )}
+                            <button
+                                type="button"
+                                onClick={startBankEdit}
+                                className="flex items-center gap-1.5 rounded-xl border border-gray-200 px-3.5 py-2 text-xs font-black uppercase tracking-wider text-gray-600 transition-colors hover:bg-gray-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
+                            >
+                                <Edit2 className="h-3.5 w-3.5" />
+                                Edit
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="flex gap-2">
+                            <button
+                                type="button"
+                                onClick={() => { setIsEditingBank(false); setBankError(''); }}
+                                className="rounded-xl border border-gray-200 px-3.5 py-2 text-xs font-black uppercase tracking-wider text-gray-600 transition-colors hover:bg-gray-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                onClick={saveBankDetails}
+                                disabled={savingBank}
+                                className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-black uppercase tracking-wider text-white transition-colors hover:bg-primary-dark disabled:opacity-60"
+                            >
+                                <ButtonLoader isLoading={savingBank}>
+                                    <Save className="h-3.5 w-3.5" /> Save
+                                </ButtonLoader>
+                            </button>
+                        </div>
+                    )}
+                </div>
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    {[
+                        { name: 'bankName', label: 'Bank Name', placeholder: 'Bank' },
+                        { name: 'accountName', label: 'Account Name', placeholder: 'Account title' },
+                        { name: 'accountNumber', label: 'Account Number', placeholder: 'IBAN / Account #' }
+                    ].map((field) => (
+                        <div key={field.name}>
+                            <p className="mb-1 text-xs font-black uppercase tracking-wider text-gray-500 dark:text-slate-400">{field.label}</p>
+                            {isEditingBank ? (
+                                <input
+                                    type="text"
+                                    value={bankForm[field.name]}
+                                    onChange={(e) => setBankForm((prev) => ({ ...prev, [field.name]: e.target.value }))}
+                                    placeholder={field.placeholder}
+                                    className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-900 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+                                />
+                            ) : (
+                                <p className="rounded-xl bg-gray-50 px-3 py-2.5 text-sm font-medium text-gray-900 dark:bg-slate-800/60 dark:text-white">
+                                    {user?.[field.name] || <span className="font-normal text-gray-400 dark:text-slate-500">Not provided</span>}
+                                </p>
+                            )}
+                        </div>
+                    ))}
+                </div>
+                {bankError && <p className="mt-2.5 text-xs font-semibold text-red-500">{bankError}</p>}
+            </div>
 
             {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">{error}</div>}
 
@@ -131,8 +246,8 @@ const PaymentHistory = () => {
             <AnimatePresence>
                 {selectedPayment && (
                     <motion.div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSelectedPayment(null)}>
-                        <motion.div className="relative max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-slate-900" initial={{ scale: 0.95, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 12 }} onClick={(event) => event.stopPropagation()}>
-                            <div className="flex items-center justify-between border-b border-gray-100 p-4 dark:border-slate-700">
+                        <motion.div className="relative max-h-[90vh] w-fit max-w-[95vw] overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-slate-900" initial={{ scale: 0.95, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 12 }} onClick={(event) => event.stopPropagation()}>
+                            <div className="flex items-center justify-between gap-4 border-b border-gray-100 p-4 dark:border-slate-700">
                                 <div>
                                     <h2 className="font-bold text-gray-900 dark:text-white">{selectedPayment.projectName}</h2>
                                     <p className="text-sm text-emerald-600">Rs {Number(selectedPayment.amount || 0).toLocaleString()} · {formatDate(selectedPayment.paidAt)}</p>
@@ -140,7 +255,7 @@ const PaymentHistory = () => {
                                 <button type="button" onClick={() => setSelectedPayment(null)} className="rounded-full p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800" aria-label="Close screenshot"><X className="h-5 w-5" /></button>
                             </div>
                             <div className="max-h-[calc(90vh-76px)] overflow-auto bg-gray-100 p-3 dark:bg-slate-950">
-                                <img src={selectedPayment.paymentProof} alt={`Payment screenshot for ${selectedPayment.projectName}`} className="mx-auto max-h-[75vh] max-w-full rounded-lg object-contain" />
+                                <img src={selectedPayment.paymentProof} alt={`Payment screenshot for ${selectedPayment.projectName}`} className="mx-auto block max-h-[75vh] max-w-[calc(95vw-1.5rem)] rounded-lg object-contain" />
                             </div>
                         </motion.div>
                     </motion.div>

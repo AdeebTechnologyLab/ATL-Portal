@@ -235,12 +235,12 @@ modal_code = """
     );
 };"""
 
-content = re.sub(r'        </div>\s*<div className="text-center text-xs text-gray-500 mt-6">\s*Adeeb Technology Lab - Students Management System\s*</div>\s*</div>\s*</div>\s*</div>\s*</div>\s*</div>\s*\);\s*};\s*export default StudentsManagement;', r'        </div>\n<div className="text-center text-xs text-gray-500 mt-6">\nAdeeb Technology Lab - Students Management System\n</div>\n</div>\n</div>\n</div>\n</div>' + modal_code + '\n\nexport default StudentsManagement;', content)
+content = re.sub(r'        </div>\s*<div className="text-center text-xs text-gray-500 mt-6">\s*Adeeb Technology Hub - Students Management System\s*</div>\s*</div>\s*</div>\s*</div>\s*</div>\s*</div>\s*\);\s*};\s*export default StudentsManagement;', r'        </div>\n<div className="text-center text-xs text-gray-500 mt-6">\nAdeeb Technology Hub - Students Management System\n</div>\n</div>\n</div>\n</div>\n</div>' + modal_code + '\n\nexport default StudentsManagement;', content)
 
 # Wait, the structure at the bottom of the component is:
 #         </div>
 #         <div className="text-center text-xs text-gray-500 mt-6">
-#             Adeeb Technology Lab - Students Management System
+#             Adeeb Technology Hub - Students Management System
 #         </div>
 #     </div>
 # </div>

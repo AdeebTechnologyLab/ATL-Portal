@@ -375,6 +375,11 @@ const PaidTasksManagement = ({ assigned = false }) => {
         }
     };
 
+    const openJobChat = (task, contactId = null) => {
+        const chatPath = user?.role === 'admin' ? '/admin/job-chat' : '/teacher/job-chat';
+        navigate(chatPath, { state: { taskId: task._id, ...(contactId ? { contactId } : {}) } });
+    };
+
     const openPaymentDialog = (taskOrId) => {
         const task = typeof taskOrId === 'string'
             ? (tasks.find(item => item._id === taskOrId) || selectedTask)
@@ -849,6 +854,43 @@ const PaidTasksManagement = ({ assigned = false }) => {
                                 </span>
                             </div>
 
+                            {/* Assigned users - click to chat */}
+                            {(task.assignedTo || []).length > 0 && (
+                                <div className="mb-4 rounded-xl border border-primary/10 bg-primary/5 dark:border-slate-700 dark:bg-slate-800/60 p-2.5">
+                                    <div className="flex items-center justify-between mb-2">
+                                        <span className="text-[10px] font-black uppercase tracking-wider text-primary dark:text-orange-300">Assigned Workers</span>
+                                        <button
+                                            onClick={() => openJobChat(task)}
+                                            className="flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-primary dark:text-orange-300 hover:underline"
+                                            title="Open job chat"
+                                        >
+                                            <MessageSquare className="w-3 h-3" />
+                                            Chat
+                                        </button>
+                                    </div>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {task.assignedTo.map(assignedUser => (
+                                            <button
+                                                key={assignedUser._id || assignedUser}
+                                                onClick={() => openJobChat(task, assignedUser._id || assignedUser)}
+                                                className="flex items-center gap-1.5 rounded-full border border-primary/15 bg-white dark:bg-slate-900 py-1 pl-1 pr-2.5 text-xs font-bold text-gray-700 dark:text-gray-200 transition-all hover:border-primary hover:shadow-sm"
+                                                title={`Chat with ${assignedUser.name || 'assigned user'}`}
+                                            >
+                                                {assignedUser.photo ? (
+                                                    <img src={assignedUser.photo} alt={assignedUser.name} className="w-5 h-5 rounded-full object-cover" />
+                                                ) : (
+                                                    <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center text-[10px] font-black">
+                                                        {(assignedUser.name || 'U').charAt(0).toUpperCase()}
+                                                    </span>
+                                                )}
+                                                <span className="max-w-24 truncate">{assignedUser.name}</span>
+                                                <MessageSquare className="w-3 h-3 text-primary" />
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
                             {/* Keep the card compact; full payment details open in a dialog. */}
                             {(user?.role === 'admin' || assigned) && task.paymentHistory && task.paymentHistory.length > 0 && (
                                 <button
@@ -877,17 +919,29 @@ const PaidTasksManagement = ({ assigned = false }) => {
                                     </button>
                                 )}
                                 {task.status === 'assigned' && (
-                                    <button
-                                        onClick={() => handleViewApplicants(task)}
-                                        className={`relative w-full py-2.5 text-xs sm:text-sm font-bold rounded-xl flex items-center justify-center gap-1.5 transition-colors ${hasNewApplicants ? 'bg-red-50 text-red-600 hover:bg-red-100 border border-red-200' : 'text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 dark:bg-slate-800 dark:border-slate-700 dark:text-amber-300'}`}
-                                        title="View Applicants & Assign More"
-                                    >
-                                        <Users className="w-4 h-4" />
-                                        {hasNewApplicants ? `New Applicants (${unassignedApplicantsCount})` : `Assigned (${task.assignedTo?.length || 0})`}
-                                        {hasNewApplicants && (
-                                            <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse border-2 border-white dark:border-slate-900"></span>
+                                    <div className="flex gap-2">
+                                        <button
+                                            onClick={() => handleViewApplicants(task)}
+                                            className={`relative flex-[1.4] min-w-0 py-2.5 text-xs sm:text-sm font-bold rounded-xl flex items-center justify-center gap-1.5 transition-colors ${hasNewApplicants ? 'bg-red-50 text-red-600 hover:bg-red-100 border border-red-200' : 'text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 dark:bg-slate-800 dark:border-slate-700 dark:text-amber-300'}`}
+                                            title="View Applicants & Assign More"
+                                        >
+                                            <Users className="w-4 h-4" />
+                                            {hasNewApplicants ? `New Applicants (${unassignedApplicantsCount})` : `Assigned (${task.assignedTo?.length || 0})`}
+                                            {hasNewApplicants && (
+                                                <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse border-2 border-white dark:border-slate-900"></span>
+                                            )}
+                                        </button>
+                                        {(task.assignedTo || []).length > 0 && (
+                                            <button
+                                                onClick={() => openJobChat(task)}
+                                                className="flex-1 min-w-0 py-2.5 text-xs sm:text-sm font-bold rounded-xl flex items-center justify-center gap-1.5 bg-primary text-white hover:bg-purple-700 shadow-sm shadow-purple-200 dark:shadow-none transition-colors"
+                                                title={`Chat with assigned worker${(task.assignedTo?.length || 0) > 1 ? 's' : ''}`}
+                                            >
+                                                <MessageSquare className="w-4 h-4" />
+                                                Chat
+                                            </button>
                                         )}
-                                    </button>
+                                    </div>
                                 )}
                                 {task.status === 'submitted' && (
                                     <>

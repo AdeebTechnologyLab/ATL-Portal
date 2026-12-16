@@ -290,7 +290,7 @@ const Settings = () => {
                 if (nextValue) {
                     localStorage.removeItem('atl_official_notice_snooze_until');
                 }
-                showSuccessMessage(nextValue ? 'Official notices enabled!' : 'Official notices disabled permanently!');
+                showSuccessMessage(nextValue ? 'Dashboard notices enabled!' : 'Dashboard notices disabled permanently!');
             } catch (error) {
                 console.error('Failed to save notification preference:', error);
                 setNotifications(prev => ({ ...prev, [key]: !nextValue }));
@@ -607,7 +607,7 @@ const Settings = () => {
                             { key: 'assignmentAlerts', label: 'Assignment Alerts', desc: 'New assignments & deadlines' },
                             { key: 'gradeAlerts', label: 'Grade Alerts', desc: 'Marks & grade updates' },
                             { key: 'announcementAlerts', label: 'Announcements', desc: 'Institution announcements' },
-                            { key: 'officialNotices', label: 'Official Notice Popup', desc: 'Dashboard announcement popup' },
+                            { key: 'officialNotices', label: 'Dashboard Notice', desc: 'Dashboard announcement popup' },
                         ].map((item) => (
                             <button
                                 key={item.key}

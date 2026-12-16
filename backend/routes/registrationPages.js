@@ -88,7 +88,7 @@ const defaultData = {
             {
                 title: 'Why Join Our Team?',
                 type: 'list',
-                items: ['Teach in Professional Environment', 'Get Paid for Each Course', 'Build Career with Adeeb Tech Lab', 'Teach Online or On-Site']
+                items: ['Teach in Professional Environment', 'Get Paid for Each Course', 'Build Career with Adeeb Tech Hub', 'Teach Online or On-Site']
             },
             {
                 title: 'Teaching Fields Available',
@@ -115,7 +115,7 @@ const defaultData = {
             {
                 title: 'Why Join Our Team?',
                 type: 'list',
-                items: ['Teach in Professional Environment', 'Get Paid for Each Course', 'Build Career with Adeeb Tech Lab', 'Teach Online or On-Site']
+                items: ['Teach in Professional Environment', 'Get Paid for Each Course', 'Build Career with Adeeb Tech Hub', 'Teach Online or On-Site']
             },
             {
                 title: 'Teaching Fields Available',

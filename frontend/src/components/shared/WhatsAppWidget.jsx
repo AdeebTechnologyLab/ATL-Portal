@@ -18,7 +18,7 @@ const WhatsAppWidget = ({ hidden = false }) => {
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        const message = `Hello AdeebTechLab Support,\n\nI need assistance with my account.\n\n*My Details:*\n👤 *Name:* ${formData.name}\n📧 *Email:* ${formData.email}\n📱 *Phone:* ${formData.phone}\n\nPlease help me as soon as possible.`;
+        const message = `Hello AdeebTechHub Support,\n\nI need assistance with my account.\n\n*My Details:*\n👤 *Name:* ${formData.name}\n📧 *Email:* ${formData.email}\n📱 *Phone:* ${formData.phone}\n\nPlease help me as soon as possible.`;
         const whatsappUrl = `https://wa.me/923092333121?text=${encodeURIComponent(message)}`;
         window.open(whatsappUrl, '_blank');
     };

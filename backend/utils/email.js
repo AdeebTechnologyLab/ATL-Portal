@@ -86,7 +86,7 @@ const sendEmail = async ({ to, subject, html, text, attachments }) => {
         try {
             const transport = getTransporter(useAltPort);
             const info = await transport.sendMail({
-                from: `"Adeeb Technology Lab" <${from}>`,
+                from: `"Adeeb Technology Hub" <${from}>`,
                 to,
                 subject,
                 html,

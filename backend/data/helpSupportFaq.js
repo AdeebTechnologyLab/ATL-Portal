@@ -24,8 +24,8 @@ const FAQ_SECTIONS = [
     {
         id: 'general', title: 'General Questions', titleEn: 'General Questions',
         items: createItems('general-', [
-            ['What is Adeeb Technology Lab?', 'Adeeb Technology Lab is a professional computer training institute offering modern IT and digital skills courses.'],
-            ['Where is Adeeb Technology Lab located?', 'Our campuses are located in Bahawalpur and Islamabad.'],
+            ['What is Adeeb Technology Hub?', 'Adeeb Technology Hub is a professional computer training institute offering modern IT and digital skills courses.'],
+            ['Where is Adeeb Technology Hub located?', 'Our campuses are located in Bahawalpur and Islamabad.'],
             ['Are certificates provided upon completion?', 'Yes, recognized certificates are provided upon successful completion of a course.'],
             ['Can beginners join the courses?', 'Yes, beginners are welcome. Courses start from the basics.']
         ])

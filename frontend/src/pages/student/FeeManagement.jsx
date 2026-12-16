@@ -4,7 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { io } from 'socket.io-client';
 import {
-    CreditCard, Upload, Clock, CheckCircle, AlertCircle, FileText, FileImage, Trash2, X, Eye, Wallet, Download, Loader2
+    CreditCard, Upload, Clock, CheckCircle, AlertCircle, FileText, FileImage, Trash2, X, Eye, Wallet, Download, Loader2, ChevronDown
 } from 'lucide-react';
 import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
@@ -35,6 +35,7 @@ const FeeManagement = () => {
     const [paymentMethods, setPaymentMethods] = useState([]);
     const [copiedId, setCopiedId] = useState(null);
     const [downloadingChallan, setDownloadingChallan] = useState(null);
+    const [showPaymentMethods, setShowPaymentMethods] = useState(false);
 
     const navigate = useNavigate();
     const QR_LINKS = {
@@ -418,7 +419,7 @@ const FeeManagement = () => {
                                             const isOverdue = inst.status !== 'verified' && inst.dueDate && new Date(inst.dueDate) < new Date();
                                             const isPayable = inst.status === 'pending' || inst.status === 'rejected' || inst.status === 'overdue';
                                             return (
-                                                <div key={inst._id || index} className={`flex flex-col sm:flex-row sm:items-center justify-between p-3 sm:p-4 rounded-xl gap-3 sm:gap-4 border transition-colors ${isOverdue ? 'bg-red-50 dark:bg-red-500/10 border-red-100 dark:border-red-500/20 hover:border-red-200' : 'bg-gray-50 dark:bg-gray-800 border-gray-100 dark:border-gray-700 hover:border-primary/10'}`}>
+                                                <div key={inst._id || index} className={`flex flex-col sm:flex-row sm:items-center justify-between p-3 sm:p-4 rounded-xl gap-3 sm:gap-4 border transition-colors ${isOverdue || isPayable ? 'bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/30 hover:border-red-300' : 'bg-gray-50 dark:bg-gray-800 border-gray-100 dark:border-gray-700 hover:border-primary/10'}`}>
                                                     <div>
                                                         <div className="flex items-center gap-2 mb-1">
                                                             <span className="font-medium text-sm sm:text-base text-gray-900 dark:text-white">Month {index + 1} Fee</span>
@@ -450,8 +451,7 @@ const FeeManagement = () => {
                                                                 {downloadingChallan === (inst._id || `${fee._id}-${index}`)
                                                                     ? <Loader2 className="w-4 h-4 animate-spin" />
                                                                     : <Download className="w-4 h-4" />}
-                                                                <span className="hidden sm:inline">Download Challan</span>
-                                                                <span className="sm:hidden">Challan</span>
+                                                                <span>Challan</span>
                                                             </button>
                                                             {inst.receiptUrl && (
                                                                 <button
@@ -469,7 +469,7 @@ const FeeManagement = () => {
                                                                     className={`px-3 sm:px-4 py-2 ${fee.enrollmentIsPaused ? 'bg-gray-300 cursor-not-allowed' : 'bg-primary hover:bg-primary/90'} text-white text-xs sm:text-sm font-medium rounded-lg transition-colors flex items-center gap-1.5 sm:gap-2 shadow-sm active:scale-95 whitespace-nowrap`}
                                                                 >
                                                                     <Upload className="w-4 h-4" />
-                                                                    {fee.enrollmentIsPaused ? 'LOCKED' : (isOverdue ? 'Upload' : 'Pay Now')}
+                                                                    {fee.enrollmentIsPaused ? 'LOCKED' : 'Upload'}
                                                                 </button>
                                                             )}
                                                             {inst.status === 'submitted' && (
@@ -488,14 +488,21 @@ const FeeManagement = () => {
                 )}
             </div>
 
-            {/* Payment Methods Section */}
+            {/* Payment Methods Section (collapsible dropdown) */}
             <div className="space-y-4 order-2">
-                <div className="flex items-center gap-2 mb-2">
+                <button
+                    type="button"
+                    onClick={() => setShowPaymentMethods(v => !v)}
+                    aria-expanded={showPaymentMethods}
+                    className="flex w-full items-center gap-2 mb-2 text-left group"
+                >
                     <div className="w-1 h-6 bg-primary rounded-full"></div>
                     <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Payment Methods</h2>
-                </div>
+                    <ChevronDown className={`w-5 h-5 text-primary transition-transform duration-200 ${showPaymentMethods ? 'rotate-180' : ''}`} />
+                </button>
 
-                <div className="w-full space-y-5">
+                {showPaymentMethods && (
+                <div className="w-full">
                     {/* Payment Method Cards */}
                     <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-4">
                     {/* Dynamic Payment Method Cards */}
@@ -610,54 +617,8 @@ const FeeManagement = () => {
                     )}
 
                     </div>
-
-                    {/* Payment Steps */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.2 }}
-                        className="relative overflow-hidden bg-gradient-to-br from-[var(--bg-sidebar)] to-[var(--bg-sidebar-light)] rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-white/10 shadow-xl"
-                    >
-                        <div className="absolute -top-16 -right-16 w-40 h-40 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-                        <div className="absolute -bottom-16 -left-16 w-40 h-40 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-
-                        <div className="relative z-10">
-                            <div className="flex items-center gap-3 mb-6">
-                                <div className="p-2.5 bg-white/10 rounded-xl border border-white/15">
-                                    <AlertCircle className="w-5 h-5 text-primary" />
-                                </div>
-                                <div>
-                                    <p className="text-[10px] font-black uppercase tracking-[0.18em] text-primary">How to Pay</p>
-                                    <h3 className="font-black text-lg text-white">Complete in 3 steps</h3>
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                {[
-                                    ['1', 'Transfer', 'Send the required amount to the EasyPaisa number.'],
-                                    ['2', 'Screenshot', 'Take a clear screenshot of the successful payment.'],
-                                    ['3', 'Upload', 'Click "Pay Now" and upload your payment proof.']
-                                ].map(([number, title, description]) => (
-                                    <div key={number} className="flex sm:flex-col gap-3 sm:gap-0 p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors group">
-                                        <span className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-primary text-white flex items-center justify-center text-sm font-black shrink-0 sm:mb-3 group-hover:scale-110 transition-transform">
-                                            {number}
-                                        </span>
-                                        <div>
-                                            <p className="text-xs font-black uppercase tracking-wide text-white">{title}</p>
-                                            <p className="text-[11px] leading-relaxed text-slate-400 mt-1">{description}</p>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-
-                            <div className="mt-5 p-3.5 rounded-xl bg-amber-500/10 border border-amber-400/20">
-                                <p className="text-[11px] leading-relaxed text-amber-200 font-bold">
-                                    Please ensure the Slip ID is correct before submitting for verification.
-                                </p>
-                            </div>
-                        </div>
-                    </motion.div>
                 </div>
+                )}
             </div>
 
             {/* Fullscreen QR Preview */}

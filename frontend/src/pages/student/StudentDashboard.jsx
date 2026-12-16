@@ -32,7 +32,7 @@ import { enrollmentAPI, feeAPI, assignmentAPI, liveClassAPI, chatAPI, settingsAP
 import Modal from '../../components/ui/Modal'; // Assuming Modal component exists
 import { getCourseIcon, getCourseColor, getCourseStyle } from '../../utils/courseIcons';
 import { formatDate } from '../../utils/dateFormatter';
-import { calculateOutstandingFees } from '../../utils/feeHelpers';
+import { calculateOutstandingFees, hasOverdueInstallment } from '../../utils/feeHelpers';
 import { useTranslation } from 'react-i18next';
 import { requestNotificationPermission, showAssignmentNotification, showGradingNotification, showAttendanceNotification } from '../../utils/desktopNotifications';
 import { getSocketURL } from '../../config/apiBaseUrl';
@@ -53,6 +53,7 @@ const StudentDashboard = () => {
     const dashboardLoaded = useRef(false);
     const [enrolledCourses, setEnrolledCourses] = useState([]);
     const [pendingFees, setPendingFees] = useState(0);
+    const [hasOverdueFee, setHasOverdueFee] = useState(false);
     const [overdueInstallment, setOverdueInstallment] = useState(null);
     const [stats, setStats] = useState([]);
     const [pendingAssignments, setPendingAssignments] = useState([]);
@@ -324,9 +325,12 @@ const StudentDashboard = () => {
             let totalPendingAmount = 0;
             try {
                 const feeRes = feeResult.value;
-                const { totalAmount, overdueInstallment: overdue } = calculateOutstandingFees(feeRes.data.data || []);
+                const fees = feeRes.data.data || [];
+                const { totalAmount, overdueInstallment: overdue } = calculateOutstandingFees(fees);
                 totalPendingAmount = totalAmount;
                 setOverdueInstallment(overdue);
+                // Sirf tab block jab due date guzar chuke (fee reminder ke time nahi)
+                setHasOverdueFee(hasOverdueInstallment(fees));
             } catch (e) {
                 // Fees API might not exist for this user
             }
@@ -491,7 +495,7 @@ const StudentDashboard = () => {
                             {activeLiveClasses.map((liveClass) => (
                                 <LiveClassBanner key={liveClass._id} liveClass={liveClass}>
                                     {liveClass.link?.includes('/live-meet/') ? (
-                                        enrolledCourses.length > 0 && pendingFees === 0 ? (
+                                        enrolledCourses.length > 0 && !hasOverdueFee ? (
                                             <button
                                                 onClick={() => window.open(`/live-meet/${liveClass.link.split('/').pop()}`, '_blank')}
                                                 className={liveClassPrimaryButtonClass}
@@ -502,11 +506,11 @@ const StudentDashboard = () => {
                                         ) : (
                                             <span className={liveClassDisabledButtonClass}>
                                                 <Video className="h-4 w-4" />
-                                                {pendingFees > 0 ? 'Pay Fee to Join' : 'Enroll to Join'}
+                                                {hasOverdueFee ? 'Pay Fee to Join' : 'Enroll to Join'}
                                             </span>
                                         )
                                     ) : (
-                                        enrolledCourses.length > 0 && pendingFees === 0 ? (
+                                        enrolledCourses.length > 0 && !hasOverdueFee ? (
                                             <a
                                                 href={liveClass.link}
                                                 target="_blank"
@@ -519,7 +523,7 @@ const StudentDashboard = () => {
                                         ) : (
                                             <span className={liveClassDisabledButtonClass}>
                                                 <ExternalLink className="h-4 w-4" />
-                                                {pendingFees > 0 ? 'Pay Fee to Join' : 'Enroll to Join'}
+                                                {hasOverdueFee ? 'Pay Fee to Join' : 'Enroll to Join'}
                                             </span>
                                         )
                                     )}

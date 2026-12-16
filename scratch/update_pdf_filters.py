@@ -35,10 +35,10 @@ for filepath in files:
     
     # Update doc.save filename
     entity = "Students" if "StudentsManagement" in filepath else "Interns"
-    save_pattern = r"doc\.save\(`AdeebTechLab-.*?\.pdf`\);"
-    new_save = f"const fileName = `AdeebTechLab_{entity}_${{type}}_${{campusName}}_${{courseName}}_${{statusName}}.pdf`.replace(/ /g, '_');\n        doc.save(fileName);"
+    save_pattern = r"doc\.save\(`AdeebTechHub-.*?\.pdf`\);"
+    new_save = f"const fileName = `AdeebTechHub_{entity}_${{type}}_${{campusName}}_${{courseName}}_${{statusName}}.pdf`.replace(/ /g, '_');\n        doc.save(fileName);"
     
-    if "const fileName = `AdeebTechLab_" not in content:
+    if "const fileName = `AdeebTechHub_" not in content:
         content = re.sub(save_pattern, new_save, content)
 
     with open(filepath, 'w', encoding='utf-8') as f:

@@ -60,6 +60,9 @@ const userSchema = new mongoose.Schema({
     completedTasks: { type: Number, default: 0 },
     rating: { type: Number, default: 0 },
     totalEarnings: { type: Number, default: 0 },
+    bankName: { type: String, trim: true },
+    accountName: { type: String, trim: true },
+    accountNumber: { type: String, trim: true },
     gameScore: { type: Number, default: 0 },
     // Quiz Battle lifetime stats (Tip to Play ki tarah persist rehti hain)
     quizScore: { type: Number, default: 0 },

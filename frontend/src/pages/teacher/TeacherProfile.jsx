@@ -13,6 +13,7 @@ import Loader, { ButtonLoader } from '../../components/ui/Loader';
 import ImageCropper from '../../components/ui/ImageCropper';
 import { formatDate } from '../../utils/dateFormatter';
 import { COUNTRIES } from '../../utils/locations';
+import ProfileCompletionBanner from '../../components/shared/ProfileCompletionBanner';
 
 const HEARD_ABOUT_OPTIONS = [
     'Facebook', 'Instagram', 'WhatsApp Group', 'LinkedIn', 'YouTube', 'TikTok', 'Twitter',
@@ -258,6 +259,7 @@ const TeacherProfile = () => {
 
     return (
         <div className="space-y-4 sm:space-y-6">
+            <ProfileCompletionBanner />
             {/* Header Card */}
             <motion.div
                 initial={{ opacity: 0, y: -20 }}

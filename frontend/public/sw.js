@@ -16,7 +16,7 @@ self.addEventListener('push', function (e) {
     };
 
     e.waitUntil(
-        self.registration.showNotification(data.title || 'AdeebTechLab', options)
+        self.registration.showNotification(data.title || 'AdeebTechHub', options)
     );
 });
 

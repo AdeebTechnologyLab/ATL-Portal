@@ -267,7 +267,7 @@ const Login = () => {
                     >
                         <motion.img
                             src="/logo.png"
-                            alt="Adeeb Technology Lab logo"
+                            alt="Adeeb Technology Hub logo"
                             width="256"
                             height="256"
                             fetchPriority="high"

@@ -59,7 +59,7 @@ const isDateInRange = (value, range) => {
     return dateKey >= range.startDate && dateKey <= range.endDate;
 };
 const emptyDeveloper = () => ({ name: '', designation: '', percentage: '', totalPayable: '', paidAmount: '' });
-const emptyCompany = () => ({ name: 'Adeeb Tech Lab', designation: 'Salman Adeeb', percentage: '', totalPayable: '', paidAmount: '' });
+const emptyCompany = () => ({ name: 'Adeeb Tech Hub', designation: 'Salman Adeeb', percentage: '', totalPayable: '', paidAmount: '' });
 const emptyPurchase = () => ({ name: '', designation: '', percentage: '', totalPayable: '' });
 const purchaseTotalOf = purchases => (purchases || []).reduce((sum, purchase) => sum + parseAmount(purchase.totalPayable), 0);
 
@@ -495,7 +495,7 @@ const ExpenseManagement = ({ showProjectSections = true, projectsOnly = false })
                 doc.line(12, 200, pageWidth - 12, 200);
                 doc.setTextColor(100, 116, 139);
                 doc.setFontSize(7.5);
-                doc.text('Confidential finance report - Adeeb Technology Lab', 12, 205);
+                doc.text('Confidential finance report - Adeeb Technology Hub', 12, 205);
                 doc.text(`Page ${page} of ${pageCount}`, pageWidth - 12, 205, { align: 'right' });
             }
 

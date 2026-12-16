@@ -375,7 +375,7 @@ router.post('/register', uploadRegistration.fields([
                             <h1 style="color: #ffffff; margin: 0;">New Signup</h1>
                         </div>
                         <div style="padding: 20px; color: #333333;">
-                            <p>A new user has registered on the <strong>AdeebTechLab LMS</strong>.</p>
+                            <p>A new user has registered on the <strong>AdeebTechHub LMS</strong>.</p>
                             <div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin: 20px 0;">
                                 <p style="margin: 5px 0;"><strong>Name:</strong> ${user.name}</p>
                                 <p style="margin: 5px 0;"><strong>Email:</strong> ${user.email}</p>
@@ -387,7 +387,7 @@ router.post('/register', uploadRegistration.fields([
                             <a href="${getClientUrl(req)}/login" style="display: inline-block; padding: 12px 24px; background-color: #0d2818; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; margin-top: 10px;">Login to Admin Panel</a>
                         </div>
                         <div style="background-color: #f1f1f1; padding: 10px; text-align: center; font-size: 12px; color: #666666;">
-                            This is an automated notification from AdeebTechLab LMS.
+                            This is an automated notification from AdeebTechHub LMS.
                         </div>
                     </div>
                 `,
@@ -1010,6 +1010,9 @@ router.put('/profile', protect, uploadPhoto.single('photo'), async (req, res) =>
                 if (req.body.name !== undefined) filteredBody.name = req.body.name;
                 if (req.body.phone !== undefined) filteredBody.phone = req.body.phone;
                 if (requestedEmail) filteredBody.email = requestedEmail;
+                if (req.body.bankName !== undefined) filteredBody.bankName = req.body.bankName;
+                if (req.body.accountName !== undefined) filteredBody.accountName = req.body.accountName;
+                if (req.body.accountNumber !== undefined) filteredBody.accountNumber = req.body.accountNumber;
                 req.body = filteredBody;
             }
         }
@@ -1085,7 +1088,7 @@ router.put('/profile', protect, uploadPhoto.single('photo'), async (req, res) =>
             'qualification', 'skills', 'experience', 'portfolio', 'teachingExperience',
             'experienceDetails', 'preferredCity', 'preferredMode', 'cvUrl',
             'requirements', 'reason', 'location', 'attendType', 'classTime',
-            'heardAbout', 'resumeUrl'
+            'heardAbout', 'resumeUrl', 'bankName', 'accountName', 'accountNumber'
         ];
 
         const syncData = {};
@@ -1299,19 +1302,19 @@ router.post('/forgot-password', async (req, res) => {
             'display:inline-block;margin:3px 4px;padding:8px 12px;border-radius:8px;background:#f3f4f6;color:#374151;text-decoration:none;font-size:12px;font-weight:bold;';
         const emailPayload = {
             to: user.email,
-            subject: 'Your Adeeb Technology Lab password reset code',
-            text: `Hello ${user.name},\n\nWe received a request to reset your password for your Adeeb Technology Lab account.\n\nYour One-Time Password (OTP) is: ${otp}\n\nThis OTP code is valid for 15 minutes.\n\nIf you did not request a password reset, please ignore this email or contact our support team.\n\n© 2026 Adeeb Technology Lab. Great People work with Adeeb Technology Lab.`,
+            subject: 'Your Adeeb Technology Hub password reset code',
+            text: `Hello ${user.name},\n\nWe received a request to reset your password for your Adeeb Technology Hub account.\n\nYour One-Time Password (OTP) is: ${otp}\n\nThis OTP code is valid for 15 minutes.\n\nIf you did not request a password reset, please ignore this email or contact our support team.\n\n© 2026 Adeeb Technology Hub. Great People work with Adeeb Technology Hub.`,
             html: `
                 <div style="font-family: Arial, Helvetica, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; background: #f5f6f8;">
                     <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px; overflow: hidden;">
                         <div style="background: linear-gradient(135deg, #ff8e01, #e67e00); padding: 28px; text-align: center;">
-                            <h1 style="margin: 0; color: #ffffff; font-size: 22px;">Adeeb Technology Lab</h1>
+                            <h1 style="margin: 0; color: #ffffff; font-size: 22px;">Adeeb Technology Hub</h1>
                             <p style="margin: 6px 0 0; color: rgba(255,255,255,0.9); font-size: 13px; letter-spacing: 1px; text-transform: uppercase;">Password Reset OTP</p>
                         </div>
                         <div style="padding: 28px; color: #333333;">
                             <p style="margin: 0 0 12px; font-size: 15px;">Hello <strong>${user.name}</strong>,</p>
                             <p style="margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: #555555;">
-                                We received a request to reset your password for your <strong>Adeeb Technology Lab</strong> account. Please use the following One-Time Password (OTP) to proceed:
+                                We received a request to reset your password for your <strong>Adeeb Technology Hub</strong> account. Please use the following One-Time Password (OTP) to proceed:
                             </p>
                             <div style="text-align: center; margin: 26px 0;">
                                 <div style="display: inline-block; padding: 16px 28px; background: #fff7ed; border: 2px dashed #ff8e01; border-radius: 12px; letter-spacing: 10px; font-size: 32px; font-weight: bold; color: #1f2937;">${otp}</div>
@@ -1341,8 +1344,8 @@ router.post('/forgot-password', async (req, res) => {
                                 <a href="https://www.whatsapp.com/channel/0029VaCeeBg4inos1Eqtbc43" style="${socialLinkStyle}">WhatsApp Channel</a>
                                 <a href="mailto:info.AdeebTechLab@gmail.com" style="${socialLinkStyle}">Email</a>
                             </div>
-                            <p style="margin: 0; font-size: 12px; color: #999999;">© 2026 Adeeb Technology Lab. All rights reserved.</p>
-                            <p style="margin: 6px 0 0; font-size: 12px; color: #999999;">Great People work with Adeeb Technology Lab</p>
+                            <p style="margin: 0; font-size: 12px; color: #999999;">© 2026 Adeeb Technology Hub. All rights reserved.</p>
+                            <p style="margin: 6px 0 0; font-size: 12px; color: #999999;">Great People work with Adeeb Technology Hub</p>
                         </div>
                     </div>
                 </div>

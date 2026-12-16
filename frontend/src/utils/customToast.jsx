@@ -71,7 +71,7 @@ const CustomToast = ({ t, title, message, type = 'info', icon: IconComponent, on
                     <div className="ml-4 flex-1">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                                <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">LMS Adeeb Tech Lab</span>
+                                <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">LMS Adeeb Tech Hub</span>
                             </div>
                             <button
                                 onClick={(e) => {

@@ -1,4 +1,4 @@
-# LMS-Adeeb-Technology-Lab
+# LMS-Adeeb-Technology-Hub
 
 ## Run locally
 
@@ -62,8 +62,8 @@ All now point to https://adeebtechhub.online/.
 ### Forgot password email template
 
 - Route: `backend/routes/auth.js` (`POST /api/auth/forgot-password`)
-- Subject: `Reset your Adeeb Technology Lab password`
-- Current header: "Adeeb Technology Lab" + "Password Reset"
+- Subject: `Reset your Adeeb Technology Hub password`
+- Current header: "Adeeb Technology Hub" + "Password Reset"
 - Body: user name, role, reset button/link, expires in 1 hour, spam note
 - Link: `${getClientUrl(req)}/reset-password/<token>`
 
@@ -78,7 +78,7 @@ Note: Naya custom email format sample image se liya jana tha, lekin image read n
 | In-App Toast | Branded popup, sound ke sath 5 second | LMS tab open ho |
 | Bell / Notification List | Persistent notifications list | Jab bhi UserNotification create ho |
 | Desktop Push | Browser notification | Permission + VAPID configured, tab ho ya na ho |
-| Special Popups | Quiz challenge toast, Official Notice popup, Class reminder ring | Event ke mutabiq |
+| Special Popups | Quiz challenge toast, Dashboard Notice popup, Class reminder ring | Event ke mutabiq |
 
 ### In-App Toast (Branded + Sound)
 
@@ -86,7 +86,7 @@ Note: Naya custom email format sample image se liya jana tha, lekin image read n
 - Global register: `frontend/src/App.jsx`
 - Duration: **5 second** (auto dismiss)
 - Sound: Web Audio chime (koi audio file nahi)
-- Branding: logo + **"LMS Adeeb Tech Lab"** header
+- Branding: logo + **"LMS Adeeb Tech Hub"** header
 - Dynamic big icons:
   - Fees/Payments -> Credit Card
   - Assignments/Tasks -> File
@@ -160,19 +160,19 @@ Note: Naya custom email format sample image se liya jana tha, lekin image read n
 ### Special Notifications
 
 - **Quiz Battle challenge** — dedicated toast + desktop push (dono). File: `frontend/src/components/shared/QuizChallengeNotification.jsx`
-- **Official Notice popup** — dashboard par alag popup. File: `frontend/src/components/shared/NotificationPopup.jsx`
+- **Dashboard Notice popup** — dashboard par alag popup. File: `frontend/src/components/shared/NotificationPopup.jsx`
 - **Class time reminder** — desktop push + LMS ring sound. File: `backend/utils/classTimeReminders.js`
 - **Chat / support auto-reply** — chat UI me dikhta hai + desktop push. File: `backend/routes/chat.js`, `backend/utils/chatbot.js`
 - **Birthday wish** — desktop push. File: `backend/routes/users.js`
 - **Profile update** — in-app toast. File: `backend/routes/users.js`
 
-### Official Notice Popup (Dashboard)
+### Dashboard Notice Popup (Dashboard)
 
 - Popup dashboard aur tasks page par show hota hai (admin ke ilawa)
-- Popup me logo, "LMS Adeeb Tech Lab", "Official Notice" aur notification count
+- Popup me logo, "LMS Adeeb Tech Hub", "Dashboard Notice" aur notification count
 - **Close 10 Days** button: popup 10 din ke liye band (localStorage + backend snooze)
 - Cross (X) button: sirf current session ke liye band
-- Permanent on/off: **Settings -> Notifications -> Official Notice Popup**
+- Permanent on/off: **Settings -> Notifications -> Dashboard Notice Popup**
 - Backend preference: `User.preferences.notificationPopup.enabled` / `snoozeUntil`
 - API: `PUT /api/auth/preferences/notifications`
   - Body: `{ popupEnabled: true|false }` ya `{ snoozeUntil: ISO date|null }`
@@ -188,13 +188,13 @@ File: `frontend/src/pages/settings/Settings.jsx`
 - Assignment Alerts
 - Grade Alerts
 - Announcements
-- Official Notice Popup (dashboard announcement popup)
+- Dashboard Notice Popup (dashboard announcement popup)
 
 ## Announcement Popup Design
 
 Redesigned Announcement Popup:
 
-- **Branding:** Added the official logo and "LMS Adeeb Tech Lab" title to the header.
+- **Branding:** Added the official logo and "LMS Adeeb Tech Hub" title to the header.
 - **Dynamic Big Icons:** Notifications now show a large, clear icon based on their content:
   - Fees/Payments: 💳 Credit Card icon
   - Assignments/Tasks: 📄 File icon

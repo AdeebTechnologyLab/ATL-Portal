@@ -150,13 +150,13 @@ const InternsManagement = () => {
     };
 
     const getFeeReminderMessage = (intern) => {
-        const campus = intern.location ? `Adeeb Technology Lab ${intern.location.charAt(0).toUpperCase() + intern.location.slice(1)}` : 'Adeeb Technology Lab';
-        return `*Course Fee Reminder*\n*${campus}*\n*Digital Tech Expert Software House*\n\n*Name:* ${intern.name || 'N/A'}\n*Roll No:* ${intern.rollNo || 'N/A'}\n*Course:* ${intern.enrolledCourseName || 'N/A'}\n\nAap ne course enroll kar liya hai, lekin abhi tak fee submit nahi ki. Meherbani karke apni pending fee jald se jald pay kar dein.\n\n⚠️ *Important:* Fee pay karne ke baad *payment slip* ya *screenshot* ko **LMS Portal** par upload karna lazmi hai. Verification ke baad hi payment confirm hogi.\n\n*LMS Portal:*\nhttps://adeebtechhub.online/\n\n*Note:* Agar fee waqt par submit nahi ki gayi to aapki course enrollment **temporarily suspend** ya **cancel** ki ja sakti hai.\n\n*Regards,*\n*HR Department*\n*Adeeb Technology Lab*`;
+        const campus = intern.location ? `Adeeb Technology Hub ${intern.location.charAt(0).toUpperCase() + intern.location.slice(1)}` : 'Adeeb Technology Hub';
+        return `*Course Fee Reminder*\n*${campus}*\n*Digital Tech Expert Software House*\n\n*Name:* ${intern.name || 'N/A'}\n*Roll No:* ${intern.rollNo || 'N/A'}\n*Course:* ${intern.enrolledCourseName || 'N/A'}\n\nAap ne course enroll kar liya hai, lekin abhi tak fee submit nahi ki. Meherbani karke apni pending fee jald se jald pay kar dein.\n\n⚠️ *Important:* Fee pay karne ke baad *payment slip* ya *screenshot* ko **LMS Portal** par upload karna lazmi hai. Verification ke baad hi payment confirm hogi.\n\n*LMS Portal:*\nhttps://adeebtechhub.online/\n\n*Note:* Agar fee waqt par submit nahi ki gayi to aapki course enrollment **temporarily suspend** ya **cancel** ki ja sakti hai.\n\n*Regards,*\n*HR Department*\n*Adeeb Technology Hub*`;
     };
 
     const getFeeReminderGuardianMessage = (intern) => {
-        const campus = intern.location ? `Adeeb Technology Lab ${intern.location.charAt(0).toUpperCase() + intern.location.slice(1)}` : 'Adeeb Technology Lab';
-        return `*Course Fee Reminder*\n*${campus}*\n*Digital Tech Expert Software House*\n\n*Name:* ${intern.name || 'N/A'}\n*Roll No:* ${intern.rollNo || 'N/A'}\n*Course:* ${intern.enrolledCourseName || 'N/A'}\n\nAap ke ward ne course enroll kar liya hai, lekin abhi tak fee submit nahi ki. Meherbani karke apni pending fee jald se jald pay kar dein.\n\n⚠️ *Important:* Fee pay karne ke baad *payment slip* ya *screenshot* ko **LMS Portal** par upload karna lazmi hai. Verification ke baad hi payment confirm hogi.\n\n*LMS Portal:*\nhttps://adeebtechhub.online/\n\n*Note:* Agar fee waqt par submit nahi ki gayi to course enrollment **temporarily suspend** ya **cancel** ki ja sakti hai.\n\n*Regards,*\n*HR Department*\n*Adeeb Technology Lab*`;
+        const campus = intern.location ? `Adeeb Technology Hub ${intern.location.charAt(0).toUpperCase() + intern.location.slice(1)}` : 'Adeeb Technology Hub';
+        return `*Course Fee Reminder*\n*${campus}*\n*Digital Tech Expert Software House*\n\n*Name:* ${intern.name || 'N/A'}\n*Roll No:* ${intern.rollNo || 'N/A'}\n*Course:* ${intern.enrolledCourseName || 'N/A'}\n\nAap ke ward ne course enroll kar liya hai, lekin abhi tak fee submit nahi ki. Meherbani karke apni pending fee jald se jald pay kar dein.\n\n⚠️ *Important:* Fee pay karne ke baad *payment slip* ya *screenshot* ko **LMS Portal** par upload karna lazmi hai. Verification ke baad hi payment confirm hogi.\n\n*LMS Portal:*\nhttps://adeebtechhub.online/\n\n*Note:* Agar fee waqt par submit nahi ki gayi to course enrollment **temporarily suspend** ya **cancel** ki ja sakti hai.\n\n*Regards,*\n*HR Department*\n*Adeeb Technology Hub*`;
     };
 
     const getCompletionMessage = async (intern, forGuardian = false) => {
@@ -171,8 +171,8 @@ const InternsManagement = () => {
                 .join(', ') || enrollments.map(e => e.course?.title).filter(Boolean).join(', ') || 'N/A';
         } catch (error) { console.error('Unable to load completed courses:', error); }
         const campus = intern.location
-            ? `Adeeb Technology Lab ${intern.location.charAt(0).toUpperCase() + intern.location.slice(1)}`
-            : 'Adeeb Technology Lab';
+            ? `Adeeb Technology Hub ${intern.location.charAt(0).toUpperCase() + intern.location.slice(1)}`
+            : 'Adeeb Technology Hub';
         const intro = forGuardian
             ? `Humein aap ko yeh batate hue khushi ho rahi hai ke *${intern.name || 'Intern'}* ne apni internship kamyabi se complete kar li hai. Mubarak ho!`
             : `Aap ko bohat bohat mubarak ho! Aap ne apni internship kamyabi se complete kar li hai.`;
@@ -181,9 +181,9 @@ const InternsManagement = () => {
 
     const getOldInternMessage = (intern, forGuardian = false) => {
         const intro = forGuardian
-            ? `*${intern.name || 'Intern'}* ne pehle Adeeb Technology Lab mein internship/admission ke liye apply kiya tha.`
-            : `Aap ne pehle Adeeb Technology Lab mein internship/admission ke liye apply kiya tha.`;
-        return `*Admissions & Internships Are Open Again*\n*Adeeb Technology Lab*\n\n*Name:* ${intern.name || 'N/A'}\n*Roll No:* ${intern.rollNo || 'N/A'}\n\n${intro}\n\nAdmissions dobara open hain. Agar ${forGuardian ? 'woh' : 'aap'} apply karna ${forGuardian ? 'chahein' : 'chahte hain'}, to apni usi registered email se LMS Portal par login karke dobara apply kar sakte hain.\n\n*LMS Portal:*\nhttps://adeebtechhub.online/\n\nAgar email ya password yaad nahi hai, to hamare WhatsApp par contact karein. Hamari team login recover karne mein madad karegi.\n\n*Regards,*\n*Admissions Department*\n*Adeeb Technology Lab*`;
+            ? `*${intern.name || 'Intern'}* ne pehle Adeeb Technology Hub mein internship/admission ke liye apply kiya tha.`
+            : `Aap ne pehle Adeeb Technology Hub mein internship/admission ke liye apply kiya tha.`;
+        return `*Admissions & Internships Are Open Again*\n*Adeeb Technology Hub*\n\n*Name:* ${intern.name || 'N/A'}\n*Roll No:* ${intern.rollNo || 'N/A'}\n\n${intro}\n\nAdmissions dobara open hain. Agar ${forGuardian ? 'woh' : 'aap'} apply karna ${forGuardian ? 'chahein' : 'chahte hain'}, to apni usi registered email se LMS Portal par login karke dobara apply kar sakte hain.\n\n*LMS Portal:*\nhttps://adeebtechhub.online/\n\nAgar email ya password yaad nahi hai, to hamare WhatsApp par contact karein. Hamari team login recover karne mein madad karegi.\n\n*Regards,*\n*Admissions Department*\n*Adeeb Technology Hub*`;
     };
 
     const handleReminder = async (intern) => {
@@ -234,7 +234,7 @@ const InternsManagement = () => {
             cleanPhone = '92' + cleanPhone.slice(1);
         }
         const userLocation = intern.location ? ` ${intern.location.charAt(0).toUpperCase() + intern.location.slice(1)}` : '';
-        const message = `Assalam-o-Alaikum ${intern.name},\n\nThis is a reminder from LMS Adeeb Technology Lab${userLocation}.\n\nYou have not selected any skill yet. Please log in and enroll via the "My Skills" section.\n\n*If you do not wish to continue, kindly let us know so we can cancel your application.*\n\nPortal: https://adeebtechhub.online/\n\nThank you!`;
+        const message = `Assalam-o-Alaikum ${intern.name},\n\nThis is a reminder from LMS Adeeb Technology Hub${userLocation}.\n\nYou have not selected any skill yet. Please log in and enroll via the "My Skills" section.\n\n*If you do not wish to continue, kindly let us know so we can cancel your application.*\n\nPortal: https://adeebtechhub.online/\n\nThank you!`;
         const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
         window.open(waUrl, '_blank');
     };
@@ -293,18 +293,18 @@ const InternsManagement = () => {
         const userLocation = intern.location ? ` ${intern.location.charAt(0).toUpperCase() + intern.location.slice(1)}` : '';
         const isActive = getInternStatus(intern) === 'Active';
         const message = isActive
-            ? `Assalam-o-Alaikum,\n\nThis is an academic update from LMS Adeeb Technology Lab${userLocation} regarding ${intern.name}.\n\nPlease contact us if you would like to receive or discuss their latest academic report.\n\nPortal: https://adeebtechhub.online/\n\nThank you!`
-            : `Assalam-o-Alaikum,\n\nThis is a reminder from LMS Adeeb Technology Lab${userLocation} regarding ${intern.name}.\n\nThey have not selected any skill yet. Please log in and enroll via the "My Skills" section.\n\n*If they do not wish to continue, kindly let us know so we can cancel their application.*\n\nPortal: https://adeebtechhub.online/\n\nThank you!`;
+            ? `Assalam-o-Alaikum,\n\nThis is an academic update from LMS Adeeb Technology Hub${userLocation} regarding ${intern.name}.\n\nPlease contact us if you would like to receive or discuss their latest academic report.\n\nPortal: https://adeebtechhub.online/\n\nThank you!`
+            : `Assalam-o-Alaikum,\n\nThis is a reminder from LMS Adeeb Technology Hub${userLocation} regarding ${intern.name}.\n\nThey have not selected any skill yet. Please log in and enroll via the "My Skills" section.\n\n*If they do not wish to continue, kindly let us know so we can cancel their application.*\n\nPortal: https://adeebtechhub.online/\n\nThank you!`;
         const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
         window.open(waUrl, '_blank');
     };
 
     const getInternEmailHref = (intern) => {
         const isActive = getInternStatus(intern) === 'Active';
-        const subject = isActive ? 'Academic Report Update - LMS Adeeb Technology Lab' : 'Important Update - LMS Adeeb Technology Lab';
+        const subject = isActive ? 'Academic Report Update - LMS Adeeb Technology Hub' : 'Important Update - LMS Adeeb Technology Hub';
         const body = isActive
-            ? `Assalam-o-Alaikum ${intern.name},\n\nYour latest academic report from LMS Adeeb Technology Lab is ready. Please contact the administration to receive or discuss the report.\n\nPortal: https://adeebtechhub.online/\n\nThank you!`
-            : `Assalam-o-Alaikum ${intern.name},\n\nThis is a reminder from LMS Adeeb Technology Lab${intern.location ? ` ${intern.location.charAt(0).toUpperCase() + intern.location.slice(1)}` : ''}.\n\nYou have not selected any skill yet. Please log in and enroll via the "My Skills" section.\n\n*If you do not wish to continue, kindly let us know so we can cancel your application.*\n\nPortal: https://adeebtechhub.online/\n\nThank you!`;
+            ? `Assalam-o-Alaikum ${intern.name},\n\nYour latest academic report from LMS Adeeb Technology Hub is ready. Please contact the administration to receive or discuss the report.\n\nPortal: https://adeebtechhub.online/\n\nThank you!`
+            : `Assalam-o-Alaikum ${intern.name},\n\nThis is a reminder from LMS Adeeb Technology Hub${intern.location ? ` ${intern.location.charAt(0).toUpperCase() + intern.location.slice(1)}` : ''}.\n\nYou have not selected any skill yet. Please log in and enroll via the "My Skills" section.\n\n*If you do not wish to continue, kindly let us know so we can cancel your application.*\n\nPortal: https://adeebtechhub.online/\n\nThank you!`;
         return `https://mail.google.com/mail/?view=cm&fs=1&to=${intern.email}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     };
 
@@ -508,11 +508,11 @@ const InternsManagement = () => {
             finalExportInterns = finalExportInterns.filter(i => i.location?.toLowerCase() === campus.toLowerCase());
         }
 
-        const title = type === 'phone' ? 'AdeebTechLab - Interns Phone Directory' :
-            type === 'email' ? 'AdeebTechLab - Interns Email List' :
-                type === 'academic' ? 'AdeebTechLab - Interns Academic Profile' :
-                    type === 'address' ? 'AdeebTechLab - Interns Address List' :
-                        'AdeebTechLab - Interns Complete Report';
+        const title = type === 'phone' ? 'AdeebTechHub - Interns Phone Directory' :
+            type === 'email' ? 'AdeebTechHub - Interns Email List' :
+                type === 'academic' ? 'AdeebTechHub - Interns Academic Profile' :
+                    type === 'address' ? 'AdeebTechHub - Interns Address List' :
+                        'AdeebTechHub - Interns Complete Report';
 
         doc.setFontSize(20);
         doc.text(title, 14, 22);
@@ -735,7 +735,7 @@ const InternsManagement = () => {
     const getInternStrikeOffMessage = (intern, reportUrl, enrollments) => {
         const campus = intern.location || intern.city || 'Campus';
         const skillNames = enrollments.map(enrollment => enrollment.course?.title).filter(Boolean).join(', ') || 'N/A';
-        return `*Internship Strike Off Notice*\n\n*Adeeb Technology Lab ${campus}*\n*Digital Tech Expert Software House*\n\n*Name:* ${intern.name || 'N/A'}\n*Roll No:* ${intern.rollNo || 'N/A'}\n*Skill:* ${skillNames}\n\n*Reason:* Academic report satisfactory nahi thi. Isi Reason se aap ko *Internship Strike Off* kar diya gaya hai.\n\nApni academic report dekhne aur download karne ke liye neeche diye gaye link par click karein:\n\n*Academic Report:*\n${reportUrl}\n\n*Regards,*\n*HR Department*\n*Adeeb Technology Lab*`;
+        return `*Internship Strike Off Notice*\n\n*Adeeb Technology Hub ${campus}*\n*Digital Tech Expert Software House*\n\n*Name:* ${intern.name || 'N/A'}\n*Roll No:* ${intern.rollNo || 'N/A'}\n*Skill:* ${skillNames}\n\n*Reason:* Academic report satisfactory nahi thi. Isi Reason se aap ko *Internship Strike Off* kar diya gaya hai.\n\nApni academic report dekhne aur download karne ke liye neeche diye gaye link par click karein:\n\n*Academic Report:*\n${reportUrl}\n\n*Regards,*\n*HR Department*\n*Adeeb Technology Hub*`;
     };
 
     const handleAcademicReportWhatsApp = async (intern, targetPhone = null) => {
@@ -780,7 +780,7 @@ const InternsManagement = () => {
         const emailWindow = window.open('', '_blank');
         try {
             const { reportUrl, enrollments } = await createInternReportLink(intern);
-            const subject = 'Internship Strike Off Notice - Adeeb Technology Lab';
+            const subject = 'Internship Strike Off Notice - Adeeb Technology Hub';
             const body = getInternStrikeOffMessage(intern, reportUrl, enrollments).replaceAll('*', '');
             sendBrandedEmail(emailWindow, intern.email, subject, body, () => handleEditClick(intern), intern.name);
         } catch (error) {
@@ -1307,14 +1307,14 @@ const InternsManagement = () => {
 
                                                          if ((intern.totalEnrollments || 0) === 0) {
                                                              const body = getOldInternMessage(intern).replaceAll('*', '');
-                                                             sendBrandedEmail(null, intern.email, 'Admissions & Internships Are Open Again - Adeeb Technology Lab', body, () => handleEditClick(intern), intern.name);
+                                                             sendBrandedEmail(null, intern.email, 'Admissions & Internships Are Open Again - Adeeb Technology Hub', body, () => handleEditClick(intern), intern.name);
                                                             return;
                                                         }
                                                         if (getInternStatus(intern) === 'Completed') {
                                                             const emailWindow = window.open('', '_blank');
                                                             try {
                                                                 const body = (await getCompletionMessage(intern)).replaceAll('*', '');
-                                                                sendBrandedEmail(emailWindow, intern.email, 'Congratulations on Completing Your Internship - Adeeb Technology Lab', body, () => handleEditClick(intern), intern.name);
+                                                                sendBrandedEmail(emailWindow, intern.email, 'Congratulations on Completing Your Internship - Adeeb Technology Hub', body, () => handleEditClick(intern), intern.name);
                                                             } catch (error) {
                                                                 if (emailWindow && !emailWindow.closed) emailWindow.close();
                                                                 console.error(error);
@@ -1331,7 +1331,7 @@ const InternsManagement = () => {
                                                                 intern.enrolledCourseName = courseNames;
                                                             } catch (e) { console.error(e); }
                                                             const body = getFeeReminderMessage(intern).replaceAll('*', '');
-                                                            sendBrandedEmail(emailWindow, intern.email, 'Course Fee Reminder - Adeeb Technology Lab', body, () => handleEditClick(intern), intern.name);
+                                                            sendBrandedEmail(emailWindow, intern.email, 'Course Fee Reminder - Adeeb Technology Hub', body, () => handleEditClick(intern), intern.name);
                                                             return;
                                                         }
                                                         if (getInternStatus(intern) === 'Active') {

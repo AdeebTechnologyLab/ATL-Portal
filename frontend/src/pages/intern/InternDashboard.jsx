@@ -14,7 +14,7 @@ import QuizBattleCard from '../../components/dashboard/QuizBattleCard';
 import LiveClassBanner, { liveClassPrimaryButtonClass, liveClassDisabledButtonClass } from '../../components/dashboard/LiveClassBanner';
 import { enrollmentAPI, assignmentAPI, feeAPI, liveClassAPI, chatAPI, settingsAPI, attendanceAPI } from '../../services/api';
 import { getCourseIcon } from '../../utils/courseIcons';
-import { calculateOutstandingFees } from '../../utils/feeHelpers';
+import { calculateOutstandingFees, hasOverdueInstallment } from '../../utils/feeHelpers';
 import { formatDate } from '../../utils/dateFormatter';
 import { useTranslation } from 'react-i18next';
 import { requestNotificationPermission, showTaskNotification, showGradingNotification, showAttendanceNotification } from '../../utils/desktopNotifications';
@@ -32,7 +32,7 @@ const InternDashboard = () => {
     const [pendingAssignments, setPendingAssignments] = useState([]);
     const [stats, setStats] = useState([]);
     const [activeLiveClasses, setActiveLiveClasses] = useState([]);
-    const [pendingFees, setPendingFees] = useState(0);
+    const [hasOverdueFee, setHasOverdueFee] = useState(false);
     const [timeTableClasses, setTimeTableClasses] = useState([]);
     const [holidayDays, setHolidayDays] = useState([]);
     const [showTimeTable, setShowTimeTable] = useState(false);
@@ -199,9 +199,11 @@ const InternDashboard = () => {
             let totalPendingAmount = 0;
             try {
                 const feeRes = await feeAPI.getMy();
-                const { totalAmount } = calculateOutstandingFees(feeRes.data.data || []);
+                const fees = feeRes.data.data || [];
+                const { totalAmount } = calculateOutstandingFees(fees);
                 totalPendingAmount = totalAmount;
-                setPendingFees(totalAmount);
+                // Sirf tab block jab due date guzar chuke (fee reminder ke time nahi)
+                setHasOverdueFee(hasOverdueInstallment(fees));
             } catch (e) {
                 // Ignore if no fee API access
             }
@@ -300,7 +302,7 @@ const InternDashboard = () => {
                         {activeLiveClasses.map((liveClass) => (
                             <LiveClassBanner key={liveClass._id} liveClass={liveClass}>
                                 {liveClass.link?.includes('/live-meet/') ? (
-                                    enrollments.length > 0 && pendingFees === 0 ? (
+                                    enrollments.length > 0 && !hasOverdueFee ? (
                                         <button
                                             onClick={() => window.open(`/live-meet/${liveClass.link.split('/').pop()}`, '_blank')}
                                             className={liveClassPrimaryButtonClass}
@@ -311,11 +313,11 @@ const InternDashboard = () => {
                                     ) : (
                                         <span className={liveClassDisabledButtonClass}>
                                             <Video className="h-4 w-4" />
-                                            {pendingFees > 0 ? 'Pay Fee to Join' : 'Enroll to Join'}
+                                            {hasOverdueFee ? 'Pay Fee to Join' : 'Enroll to Join'}
                                         </span>
                                     )
                                 ) : (
-                                    enrollments.length > 0 && pendingFees === 0 ? (
+                                    enrollments.length > 0 && !hasOverdueFee ? (
                                         <a
                                             href={liveClass.link}
                                             target="_blank"
@@ -328,7 +330,7 @@ const InternDashboard = () => {
                                     ) : (
                                         <span className={liveClassDisabledButtonClass}>
                                             <ExternalLink className="h-4 w-4" />
-                                            {pendingFees > 0 ? 'Pay Fee to Join' : 'Enroll to Join'}
+                                            {hasOverdueFee ? 'Pay Fee to Join' : 'Enroll to Join'}
                                         </span>
                                     )
                                 )}

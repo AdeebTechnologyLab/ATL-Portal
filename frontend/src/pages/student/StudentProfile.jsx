@@ -14,6 +14,7 @@ import ImageCropper from '../../components/ui/ImageCropper';
 import { formatDate } from '../../utils/dateFormatter';
 import { COUNTRIES } from '../../utils/locations';
 import { REQUIREMENT_OPTIONS, PROGRAM_OPTIONS } from '../../utils/internOptions';
+import ProfileCompletionBanner from '../../components/shared/ProfileCompletionBanner';
 
 const parseList = (value) => {
     if (Array.isArray(value)) return value.filter(Boolean);
@@ -383,6 +384,7 @@ const StudentProfile = () => {
 
     return (
         <div className="space-y-4 sm:space-y-6">
+            <ProfileCompletionBanner />
             {/* Header Card */}
             <motion.div
                 initial={{ opacity: 0, y: -20 }}
