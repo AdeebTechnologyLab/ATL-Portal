@@ -98,7 +98,10 @@ const InAppNotification = () => {
 
     const inferUrl = (title = '', message = '', type = '') => {
         const text = `${title} ${message} ${type}`.toLowerCase();
-        if (/(assignment|work log|daily task)/.test(text)) return `/${role}/assignments`;
+        if (/(assignment|work log|daily task)/.test(text)) {
+            // Teacher ke liye assignments page nahi hai — dashboard par jao
+            return role === 'teacher' ? '/teacher/dashboard' : `/${role}/assignments`;
+        }
         if (/(test|quiz)/.test(text)) return `/${role}/tests`;
         if (/(fee|payment|installment|challan)/.test(text)) return `/${role}/fees`;
         if (/(task|job|application)/.test(text)) return `/${role}/paid-tasks`;
@@ -109,7 +112,7 @@ const InAppNotification = () => {
         return '';
     };
 
-    const showToast = ({ title, message, url, type }) => {
+    const showToast = ({ title, message, url, type, state }) => {
         if (!title && !message) return;
         playNotificationSound();
 
@@ -123,7 +126,7 @@ const InAppNotification = () => {
                 <div
                     onClick={() => {
                         toast.dismiss(toastId);
-                        if (target) navigate(target);
+                        if (target) navigate(target, state ? { state } : undefined);
                     }}
                     className={`w-full select-none overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-2xl ${visual.shadow} dark:border-violet-500/25 dark:bg-[#1a1825] ${target ? 'cursor-pointer' : ''}`}
                 >
@@ -224,7 +227,15 @@ const InAppNotification = () => {
             showToast({
                 title: 'New Submission',
                 message: `${payload.studentName || 'A student'} submitted "${payload.assignmentTitle || 'an assignment'}".`,
-                url: '/teacher/dashboard',
+                url: payload.courseId ? `/teacher/course/${payload.courseId}` : '/teacher/dashboard',
+                state: payload.courseId
+                    ? {
+                        tab: 'assignments',
+                        assignmentId: payload.assignmentId,
+                        courseId: payload.courseId,
+                        studentId: payload.studentId,
+                    }
+                    : undefined,
                 type: 'assignment',
             });
         });
@@ -234,7 +245,8 @@ const InAppNotification = () => {
             showToast({
                 title: 'New Work Log',
                 message: `${payload.studentName || 'A student'} submitted a work log for ${payload.courseTitle || 'a course'}.`,
-                url: '/teacher/dashboard',
+                url: payload.courseId ? `/teacher/course/${payload.courseId}` : '/teacher/dashboard',
+                state: payload.courseId ? { tab: 'daily_tasks' } : undefined,
                 type: 'assignment',
             });
         });

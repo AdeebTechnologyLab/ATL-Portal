@@ -9,6 +9,7 @@ import { ButtonLoader } from '../../components/ui/Loader';
 import ImageCropper from '../../components/ui/ImageCropper';
 import { authAPI, taskAPI, settingsAPI } from '../../services/api';
 import { updateUser } from '../../features/auth/authSlice';
+import ProfileCompletionBanner from '../../components/shared/ProfileCompletionBanner';
 
 const InfoField = ({ icon: Icon, label, value, name, type = 'text', editable = true, isEditing, editForm, onChange, multiline = false }) => (
     <div className="flex items-start gap-4 p-4 bg-gray-50 rounded-xl">
@@ -250,6 +251,8 @@ const JobProfile = () => {
                     </motion.div>
                 ))}
             </div>
+
+            <ProfileCompletionBanner />
 
             {/* Profile Sections */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

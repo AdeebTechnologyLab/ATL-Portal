@@ -115,6 +115,7 @@ router.post('/', protect, authorize('intern', 'student'), async (req, res) => {
                     io.to(teacherId).emit('new_daily_task', {
                         studentName: req.user.name,
                         courseTitle: course.title,
+                        courseId: String(courseId),
                         taskId: task._id
                     });
 
@@ -125,7 +126,7 @@ router.post('/', protect, authorize('intern', 'student'), async (req, res) => {
                         icon: '/logo.png',
                         image: '/logo.png',
                         badge: '/logo.png',
-                        url: '/teacher/dashboard'
+                        url: `/teacher/course/${courseId}`
                     });
                 }
             }

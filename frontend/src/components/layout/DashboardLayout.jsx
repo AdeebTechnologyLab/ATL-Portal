@@ -70,13 +70,13 @@ import { logout, updateUser, refreshToken } from '../../features/auth/authSlice'
 import Sidebar from './Sidebar';
 import HeaderSearchBar from './HeaderSearchBar';
 import NotificationPopup from '../shared/NotificationPopup';
+import NotificationsDropdown from '../shared/NotificationsDropdown';
 import ChatWidget from '../shared/ChatWidget';
 
 
 import { userNotificationAPI, assignmentAPI, courseAPI, authAPI, attendanceAPI, feeAPI } from '../../services/api';
 import useAutoLogout from '../../hooks/useAutoLogout';
 import { useTheme } from '../../context/ThemeContext';
-import { formatDate } from '../../utils/dateFormatter';
 import Loader, { FullScreenLoader, ButtonLoader } from '../ui/Loader';
 import ProfileAvatar from '../ui/ProfileAvatar';
 import { useTranslation } from 'react-i18next';
@@ -487,45 +487,6 @@ const DashboardLayout = () => {
         return lastSegment.charAt(0).toUpperCase() + lastSegment.slice(1).replace(/-/g, ' ');
     };
 
-    const getNotificationIcon = (notification) => {
-        const title = (notification.title || '').toLowerCase();
-        const message = (notification.message || '').toLowerCase();
-        const type = notification.type;
-        
-        if (type === 'test_assigned' || title.includes('test')) {
-            return <ClipboardList className="w-4 h-4 text-rose-500" />;
-        }
-        if (type === 'assignment_assigned' || title.includes('assignment')) {
-            return <FileText className="w-4 h-4 text-blue-500" />;
-        }
-        if (type === 'graded' || title.includes('graded') || title.includes('marks')) {
-            return <Award className="w-4 h-4 text-emerald-500" />;
-        }
-        if (title.includes('fee') || title.includes('payment')) {
-            return <CreditCard className="w-4 h-4 text-primary" />;
-        }
-        if (title.includes('class') || title.includes('live')) {
-            return <Calendar className="w-4 h-4 text-indigo-500" />;
-        }
-        
-        return <Bell className="w-4 h-4 text-primary" />;
-    };
-
-    const formatNotificationTime = (date) => {
-        const now = new Date();
-        const notifDate = new Date(date);
-        const diffMs = now - notifDate;
-        const diffMins = Math.floor(diffMs / 60000);
-        const diffHours = Math.floor(diffMs / 3600000);
-        const diffDays = Math.floor(diffMs / 86400000);
-
-        if (diffMins < 1) return 'Just now';
-        if (diffMins < 60) return `${diffMins} min ago`;
-        if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
-        if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
-        return formatDate(notifDate);
-    };
-
     return (
         <div className={`h-screen flex overflow-hidden transition-colors duration-300 ${isDark ? 'bg-[#0f1117]' : 'bg-[var(--bg-main)]'}`}>
             {/* Sidebar - Fixed */}
@@ -635,39 +596,15 @@ const DashboardLayout = () => {
 
                                     {/* Mobile Notifications Dropdown */}
                                     {showNotifications && (
-                                        <motion.div
-                                            initial={{ opacity: 0, y: 10 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            className={`absolute right-[-60px] sm:right-0 mt-3 w-72 sm:w-80 rounded-2xl shadow-2xl border overflow-hidden z-[100] transition-colors duration-200 ${isDark ? 'bg-[var(--bg-sidebar)] border-white/10' : 'bg-white border-gray-100'}`}
-                                        >
-                                            <div className={`p-4 border-b ${isDark ? 'border-white/10' : 'border-gray-100'}`}>
-                                                <div className="flex items-center justify-between">
-                                                    <h3 className={`font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>Notifications</h3>
-                                                    <span className="text-[10px] font-black bg-primary/10 text-primary px-2 py-1 rounded-lg uppercase">New</span>
-                                                </div>
-                                            </div>
-                                            <div className="max-h-[350px] overflow-y-auto no-scrollbar">
-                                                {pendingTasks.map((task, idx) => (
-                                                    <div
-                                                        key={`task-${idx}`}
-                                                        onClick={() => {
-                                                            navigate(task.path, { state: { tab: 'assignments', assignmentId: task.assignmentId, courseId: task.courseId } });
-                                                            setShowNotifications(false);
-                                                        }}
-                                                        className={`p-4 border-b cursor-pointer ${isDark ? 'border-white/5 hover:bg-white/5 bg-primary/5' : 'border-gray-50 hover:bg-gray-50 bg-primary/[0.02]'}`}
-                                                    >
-                                                        <p className={`text-sm font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>{task.title}</p>
-                                                        <p className="text-[10px] text-primary font-bold mt-1 uppercase">{new Date(task.date).toLocaleDateString()}</p>
-                                                    </div>
-                                                ))}
-                                                {notifications.length === 0 && pendingTasks.length === 0 && (
-                                                    <div className="p-8 text-center text-gray-500">
-                                                        <Bell className="w-10 h-10 mx-auto mb-2 opacity-20" />
-                                                        <p className="text-xs">No new notifications</p>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </motion.div>
+                                        <NotificationsDropdown
+                                            onClose={() => setShowNotifications(false)}
+                                            notifications={notifications}
+                                            pendingTasks={pendingTasks}
+                                            unreadCount={unreadCount}
+                                            onMarkAllRead={handleMarkAllRead}
+                                            onNotificationClick={handleNotificationClick}
+                                            className="right-[-60px] sm:right-0 mt-3 w-72 sm:w-80 z-[100]"
+                                        />
                                     )}
                                 </div>
 
@@ -805,116 +742,15 @@ const DashboardLayout = () => {
 
                                 {/* Notifications Dropdown */}
                                 {showNotifications && (
-                                    <motion.div
-                                        initial={{ opacity: 0, y: 10 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: 10 }}
-                                        className={`absolute right-0 mt-2 w-80 rounded-2xl shadow-xl border overflow-hidden z-[60] transition-colors duration-200 ${isDark ? 'bg-[var(--bg-sidebar)] border-white/10' : 'bg-white border-gray-100'}`}
-                                    >
-                                        <div className={`p-4 border-b ${isDark ? 'border-white/10' : 'border-gray-100'}`}>
-                                            <div className="flex items-center justify-between">
-                                                <div className="flex items-center gap-2">
-                                                    <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center border border-primary/20 overflow-hidden">
-                                                        <img src="/logo.png" alt="Logo" className="w-5 h-5 object-contain" />
-                                                    </div>
-                                                    <div>
-                                                        <h3 className={`text-sm font-black tracking-tight ${isDark ? 'text-white' : 'text-gray-900'}`}>Notifications</h3>
-                                                        <p className="text-[10px] font-bold text-primary uppercase tracking-widest">Adeeb Tech Hub</p>
-                                                    </div>
-                                                </div>
-                                                <button
-                                                    onClick={handleMarkAllRead}
-                                                    className="text-[10px] font-black uppercase tracking-widest text-primary hover:text-[#ffab40] px-2 py-1 rounded-lg hover:bg-primary/5 transition-all"
-                                                >
-                                                    Mark all read
-                                                </button>
-                                            </div>
-                                        </div>
-                                        <div className="max-h-80 overflow-y-auto">
-                                            {/* Actionable Tasks */}
-                                            {pendingTasks.map((task) => (
-                                                <div
-                                                    key={task._id}
-                                                    onClick={() => {
-                                                        navigate(task.path, { 
-                                                            state: { 
-                                                                tab: 'assignments', 
-                                                                assignmentId: task.assignmentId,
-                                                                courseId: task.courseId 
-                                                            } 
-                                                        });
-                                                        setShowNotifications(false);
-                                                    }}
-                                                    className={`p-4 border-b cursor-pointer transition-colors ${isDark
-                                                        ? 'border-white/5 hover:bg-primary/10 bg-primary/5'
-                                                        : 'border-gray-50 hover:bg-primary/5 bg-primary/[0.02]'
-                                                    }`}
-                                                >
-                                                    <div className="flex items-start gap-3">
-                                                        <div className="p-2 bg-primary/10 rounded-lg shrink-0">
-                                                            <ClipboardList className="w-4 h-4 text-primary" />
-                                                        </div>
-                                                        <div className="flex-1">
-                                                            <p className={`text-sm font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                                                                {task.title}
-                                                            </p>
-                                                            <p className={`text-xs mt-0.5 ${isDark ? 'text-white/50' : 'text-gray-600'}`}>
-                                                                {task.message}
-                                                            </p>
-                                                            <p className={`text-[10px] mt-1 font-bold uppercase tracking-wider ${isDark ? 'text-primary/70' : 'text-primary'}`}>
-                                                                {new Date(task.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
-                                                            </p>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            ))}
-
-                                            {notifications.length === 0 && pendingTasks.length === 0 ? (
-                                                <div className={`p-8 text-center ${isDark ? 'text-white/40' : 'text-gray-500'}`}>
-                                                    <Bell className="w-12 h-12 mx-auto mb-2 opacity-30" />
-                                                    <p className="text-sm">No notifications</p>
-                                                </div>
-                                            ) : (
-                                                notifications.map((notification) => (
-                                                    <div
-                                                        key={notification._id}
-                                                        onClick={() => handleNotificationClick(notification)}
-                                                        className={`p-4 border-b cursor-pointer transition-colors ${isDark
-                                                                ? `border-white/5 hover:bg-white/5 ${!notification.isRead ? 'bg-primary/10' : ''}`
-                                                                : `border-gray-50 hover:bg-gray-50 ${!notification.isRead ? 'bg-primary/5' : ''}`
-                                                            }`}
-                                                    >
-                                                        <div className="flex items-start gap-3">
-                                                            <div
-                                                                className={`w-2 h-2 rounded-full mt-2 ${!notification.isRead ? 'bg-primary' : isDark ? 'bg-white/20' : 'bg-gray-300'}`}
-                                                            />
-                                                            <div className="flex-1">
-                                                                <div className="flex items-center justify-between gap-2">
-                                                                    <p className={`text-sm font-bold truncate ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                                                                        {notification.title}
-                                                                    </p>
-                                                                    <div className={`p-1.5 rounded-md ${isDark ? 'bg-white/5' : 'bg-gray-100'}`}>
-                                                                        {getNotificationIcon(notification)}
-                                                                    </div>
-                                                                </div>
-                                                                <p className={`text-xs mt-1 ${isDark ? 'text-white/50' : 'text-gray-600'}`}>
-                                                                    {notification.message}
-                                                                </p>
-                                                                <p className={`text-xs mt-1 ${isDark ? 'text-white/30' : 'text-gray-400'}`}>
-                                                                    {formatNotificationTime(notification.createdAt)}
-                                                                </p>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                ))
-                                            )}
-                                        </div>
-                                        <div className={`p-3 ${isDark ? 'bg-white/5' : 'bg-gray-50'}`}>
-                                            <button className={`w-full text-center text-sm font-medium ${isDark ? 'text-white/50 hover:text-white' : 'text-gray-600 hover:text-gray-900'}`}>
-                                                View all notifications
-                                            </button>
-                                        </div>
-                                    </motion.div>
+                                    <NotificationsDropdown
+                                        onClose={() => setShowNotifications(false)}
+                                        notifications={notifications}
+                                        pendingTasks={pendingTasks}
+                                        unreadCount={unreadCount}
+                                        onMarkAllRead={handleMarkAllRead}
+                                        onNotificationClick={handleNotificationClick}
+                                        className="right-0 mt-2 w-80 z-[60]"
+                                    />
                                 )}
                             </div>
 

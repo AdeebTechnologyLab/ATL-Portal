@@ -174,9 +174,12 @@ const AttendanceSheet = () => {
     useEffect(() => {
         if (routeCourseId && myCourses.length > 0) {
             const course = myCourses.find(c => c.id.toString() === routeCourseId.toString());
-            if (course && (!selectedCourse || selectedCourse.id !== course.id)) {
-                handleSelectCourse(course, true); // true to skip navigation
+            if (course) {
+                if (!selectedCourse || selectedCourse.id !== course.id) {
+                    handleSelectCourse(course, true); // true to skip navigation
+                }
                 // Check if a specific tab was requested via navigation state
+                // (apply even if this course is already selected — e.g. toast click)
                 const requestedTab = location.state?.tab;
                 if (requestedTab) {
                     setActiveTab(requestedTab);

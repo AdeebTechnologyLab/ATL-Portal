@@ -372,7 +372,7 @@ router.post('/:id/submit', protect, uploadSubmission.single('file'), async (req,
                             icon: '/logo.png',
                             image: '/logo.png',
                             badge: '/logo.png',
-                            url: '/teacher/dashboard'
+                            url: `/teacher/course/${assignment.course}`
                         });
                     }
                 }
@@ -434,7 +434,7 @@ router.post('/:id/submit', protect, uploadSubmission.single('file'), async (req,
                         icon: '/logo.png',
                         image: '/logo.png',
                         badge: '/logo.png',
-                        url: '/teacher/dashboard'
+                        url: `/teacher/course/${assignment.course}`
                     });
                 }
             } else {

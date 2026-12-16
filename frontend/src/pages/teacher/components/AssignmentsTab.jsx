@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { FileText, Plus, Calendar, MoreHorizontal, Users, RefreshCw, CheckCircle, Clock, X, Upload, Edit2, Search, Trash2, Eye } from 'lucide-react';
 import api, { assignmentAPI } from '../../../services/api';
@@ -79,6 +80,26 @@ const AssignmentsTab = ({ course, students }) => { // Accept students prop
     useEffect(() => {
         fetchAssignments();
     }, [course._id]);
+
+    // Deep link: toast / notification click se assignment ka submissions modal khole
+    const navigate = useNavigate();
+    const location = useLocation();
+    const openedForRef = useRef(null);
+
+    useEffect(() => {
+        const deepLinkId = location.state?.assignmentId;
+        if (!deepLinkId || assignments.length === 0) return;
+        const token = location.key || 'default';
+        if (openedForRef.current === token) return;
+        const match = assignments.find(a => a._id === deepLinkId);
+        if (!match) return;
+        openedForRef.current = token;
+        setSelectedAssignment(match);
+        setSelectedSubmission(null);
+        setIsSubmissionsModalOpen(true);
+        // Deep link consume kar do taake tab switch par baar-baar na khule
+        navigate(location.pathname, { replace: true, state: {} });
+    }, [location.state, location.key, location.pathname, assignments, navigate]);
 
     const fetchAssignments = async () => {
         setIsLoading(true);

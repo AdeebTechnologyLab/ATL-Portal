@@ -42,7 +42,7 @@ const ProfileCompletionBanner = () => {
 
     const onDashboard = location.pathname.replace(/\/+$/, '').endsWith('/dashboard');
     const onProfile =
-        ['student', 'intern', 'teacher'].includes(role) &&
+        ['student', 'intern', 'teacher', 'job'].includes(role) &&
         location.pathname.replace(/\/+$/, '').endsWith('/profile');
 
     const missingFields = useMemo(() => {
