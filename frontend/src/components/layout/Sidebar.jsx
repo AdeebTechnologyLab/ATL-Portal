@@ -573,13 +573,13 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
                 { id: 'time-table-settings', labelKey: 'nav.attendanceSettings', icon: Clock, path: '/admin/time-table-settings' },
                 { id: 'registration-pages', labelKey: 'Registration Forms', icon: FileText, path: '/admin/registration-pages' },
                 { id: 'manage-assignments', labelKey: 'Manage Screens', icon: UserPlus, path: '/admin/manage-assignments' },
-            { id: 'lms-update', labelKey: 'LMS Update', icon: RefreshCw, path: '/admin/lms-update' },
+                { id: 'success-stories', labelKey: 'Success Stories', icon: Trophy, path: '/admin/success-stories' },
+                { id: 'lms-update', labelKey: 'LMS Update', icon: RefreshCw, path: '/admin/lms-update' },
                 { id: 'job-section-label', type: 'section', label: 'Job' },
                 { id: 'paid-tasks', labelKey: 'nav.paidTasks', icon: Briefcase, path: '/admin/paid-tasks', counters: { assigned: jobPostingCounts.totalAssigned || 0, submitted: jobPostingCounts.totalSubmitted || 0 } },
                 ...(jobChatSummary.totalAssigned > 0 ? [{ id: 'job-chat', labelKey: 'Job Chats', icon: MessageSquare, path: '/admin/job-chat', badge: jobChatSummary.totalUnread }] : []),
                 { id: 'jobs', labelKey: 'nav.freelancers', icon: Briefcase, path: '/admin/jobs', badge: adminPendingCounts.job },
                 { id: 'projects', labelKey: 'Projects', icon: FolderOpen, path: '/admin/projects', badge: adminProjectCount },
-                { id: 'success-stories', labelKey: 'Success Stories', icon: Trophy, path: '/admin/success-stories' },
             ],
             teacher: [
                 { id: 'dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, path: '/teacher/dashboard', submissionBadge: teacherSubmissionCount },
@@ -590,6 +590,7 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
                 { id: 'attendance', labelKey: 'nav.attendance', icon: Calendar, path: '/teacher/quick-attendance' },
                 { id: 'certificates', labelKey: 'nav.certificates', icon: Award, path: '/teacher/certificates' },
                 { id: 'discussion-room', labelKey: 'Discussion Room', icon: MessageSquare, path: '/teacher/discussion-room', badge: discussionUnread },
+                { id: 'success-stories', labelKey: 'Success Stories', icon: Trophy, path: '/teacher/success-stories' },
             ],
             student: [
                 { id: 'dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, path: '/student/dashboard', badge: studentNavCounts.dashboard },
@@ -682,15 +683,6 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
                     ...assignedItems
                 ];
             }
-        }
-
-        // Success Stories stays the very last teacher item, below the
-        // dynamic Job / Assigned Screens sections.
-        if (role === 'teacher') {
-            baseItems.teacher = [
-                ...baseItems.teacher,
-                { id: 'success-stories', labelKey: 'Success Stories', icon: Trophy, path: '/teacher/success-stories' }
-            ];
         }
 
         return baseItems[role] || baseItems.student;

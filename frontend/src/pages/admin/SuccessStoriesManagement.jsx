@@ -16,10 +16,17 @@ import SuccessStories from '../shared/SuccessStories';
 
 const EMPTY_FORM = {
     title: '',
-    shortDescription: '',
     fullDescription: '',
     isPublished: true,
 };
+
+// Cards show a plain-text summary derived from the rich text description
+const deriveShortDescription = (html) => String(html || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 500);
 
 const formatDate = (value) => {
     if (!value) return '';
@@ -75,7 +82,6 @@ const SuccessStoriesManagement = () => {
         if (mode === 'edit' && data) {
             setFormData({
                 title: data.title || '',
-                shortDescription: data.shortDescription || '',
                 fullDescription: data.fullDescription || '',
                 isPublished: data.isPublished !== false,
             });
@@ -122,8 +128,9 @@ const SuccessStoriesManagement = () => {
         e.preventDefault();
 
         if (!formData.title.trim()) return toast.error('Title is required');
-        if (!formData.shortDescription.trim()) return toast.error('Short description is required');
-        if (!formData.fullDescription.trim()) return toast.error('Full description is required');
+        if (!formData.fullDescription.trim() || !deriveShortDescription(formData.fullDescription)) {
+            return toast.error('Full description is required');
+        }
         if (!imageFile && modal.mode === 'create') return toast.error('Featured image is required');
         if (!imageFile && modal.mode === 'edit' && imageRemoved && !originalImage) {
             return toast.error('Featured image is required');
@@ -133,7 +140,7 @@ const SuccessStoriesManagement = () => {
         try {
             const submitData = new FormData();
             submitData.append('title', formData.title.trim());
-            submitData.append('shortDescription', formData.shortDescription.trim());
+            submitData.append('shortDescription', deriveShortDescription(formData.fullDescription));
             submitData.append('fullDescription', formData.fullDescription);
             submitData.append('isPublished', String(formData.isPublished));
 
@@ -332,22 +339,6 @@ const SuccessStoriesManagement = () => {
                             className="w-full p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl focus:ring-2 focus:ring-primary/20 outline-none font-bold dark:text-white"
                             placeholder="e.g. From Classroom to Full-Stack Developer"
                         />
-                    </div>
-
-                    <div>
-                        <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5 ml-1">
-                            Short Description * <span className="text-gray-300 font-normal">(shown on the card, 2–3 lines)</span>
-                        </label>
-                        <textarea
-                            required
-                            rows={3}
-                            maxLength={500}
-                            value={formData.shortDescription}
-                            onChange={(e) => setFormData({ ...formData, shortDescription: e.target.value })}
-                            className="w-full p-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl focus:ring-2 focus:ring-primary/20 outline-none text-sm dark:text-white resize-none"
-                            placeholder="A quick 2–3 line summary of this success story..."
-                        />
-                        <p className="text-[10px] text-gray-400 mt-1 text-right">{formData.shortDescription.length}/500</p>
                     </div>
 
                     <div>

@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Trophy, Heart, Share2, Calendar, Link2, Check,
-    AlertCircle, RefreshCw, ChevronRight
+    AlertCircle, RefreshCw
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { successStoryAPI } from '../../services/api';
@@ -39,7 +39,7 @@ const getShareOptions = (url, title) => [
     { id: 'email', label: 'Email', href: `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}` },
 ];
 
-const StoryImage = ({ src, alt, className = '', rounded = '' }) => {
+const StoryImage = ({ src, alt, className = '', rounded = '', fit = 'object-cover' }) => {
     const [failed, setFailed] = useState(false);
 
     if (!src || failed) {
@@ -56,18 +56,19 @@ const StoryImage = ({ src, alt, className = '', rounded = '' }) => {
             alt={alt}
             loading="lazy"
             onError={() => setFailed(true)}
-            className={`object-cover ${className} ${rounded}`}
+            className={`${fit} ${className} ${rounded}`}
         />
     );
 };
 
 const SuccessStories = () => {
-    const [searchParams, setSearchParams] = useSearchParams();
+    const [searchParams] = useSearchParams();
     const [stories, setStories] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState('');
-    const [detail, setDetail] = useState(null);
     const [shareStory, setShareStory] = useState(null);
+    const [expandedId, setExpandedId] = useState(null);
+    const [zoomStory, setZoomStory] = useState(null);
     const [copied, setCopied] = useState(false);
     const [socialGroups, setSocialGroups] = useState(() => getSocialLinkGroups());
     const deepLinkHandled = useRef(false);
@@ -103,26 +104,22 @@ const SuccessStories = () => {
         fetchStories();
     }, [fetchStories]);
 
-    // Deep link (?story=<id>) so copied share links open the full story
+    // Deep link (?story=<id>) so copied share links scroll to the story
     useEffect(() => {
         if (deepLinkHandled.current || !stories.length) return;
         deepLinkHandled.current = true;
         const id = searchParams.get('story');
         if (!id) return;
         const found = stories.find((s) => s._id === id);
-        if (found) setDetail(found);
-    }, [stories, searchParams]);
-
-    const closeDetail = () => {
-        setDetail(null);
-        if (searchParams.get('story')) {
-            setSearchParams({}, { replace: true });
+        if (found) {
+            requestAnimationFrame(() => {
+                document.getElementById(`story-${found._id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
         }
-    };
+    }, [stories, searchParams]);
 
     const applyLike = useCallback((id, liked, likesCount) => {
         setStories((prev) => prev.map((s) => (s._id === id ? { ...s, likedByMe: liked, likesCount } : s)));
-        setDetail((prev) => (prev && prev._id === id ? { ...prev, likedByMe: liked, likesCount } : prev));
     }, []);
 
     const handleToggleLike = async (story) => {
@@ -169,7 +166,6 @@ const SuccessStories = () => {
                     className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-white text-gray-600 text-xs font-bold transition-all hover:shadow-md dark:border-white/10 dark:bg-white/5 dark:text-gray-300 ${PLATFORM_HOVER[link.platform] || ''}`}
                 >
                     <SocialIcon platform={link.platform} className="w-4 h-4" />
-                    <span className="hidden sm:inline">{link.label}</span>
                 </a>
             ))}
         </div>
@@ -214,6 +210,7 @@ const SuccessStories = () => {
                         {stories.map((story, index) => (
                             <motion.article
                                 key={story._id}
+                                id={`story-${story._id}`}
                                 layout
                                 initial={{ opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
@@ -221,14 +218,19 @@ const SuccessStories = () => {
                                 transition={{ delay: Math.min(index * 0.05, 0.3) }}
                                 className="bg-white dark:bg-gray-900 rounded-2xl overflow-hidden border border-gray-100 dark:border-gray-800 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col group"
                             >
-                                {/* Featured image */}
-                                <div className="relative aspect-video overflow-hidden bg-gray-100 dark:bg-gray-800">
+                                {/* Featured image — click to view enlarged */}
+                                <button
+                                    type="button"
+                                    onClick={() => setZoomStory(story)}
+                                    aria-label={`View ${story.title} image larger`}
+                                    className="relative block w-full aspect-video overflow-hidden bg-gray-100 dark:bg-gray-800 cursor-zoom-in"
+                                >
                                     <StoryImage
                                         src={story.image}
                                         alt={story.title}
                                         className="w-full h-full group-hover:scale-105 transition-transform duration-500"
                                     />
-                                </div>
+                                </button>
 
                                 <div className="p-4 sm:p-5 flex flex-col flex-1">
                                     {/* Date */}
@@ -242,41 +244,81 @@ const SuccessStories = () => {
                                         {story.title}
                                     </h3>
 
-                                    {/* Short description */}
-                                    <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed line-clamp-2 flex-1">
-                                        {story.shortDescription}
-                                    </p>
+                                    {/* Full description — 3 lines clamped; click to open the full text below */}
+                                    {(() => {
+                                        const isExpanded = expandedId === story._id;
+                                        const toggle = () => setExpandedId(isExpanded ? null : story._id);
+                                        return (
+                                            <div
+                                                role="button"
+                                                tabIndex={0}
+                                                aria-expanded={isExpanded}
+                                                title={isExpanded ? 'Click to collapse' : 'Click to read the full description'}
+                                                onClick={toggle}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter' || e.key === ' ') {
+                                                        e.preventDefault();
+                                                        toggle();
+                                                    }
+                                                }}
+                                                className="flex-1 cursor-pointer select-none"
+                                            >
+                                                <RichTextContent
+                                                    html={story.fullDescription}
+                                                    className={`text-sm leading-relaxed ${isExpanded
+                                                        ? ''
+                                                        : '[display:-webkit-box] [-webkit-line-clamp:3] [-webkit-box-orient:vertical] overflow-hidden'
+                                                        }`}
+                                                />
+                                            </div>
+                                        );
+                                    })()}
 
-                                    {/* Actions */}
-                                    <div className="flex items-center justify-between gap-2 mt-4 pt-4 border-t border-gray-50 dark:border-gray-800">
+                                    {/* Like / Share / Copy Link — single row */}
+                                    <div className="flex items-center gap-2 mt-4 pt-4 border-t border-gray-50 dark:border-gray-800">
                                         <button
                                             onClick={() => handleToggleLike(story)}
                                             aria-label={story.likedByMe ? 'Unlike this story' : 'Like this story'}
-                                            className={`inline-flex items-center gap-1.5 text-sm font-bold transition-all ${story.likedByMe
-                                                ? 'text-red-500'
-                                                : 'text-gray-400 hover:text-red-500'
+                                            className={`flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl border text-xs font-bold transition-all ${story.likedByMe
+                                                ? 'border-red-200 bg-red-50 text-red-600 dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-400'
+                                                : 'border-gray-200 text-gray-500 hover:border-red-200 hover:text-red-500 dark:border-gray-700 dark:text-gray-400'
                                                 }`}
                                         >
-                                            <Heart className={`w-4 h-4 ${story.likedByMe ? 'fill-current' : ''}`} />
-                                            {story.likesCount || 0}
+                                            <Heart className={`w-4 h-4 shrink-0 ${story.likedByMe ? 'fill-current' : ''}`} />
+                                            <span className="truncate">{story.likesCount || 0}</span>
                                         </button>
 
                                         <button
                                             onClick={() => setShareStory(story)}
                                             aria-label="Share this story"
-                                            className="inline-flex items-center gap-1.5 text-sm font-bold text-gray-400 hover:text-primary transition-all"
+                                            className="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl border border-gray-200 text-xs font-bold text-gray-500 hover:border-primary hover:text-primary transition-all dark:border-gray-700 dark:text-gray-400"
                                         >
-                                            <Share2 className="w-4 h-4" />
+                                            <Share2 className="w-4 h-4 shrink-0" />
+                                            <span className="truncate">Share</span>
                                         </button>
 
                                         <button
-                                            onClick={() => setDetail(story)}
-                                            className="inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider text-primary hover:text-primary-dark transition-all"
+                                            onClick={() => handleCopyLink(story)}
+                                            aria-label="Copy story link"
+                                            className={`flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl border text-xs font-bold transition-all ${copied
+                                                ? 'border-green-200 bg-green-50 text-green-600 dark:border-green-900/50 dark:bg-green-900/20 dark:text-green-400'
+                                                : 'border-gray-200 text-gray-500 hover:border-primary hover:text-primary dark:border-gray-700 dark:text-gray-400'
+                                                }`}
                                         >
-                                            Read More
-                                            <ChevronRight className="w-3.5 h-3.5" />
+                                            {copied ? <Check className="w-4 h-4 shrink-0" /> : <Link2 className="w-4 h-4 shrink-0" />}
+                                            <span className="truncate">{copied ? 'Copied' : 'Copy Link'}</span>
                                         </button>
                                     </div>
+
+                                    {/* Official social links — always visible */}
+                                    {companyLinks.length > 0 && (
+                                        <div className="mt-3 space-y-2">
+                                            <p className="text-center text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                                                Follow Adeeb Technology Lab
+                                            </p>
+                                            {renderSocialRow()}
+                                        </div>
+                                    )}
                                 </div>
                             </motion.article>
                         ))}
@@ -284,76 +326,21 @@ const SuccessStories = () => {
                 </div>
             )}
 
-            {/* Detail modal */}
+            {/* Image zoom lightbox — enlarged image only */}
             <Modal
-                isOpen={!!detail}
-                onClose={closeDetail}
-                title={detail?.title || ''}
+                isOpen={!!zoomStory}
+                onClose={() => setZoomStory(null)}
+                title=""
                 size="xl"
             >
-                {detail && (
-                    <div className="space-y-5">
-                        <div className="relative aspect-video rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-800">
-                            <StoryImage src={detail.image} alt={detail.title} className="w-full h-full" />
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-3">
-                            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-400">
-                                <Calendar className="w-3.5 h-3.5" />
-                                {formatDate(detail.postDate || detail.createdAt)}
-                            </span>
-                        </div>
-
-                        <h2 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white leading-tight">
-                            {detail.title}
-                        </h2>
-
-                        <div className="rich-text-content text-gray-600 dark:text-gray-300">
-                            <RichTextContent html={detail.fullDescription} />
-                        </div>
-
-                        {/* Like + Share */}
-                        <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
-                            <button
-                                onClick={() => handleToggleLike(detail)}
-                                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border transition-all ${detail.likedByMe
-                                    ? 'border-red-200 bg-red-50 text-red-600 dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-400'
-                                    : 'border-gray-200 text-gray-500 hover:border-red-200 hover:text-red-500 dark:border-gray-700 dark:text-gray-400'
-                                    }`}
-                            >
-                                <Heart className={`w-4 h-4 ${detail.likedByMe ? 'fill-current' : ''}`} />
-                                {detail.likedByMe ? 'Liked' : 'Like'}
-                                <span className="px-1.5 py-0.5 rounded-full bg-white/70 dark:bg-black/30 text-xs">
-                                    {detail.likesCount || 0}
-                                </span>
-                            </button>
-
-                            <button
-                                onClick={() => setShareStory(detail)}
-                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border border-gray-200 text-gray-500 hover:border-primary hover:text-primary transition-all dark:border-gray-700 dark:text-gray-400"
-                            >
-                                <Share2 className="w-4 h-4" />
-                                Share
-                            </button>
-
-                            <button
-                                onClick={() => handleCopyLink(detail)}
-                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border border-gray-200 text-gray-500 hover:border-primary hover:text-primary transition-all dark:border-gray-700 dark:text-gray-400"
-                            >
-                                {copied ? <Check className="w-4 h-4 text-green-500" /> : <Link2 className="w-4 h-4" />}
-                                {copied ? 'Copied' : 'Copy Link'}
-                            </button>
-                        </div>
-
-                        {/* Official social media links */}
-                        {companyLinks.length > 0 && (
-                            <div className="pt-4 border-t border-gray-100 dark:border-gray-800 space-y-3">
-                                <p className="text-center text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                                    Follow Adeeb Technology Lab
-                                </p>
-                                {renderSocialRow()}
-                            </div>
-                        )}
+                {zoomStory && (
+                    <div className="flex items-center justify-center bg-gray-100 dark:bg-gray-800 rounded-xl p-2">
+                        <StoryImage
+                            src={zoomStory.image}
+                            alt={zoomStory.title}
+                            fit="object-contain"
+                            className="max-h-[75vh] w-auto max-w-full rounded-lg"
+                        />
                     </div>
                 )}
             </Modal>
