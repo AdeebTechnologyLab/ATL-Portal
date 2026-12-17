@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Trophy, Plus, Calendar, Trash2, Edit2, Heart, Image as ImageIcon,
-    Save, X, Eye, EyeOff, LayoutGrid, AlertCircle, RefreshCw, CheckCircle2, FileText
+    Save, X, Eye, EyeOff, LayoutGrid, FileText
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Loader, { ButtonLoader } from '../../components/ui/Loader';
@@ -395,27 +395,6 @@ const SuccessStoriesManagement = () => {
                             <ImageIcon className="w-3 h-3" />
                             Uploaded to Google Drive (Adeeb LMS / success-stories folder). JPG, PNG or WebP up to 5 MB.
                         </p>
-                    </div>
-
-                    <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/10">
-                        <div className="space-y-0.5">
-                            <p className="text-sm font-black text-gray-900 dark:text-white flex items-center gap-2">
-                                {formData.isPublished ? <CheckCircle2 className="w-4 h-4 text-green-500" /> : <AlertCircle className="w-4 h-4 text-amber-500" />}
-                                Published
-                            </p>
-                            <p className="text-[11px] text-gray-500">
-                                {formData.isPublished ? 'Visible on all portals immediately' : 'Hidden from all portals (draft)'}
-                            </p>
-                        </div>
-                        <label className="relative inline-flex items-center cursor-pointer">
-                            <input
-                                type="checkbox"
-                                className="sr-only peer"
-                                checked={formData.isPublished}
-                                onChange={(e) => setFormData({ ...formData, isPublished: e.target.checked })}
-                            />
-                            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
-                        </label>
                     </div>
 
                     {modal.mode === 'edit' && (

@@ -1,6 +1,8 @@
 const crypto = require('crypto');
 const { google } = require('googleapis');
 const { Readable } = require('stream');
+const User = require('../models/User');
+const GoogleDriveConnection = require('../models/GoogleDriveConnection');
 
 const getEncryptionKey = () => crypto
     .createHash('sha256')
