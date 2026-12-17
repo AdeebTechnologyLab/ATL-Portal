@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Trophy, Plus, Calendar, Trash2, Edit2, Heart, Image as ImageIcon,
-    Save, X, Eye, EyeOff, LayoutGrid, FileText
+    Save, X, Eye, EyeOff, FileText
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Loader, { ButtonLoader } from '../../components/ui/Loader';
@@ -12,7 +12,6 @@ import PageHeader from '../../components/shared/PageHeader';
 import RichTextEditor from '../../components/ui/RichTextEditor';
 import RichTextContent from '../../components/ui/RichTextContent';
 import { successStoryAPI } from '../../services/api';
-import SuccessStories from '../shared/SuccessStories';
 
 const EMPTY_FORM = {
     title: '',
@@ -40,7 +39,6 @@ const formatDate = (value) => {
 };
 
 const SuccessStoriesManagement = () => {
-    const [view, setView] = useState('manage');
     const [stories, setStories] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
@@ -196,30 +194,17 @@ const SuccessStoriesManagement = () => {
                 subtitle="Create and manage success stories shown across all portals"
                 icon={Trophy}
                 actions={
-                    <>
-                        <button
-                            onClick={() => setView(view === 'manage' ? 'preview' : 'manage')}
-                            className="px-5 py-2.5 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300 rounded-xl font-bold hover:bg-gray-50 dark:hover:bg-white/10 transition-all flex items-center justify-center gap-2"
-                        >
-                            {view === 'manage' ? <Eye className="w-4 h-4" /> : <LayoutGrid className="w-4 h-4" />}
-                            {view === 'manage' ? 'Portal Preview' : 'Back to Manage'}
-                        </button>
-                        <button
-                            onClick={() => handleOpenModal('create')}
-                            className="px-6 py-2.5 bg-primary hover:bg-primary-dark text-white rounded-xl font-bold transition-all shadow-lg shadow-primary/10 flex items-center justify-center gap-2"
-                        >
-                            <Plus className="w-5 h-5" />
-                            Create Story
-                        </button>
-                    </>
+                    <button
+                        onClick={() => handleOpenModal('create')}
+                        className="px-6 py-2.5 bg-primary hover:bg-primary-dark text-white rounded-xl font-bold transition-all shadow-lg shadow-primary/10 flex items-center justify-center gap-2"
+                    >
+                        <Plus className="w-5 h-5" />
+                        Create Story
+                    </button>
                 }
             />
 
-            {view === 'preview' ? (
-                <SuccessStories />
-            ) : (
-                <>
-                    {isLoading ? (
+            {isLoading ? (
                         <Loader message="Loading success stories..." />
                     ) : stories.length === 0 ? (
                         <div className="py-20 text-center bg-white dark:bg-gray-900 rounded-3xl border-2 border-dashed border-gray-200 dark:border-gray-800">
@@ -315,8 +300,6 @@ const SuccessStoriesManagement = () => {
                             </AnimatePresence>
                         </div>
                     )}
-                </>
-            )}
 
             {/* Create / Edit modal */}
             <Modal

@@ -61,6 +61,9 @@ const StoryImage = ({ src, alt, className = '', rounded = '', fit = 'object-cove
     );
 };
 
+// Website, Email and GitHub are intentionally hidden on success story cards
+const HIDDEN_SOCIAL_PLATFORMS = new Set(['website', 'email', 'github']);
+
 const SuccessStories = () => {
     const [searchParams] = useSearchParams();
     const [stories, setStories] = useState([]);
@@ -84,7 +87,9 @@ const SuccessStories = () => {
 
     const companyLinks = useMemo(() => {
         const group = socialGroups.find((g) => g.id === 'adeeb-tech-lab') || socialGroups[0];
-        return Array.isArray(group?.links) ? group.links : [];
+        return Array.isArray(group?.links)
+            ? group.links.filter((link) => !HIDDEN_SOCIAL_PLATFORMS.has(link.platform))
+            : [];
     }, [socialGroups]);
 
     const fetchStories = useCallback(async () => {
