@@ -10,7 +10,9 @@ const {
     encryptToken,
     decryptToken,
     getOAuthClient,
-    uploadAssignmentFiles
+    uploadAssignmentFiles,
+    getLinkedUserIds,
+    getSharedDriveConnection
 } = require('../utils/googleDrive');
 
 const router = express.Router();
@@ -26,20 +28,6 @@ const isConfigured = () => Boolean(
 );
 
 const DRIVE_FILE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
-
-const getLinkedUserIds = async (userId) => {
-    const user = await User.findById(userId).select('email');
-    if (!user?.email) return [userId];
-    const linkedUsers = await User.find({ email: user.email }).select('_id');
-    return linkedUsers.map(linkedUser => linkedUser._id);
-};
-
-const getSharedDriveConnection = async (userId, includeToken = false) => {
-    const linkedUserIds = await getLinkedUserIds(userId);
-    let query = GoogleDriveConnection.findOne({ user: { $in: linkedUserIds } }).sort({ connectedAt: -1 });
-    if (includeToken) query = query.select('+encryptedRefreshToken');
-    return query;
-};
 
 router.get('/status', protect, async (req, res) => {
     const connection = await getSharedDriveConnection(req.user.id);

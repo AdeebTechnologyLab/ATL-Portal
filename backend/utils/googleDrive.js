@@ -165,11 +165,28 @@ const uploadAssignmentFiles = async ({ auth, files, courseTitle, assignmentTitle
     return { folder: folder.data, files: uploadedFiles };
 };
 
+// Drive connections are shared across profiles that use the same email
+const getLinkedUserIds = async (userId) => {
+    const user = await User.findById(userId).select('email');
+    if (!user?.email) return [userId];
+    const linkedUsers = await User.find({ email: user.email }).select('_id');
+    return linkedUsers.map(linkedUser => linkedUser._id);
+};
+
+const getSharedDriveConnection = async (userId, includeToken = false) => {
+    const linkedUserIds = await getLinkedUserIds(userId);
+    let query = GoogleDriveConnection.findOne({ user: { $in: linkedUserIds } }).sort({ connectedAt: -1 });
+    if (includeToken) query = query.select('+encryptedRefreshToken');
+    return query;
+};
+
 module.exports = {
     encryptToken,
     decryptToken,
     getOAuthClient,
     uploadAssignmentFiles,
     getOrCreateFolder,
-    ensurePublicLinkPermission
+    ensurePublicLinkPermission,
+    getLinkedUserIds,
+    getSharedDriveConnection
 };

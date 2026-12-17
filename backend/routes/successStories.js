@@ -5,7 +5,6 @@ const { protect, authorize } = require('../middleware/auth');
 const SuccessStory = require('../models/SuccessStory');
 const SuccessStoryLike = require('../models/SuccessStoryLike');
 const {
-    isDriveConfigured,
     uploadSuccessStoryImage,
     deleteSuccessStoryImage
 } = require('../utils/successStoryDrive');
@@ -32,10 +31,18 @@ const uploadStoryImage = (req, res, next) => {
     });
 };
 
-const driveNotConfigured = (res) => res.status(503).json({
-    success: false,
-    message: 'Google Drive service account is not configured. Set GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL and GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY in backend/.env'
-});
+// Map Drive helper errors to HTTP responses (returns true if handled)
+const sendDriveError = (res, error) => {
+    if (error?.code === 'DRIVE_NOT_CONNECTED') {
+        res.status(409).json({ success: false, message: error.message });
+        return true;
+    }
+    if (error?.code === 'DRIVE_NOT_CONFIGURED') {
+        res.status(503).json({ success: false, message: error.message });
+        return true;
+    }
+    return false;
+};
 
 // Attach total like count + "did I like this" to an array of stories
 const withLikeMeta = async (stories, userId) => {
@@ -146,19 +153,17 @@ router.post('/', protect, authorize('admin'), uploadStoryImage, async (req, res)
         if (!req.file) {
             return res.status(400).json({ success: false, message: 'Featured image is required' });
         }
-        if (!isDriveConfigured()) {
-            return driveNotConfigured(res);
-        }
 
         let uploaded;
         try {
             uploaded = await uploadSuccessStoryImage({
                 buffer: req.file.buffer,
                 filename: req.file.originalname,
-                mimeType: req.file.mimetype
+                mimeType: req.file.mimetype,
+                userId: req.user.id
             });
         } catch (err) {
-            if (err.code === 'DRIVE_NOT_CONFIGURED') return driveNotConfigured(res);
+            if (sendDriveError(res, err)) return;
             console.error('Google Drive upload failed:', err);
             return res.status(500).json({ success: false, message: 'Failed to upload image to Google Drive' });
         }
@@ -203,15 +208,15 @@ router.put('/:id', protect, authorize('admin'), uploadStoryImage, async (req, re
         delete bodyData.existingImage;
 
         if (req.file) {
-            if (!isDriveConfigured()) return driveNotConfigured(res);
             try {
                 newUpload = await uploadSuccessStoryImage({
                     buffer: req.file.buffer,
                     filename: req.file.originalname,
-                    mimeType: req.file.mimetype
+                    mimeType: req.file.mimetype,
+                    userId: req.user.id
                 });
             } catch (err) {
-                if (err.code === 'DRIVE_NOT_CONFIGURED') return driveNotConfigured(res);
+                if (sendDriveError(res, err)) return;
                 console.error('Google Drive upload failed:', err);
                 return res.status(500).json({ success: false, message: 'Failed to upload image to Google Drive' });
             }
@@ -247,13 +252,13 @@ router.put('/:id', protect, authorize('admin'), uploadStoryImage, async (req, re
             ? oldFileId && oldFileId !== newUpload.fileId
             : hasExistingField && !existingImage && oldFileId;
         if (removedOldImage) {
-            await deleteSuccessStoryImage(oldFileId);
+            await deleteSuccessStoryImage(oldFileId, req.user.id);
         }
 
         res.json({ success: true, data: updated });
     } catch (error) {
         // Don't leak a freshly uploaded file if the update failed
-        if (newUpload?.fileId) await deleteSuccessStoryImage(newUpload.fileId);
+        if (newUpload?.fileId) await deleteSuccessStoryImage(newUpload.fileId, req.user.id);
         res.status(500).json({ success: false, message: error.message });
     }
 });
@@ -272,7 +277,7 @@ router.delete('/:id', protect, authorize('admin'), async (req, res) => {
         await story.deleteOne();
 
         if (story.imageFileId) {
-            await deleteSuccessStoryImage(story.imageFileId);
+            await deleteSuccessStoryImage(story.imageFileId, req.user.id);
         }
 
         res.json({ success: true, message: 'Success story deleted' });

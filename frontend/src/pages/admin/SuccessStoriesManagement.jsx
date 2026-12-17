@@ -393,7 +393,7 @@ const SuccessStoriesManagement = () => {
                         </div>
                         <p className="text-[10px] text-gray-400 mt-1.5 flex items-center gap-1.5">
                             <ImageIcon className="w-3 h-3" />
-                            Uploaded to Google Drive (Adeeb LMS / success-stories folder). JPG, PNG or WebP up to 5 MB.
+                            Uploaded to Google Drive (Adeeb LMS / success-stories). Requires Google Drive to be connected. JPG, PNG or WebP up to 5 MB.
                         </p>
                     </div>
 
