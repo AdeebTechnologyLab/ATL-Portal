@@ -64,6 +64,7 @@ const helpSupportRoutes = require('./routes/helpSupport');
 const teacherScreenAssignmentRoutes = require('./routes/teacherScreenAssignments');
 const emailRoutes = require('./routes/email');
 const lmsUpdateRoutes = require('./routes/lmsUpdate');
+const successStoryRoutes = require('./routes/successStories');
 
 // Import attendance lock function
 const { lockTodayAttendance } = require('./controllers/attendanceController');
@@ -554,6 +555,7 @@ app.use('/api/help-support', helpSupportRoutes);
 app.use('/api/teacher-screen-assignments', teacherScreenAssignmentRoutes);
     app.use('/api/email', emailRoutes);
     app.use('/api/lms-update', lmsUpdateRoutes);
+    app.use('/api/success-stories', successStoryRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

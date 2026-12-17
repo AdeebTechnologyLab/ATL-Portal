@@ -420,4 +420,22 @@ export const lmsUpdateAPI = {
     removeCursor: (cssUrl) => api.delete('/lms-update/cursors', { params: { cssUrl } }),
 };
 
+// Success Stories APIs (shared across all portals, managed by admin)
+export const successStoryAPI = {
+    getPublished: () => api.get('/success-stories'),
+    getAdmin: () => api.get('/success-stories/admin'),
+    getOne: (id) => api.get(`/success-stories/${id}`),
+    create: (data) => {
+        const config = data instanceof FormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : {};
+        return api.post('/success-stories', data, config);
+    },
+    update: (id, data) => {
+        const config = data instanceof FormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : {};
+        return api.put(`/success-stories/${id}`, data, config);
+    },
+    delete: (id) => api.delete(`/success-stories/${id}`),
+    setPublished: (id, isPublished) => api.post(`/success-stories/${id}/publish`, { isPublished }),
+    toggleLike: (id) => api.post(`/success-stories/${id}/like`),
+};
+
 export default api;

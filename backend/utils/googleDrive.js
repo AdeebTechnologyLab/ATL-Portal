@@ -167,5 +167,7 @@ module.exports = {
     encryptToken,
     decryptToken,
     getOAuthClient,
-    uploadAssignmentFiles
+    uploadAssignmentFiles,
+    getOrCreateFolder,
+    ensurePublicLinkPermission
 };

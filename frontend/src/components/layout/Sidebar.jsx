@@ -35,7 +35,8 @@ import {
     Search,
     UserPlus,
     RefreshCw,
-    Video
+    Video,
+    Trophy
 } from 'lucide-react';
 import { logout, loginSuccess } from '../../features/auth/authSlice';
 import { userAPI, authAPI } from '../../services/api';
@@ -578,6 +579,7 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
                 ...(jobChatSummary.totalAssigned > 0 ? [{ id: 'job-chat', labelKey: 'Job Chats', icon: MessageSquare, path: '/admin/job-chat', badge: jobChatSummary.totalUnread }] : []),
                 { id: 'jobs', labelKey: 'nav.freelancers', icon: Briefcase, path: '/admin/jobs', badge: adminPendingCounts.job },
                 { id: 'projects', labelKey: 'Projects', icon: FolderOpen, path: '/admin/projects', badge: adminProjectCount },
+                { id: 'success-stories', labelKey: 'Success Stories', icon: Trophy, path: '/admin/success-stories' },
             ],
             teacher: [
                 { id: 'dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, path: '/teacher/dashboard', submissionBadge: teacherSubmissionCount },
@@ -602,6 +604,7 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
                 { id: 'certificates', labelKey: 'Certificates', icon: Award, path: '/student/courses', state: { tab: 'completed' }, badge: studentNavCounts.certificates },
                 { id: 'discussion-room', labelKey: 'Discussion Room', icon: MessageSquare, path: '/student/discussion-room', badge: discussionUnread },
                 { id: 'chat', labelKey: 'Teacher Chat', icon: MessageSquare, path: '/student/chat', badge: studentNavCounts.chat },
+                { id: 'success-stories', labelKey: 'Success Stories', icon: Trophy, path: '/student/success-stories' },
             ],
             intern: [
                 { id: 'dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, path: '/intern/dashboard' },
@@ -616,6 +619,7 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
                 { id: 'certificates', labelKey: 'Certificates', icon: Award, path: '/intern/courses', state: { tab: 'completed' } },
                 { id: 'discussion-room', labelKey: 'Discussion Room', icon: MessageSquare, path: '/intern/discussion-room', badge: discussionUnread },
                 { id: 'chat', labelKey: 'Teacher Chat', icon: MessageSquare, path: '/intern/chat' },
+                { id: 'success-stories', labelKey: 'Success Stories', icon: Trophy, path: '/intern/success-stories' },
             ],
             job: [
                 { id: 'dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, path: '/job/dashboard' },
@@ -627,6 +631,7 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
                 { id: 'payments', labelKey: 'Payments', icon: Wallet, path: '/job/payments' },
                 { id: 'profile', labelKey: 'nav.myProfile', icon: User, path: '/job/profile' },
                 { id: 'discussion-room', labelKey: 'Discussion Room', icon: MessageSquare, path: '/job/discussion-room', badge: discussionUnread },
+                { id: 'success-stories', labelKey: 'Success Stories', icon: Trophy, path: '/job/success-stories' },
             ],
         };
 
@@ -677,6 +682,15 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
                     ...assignedItems
                 ];
             }
+        }
+
+        // Success Stories stays the very last teacher item, below the
+        // dynamic Job / Assigned Screens sections.
+        if (role === 'teacher') {
+            baseItems.teacher = [
+                ...baseItems.teacher,
+                { id: 'success-stories', labelKey: 'Success Stories', icon: Trophy, path: '/teacher/success-stories' }
+            ];
         }
 
         return baseItems[role] || baseItems.student;
