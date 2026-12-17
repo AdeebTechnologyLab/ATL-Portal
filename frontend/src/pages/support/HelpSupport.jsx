@@ -103,7 +103,7 @@ const HelpSupport = () => {
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="max-w-4xl mx-auto w-full min-w-0 px-3 sm:px-5 md:px-6 lg:px-8 py-4 sm:py-6 lg:py-10 pb-20 sm:pb-16"
+      className="w-full min-w-0 px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-6 lg:py-8 pb-20 sm:pb-16"
       dir={langMeta.dir}
     >
 

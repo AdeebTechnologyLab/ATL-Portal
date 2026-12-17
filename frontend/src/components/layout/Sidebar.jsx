@@ -36,14 +36,14 @@ import {
     UserPlus,
     RefreshCw,
     Video,
-    Trophy
+    Trophy,
+    Share2
 } from 'lucide-react';
 import { logout, loginSuccess } from '../../features/auth/authSlice';
 import { userAPI, authAPI } from '../../services/api';
 import { useTranslation } from 'react-i18next';
 import ProfileAvatar from '../ui/ProfileAvatar';
 import Loader, { ButtonLoader } from '../ui/Loader';
-import SocialLinks from '../shared/SocialLinks';
 
 const SCREEN_ICON_MAP = {
     FolderOpen, Settings, BookOpen, Users, GraduationCap, CreditCard,
@@ -924,7 +924,17 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
 
                 {/* Bottom Section */}
                 <div className="p-4 border-t border-[var(--border-sidebar)] space-y-3">
-                    <SocialLinks className="px-1" />
+                    <NavLink
+                        to={`/${role}/social-media`}
+                        onClick={() => setIsOpen(false)}
+                        className={({ isActive }) => `flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 ${isActive
+                            ? 'bg-[var(--bg-sidebar-light)] text-[var(--text-sidebar)] border-l-4 border-primary shadow-lg shadow-black/20'
+                            : 'text-[var(--text-sidebar-muted)] hover:text-[var(--text-sidebar)] hover:bg-[var(--bg-sidebar-light)]/50'
+                            }`}
+                    >
+                        <Share2 className="w-5 h-5 flex-shrink-0" />
+                        <span className="font-medium">{t('social.title')}</span>
+                    </NavLink>
 
                     <NavLink
                         to={`/${role}/settings`}

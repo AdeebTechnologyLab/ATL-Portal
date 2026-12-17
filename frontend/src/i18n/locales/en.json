@@ -132,7 +132,9 @@
     "adeebTechLab": "Adeeb Technology Hub",
     "company": "Company",
     "theComputerCourses": "The Computer Courses",
-    "academy": "Academy"
+    "academy": "Academy",
+    "followUs": "One tap to follow us — official accounts of Adeeb Technology Hub & The Computer Courses, every platform in one place",
+    "officialLinksLabel": "Official Links"
   },
   "dashboard": {
     "welcomeBack": "Welcome back, {{name}}! 👋",

@@ -62,6 +62,7 @@ const JobChat = lazy(() => import('./pages/shared/JobChat'));
 const DiscussionRoom = lazy(() => import('./pages/shared/DiscussionRoom'));
 const QuizGame = lazy(() => import('./pages/shared/QuizGame'));
 const SuccessStories = lazy(() => import('./pages/shared/SuccessStories'));
+const SocialMedia = lazy(() => import('./pages/shared/SocialMedia'));
 
 // Teacher Pages (lazy loaded)
 const TeacherProfile = lazy(() => import('./pages/teacher/TeacherProfile'));
@@ -200,6 +201,7 @@ const AppRoutes = () => {
         <Route path="help-support" element={<HelpSupport />} />
         <Route path="quiz-game" element={<QuizGame />} />
         <Route path="success-stories" element={<SuccessStoriesManagement />} />
+        <Route path="social-media" element={<SocialMedia />} />
       </Route>
 
       {/* Public Verification Route */}
@@ -227,6 +229,7 @@ const AppRoutes = () => {
         <Route path="help-support" element={<HelpSupport />} />
         <Route path="quiz-game" element={<QuizGame />} />
         <Route path="success-stories" element={<SuccessStories />} />
+        <Route path="social-media" element={<SocialMedia />} />
         {/* Assigned Admin Screens for Teachers */}
         <Route path="assigned/student_directory" element={<StudentDirectory />} />
         <Route path="assigned/teacher_directory" element={<TeacherDirectory />} />
@@ -268,6 +271,7 @@ const AppRoutes = () => {
         <Route path="work-tasks" element={<AdminWorkLists />} />
         <Route path="quiz-game" element={<QuizGame />} />
         <Route path="success-stories" element={<SuccessStories />} />
+        <Route path="social-media" element={<SocialMedia />} />
       </Route>
 
       {/* Intern Routes */}
@@ -292,6 +296,7 @@ const AppRoutes = () => {
         <Route path="work-tasks" element={<AdminWorkLists />} />
         <Route path="quiz-game" element={<QuizGame />} />
         <Route path="success-stories" element={<SuccessStories />} />
+        <Route path="social-media" element={<SocialMedia />} />
       </Route>
 
       {/* Job Routes - Paid Tasks System */}
@@ -309,6 +314,7 @@ const AppRoutes = () => {
         <Route path="settings" element={<Settings />} />
         <Route path="help-support" element={<HelpSupport />} />
         <Route path="success-stories" element={<SuccessStories />} />
+        <Route path="social-media" element={<SocialMedia />} />
       </Route>
 
       <Route

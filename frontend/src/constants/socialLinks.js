@@ -20,6 +20,7 @@ export const SOCIAL_LINK_GROUPS = [
         id: 'adeeb-tech-lab',
         title: 'Adeeb Technology Hub',
         badge: 'Company',
+        logo: '/logo.png',
         links: [
             { platform: 'website', label: 'Website', href: 'https://adeeb-technology-lab-website.vercel.app/' },
             { platform: 'email', label: 'Email', href: 'mailto:info.AdeebTechLab@gmail.com' },
@@ -40,6 +41,7 @@ export const SOCIAL_LINK_GROUPS = [
         id: 'computer-courses',
         title: 'The Computer Courses',
         badge: 'Academy',
+        logo: '/courslogo.png',
         links: [
             { platform: 'website', label: 'Website', href: 'https://the-computer-courses-web.vercel.app' },
             { platform: 'email', label: 'Email', href: 'mailto:info.TheComputerCourse@gmail.com' },
