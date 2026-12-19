@@ -6,6 +6,8 @@ import {
 } from 'lucide-react';
 import Badge from '../../components/ui/Badge';
 import PageHeader from '../../components/shared/PageHeader';
+import Reveal from '../../components/shared/Reveal';
+import AnimatedNumber from '../../components/ui/AnimatedNumber';
 import { formatDate } from '../../utils/dateFormatter';
 
 const JobCourses = () => {
@@ -174,6 +176,7 @@ const JobCourses = () => {
                     icon={BookOpen}
                 />
 
+                <Reveal delay={0.05}>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {myCourses.map((course, index) => (
                         <motion.div
@@ -182,7 +185,7 @@ const JobCourses = () => {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: index * 0.1 }}
                             onClick={() => setSelectedCourse(course)}
-                            className="bg-white rounded-2xl p-6 border border-gray-100 cursor-pointer hover:shadow-lg hover:border-purple-200 transition-all"
+                            className="card-hover bg-white rounded-2xl p-6 border border-gray-100 cursor-pointer hover:shadow-lg hover:border-purple-200 transition-all"
                         >
                             <div className="flex items-start justify-between mb-4">
                                 <div className="w-14 h-14 bg-gradient-to-br from-purple-400 to-pink-500 rounded-xl flex items-center justify-center">
@@ -196,7 +199,7 @@ const JobCourses = () => {
                             <div className="flex items-center gap-4 text-sm text-gray-500 mb-4">
                                 <span className="flex items-center gap-1">
                                     <Users className="w-4 h-4" />
-                                    {course.internCount} Interns
+                                    <AnimatedNumber value={course.internCount} /> Interns
                                 </span>
                                 <span className="flex items-center gap-1">
                                     <Calendar className="w-4 h-4" />
@@ -210,6 +213,7 @@ const JobCourses = () => {
                         </motion.div>
                     ))}
                 </div>
+                </Reveal>
             </div>
         );
     }
@@ -221,6 +225,7 @@ const JobCourses = () => {
     return (
         <div className="space-y-6">
             {/* Header */}
+            <Reveal delay={0.05}>
             <div className="flex items-center justify-between">
                 <div>
                     <button
@@ -231,9 +236,10 @@ const JobCourses = () => {
                         Back to Courses
                     </button>
                     <h1 className="text-2xl font-bold text-gray-900">{selectedCourse.name}</h1>
-                    <p className="text-gray-500">{interns.length} interns enrolled</p>
+                    <p className="text-gray-500"><AnimatedNumber value={interns.length} /> interns enrolled</p>
                 </div>
             </div>
+            </Reveal>
 
             {/* Tabs */}
             <div className="flex gap-2 bg-gray-100 p-1 rounded-xl w-fit">
@@ -396,7 +402,7 @@ const JobCourses = () => {
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 onClick={() => setSelectedAssignment(assignment)}
-                                className="bg-white rounded-2xl p-6 border border-gray-100 cursor-pointer hover:shadow-lg hover:border-purple-200 transition-all"
+                                className="card-hover bg-white rounded-2xl p-6 border border-gray-100 cursor-pointer hover:shadow-lg hover:border-purple-200 transition-all"
                             >
                                 <div className="flex items-start justify-between">
                                     <div>

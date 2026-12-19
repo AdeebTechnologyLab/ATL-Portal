@@ -11,6 +11,8 @@ import { courseAPI, enrollmentAPI, certificateAPI } from '../../services/api';
 import { formatDate } from '../../utils/dateFormatter';
 import AssignScreenButton from '../../components/admin/AssignScreenButton';
 import PageHeader from '../../components/shared/PageHeader';
+import Reveal from '../../components/shared/Reveal';
+import AnimatedNumber from '../../components/ui/AnimatedNumber';
 
 
 const CertificateManagement = () => {
@@ -488,44 +490,48 @@ const CertificateManagement = () => {
             />
 
             {/* Stats */}
-            <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
-                {[
-                    { label: 'Student Assigned', value: studentsCertifiedCount, sub: `${studentsPendingCount} pending`, icon: CheckCircle, color: 'text-primary', bg: 'bg-primary/10' },
-                    { label: 'Teacher Assigned', value: teachersCertifiedCount, sub: `${teachersPendingCount} pending`, icon: Users, color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-500/10' },
-                    { label: 'Requests', value: requests.length, sub: 'pending approval', icon: ClipboardList, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-500/10' },
-                    { label: 'Total People', value: uniqueStudents.size + teachers.length, sub: 'in certificate pool', icon: User, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-500/10' },
-                ].map((stat) => (
-                    <div key={stat.label} className="rounded-xl border border-gray-200 bg-white px-3 py-3 dark:border-white/10 dark:bg-[#141418] sm:px-4">
-                        <div className="flex items-center justify-between gap-2">
-                            <div className="min-w-0">
-                                <p className="truncate text-[11px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">{stat.label}</p>
-                                <p className="mt-1 text-xl font-black tabular-nums text-gray-900 dark:text-white sm:text-2xl">{stat.value}</p>
+            <Reveal delay={0.05}>
+                <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+                    {[
+                        { label: 'Student Assigned', value: studentsCertifiedCount, sub: `${studentsPendingCount} pending`, icon: CheckCircle, color: 'text-primary', bg: 'bg-primary/10' },
+                        { label: 'Teacher Assigned', value: teachersCertifiedCount, sub: `${teachersPendingCount} pending`, icon: Users, color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-500/10' },
+                        { label: 'Requests', value: requests.length, sub: 'pending approval', icon: ClipboardList, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-500/10' },
+                        { label: 'Total People', value: uniqueStudents.size + teachers.length, sub: 'in certificate pool', icon: User, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-500/10' },
+                    ].map((stat) => (
+                        <div key={stat.label} className="rounded-xl border border-gray-200 bg-white px-3 py-3 dark:border-white/10 dark:bg-[#141418] sm:px-4">
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                    <p className="truncate text-[11px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">{stat.label}</p>
+                                    <p className="mt-1 text-xl font-black tabular-nums text-gray-900 dark:text-white sm:text-2xl"><AnimatedNumber value={stat.value} /></p>
+                                </div>
+                                <div className={`hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:flex ${stat.bg}`}>
+                                    <stat.icon className={`w-5 h-5 ${stat.color}`} />
+                                </div>
                             </div>
-                            <div className={`hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:flex ${stat.bg}`}>
-                                <stat.icon className={`w-5 h-5 ${stat.color}`} />
-                            </div>
+                            <p className="mt-1.5 text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500">{stat.sub}</p>
                         </div>
-                        <p className="mt-1.5 text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500">{stat.sub}</p>
-                    </div>
-                ))}
-            </div>
+                    ))}
+                </div>
+            </Reveal>
 
             {/* Section Toggle */}
-            <div className="flex gap-2 bg-white p-1.5 rounded-2xl w-full sm:w-fit border border-gray-100 shadow-sm">
-                <button
-                    onClick={() => setActiveSection('courses')}
-                    className={`flex-1 sm:flex-none px-5 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${activeSection === 'courses' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}
-                >
-                    Students & Interns
-                </button>
-                <button
-                    onClick={() => setActiveSection('teachers')}
-                    className={`flex-1 sm:flex-none px-5 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${activeSection === 'teachers' ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}
-                >
-                    Teachers
-                    {teachers.length > 0 && <span className="text-[10px] bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full font-black">{teachers.length}</span>}
-                </button>
-            </div>
+            <Reveal delay={0.1}>
+                <div className="flex gap-2 bg-white p-1.5 rounded-2xl w-full sm:w-fit border border-gray-100 shadow-sm">
+                    <button
+                        onClick={() => setActiveSection('courses')}
+                        className={`flex-1 sm:flex-none px-5 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${activeSection === 'courses' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}
+                    >
+                        Students & Interns
+                    </button>
+                    <button
+                        onClick={() => setActiveSection('teachers')}
+                        className={`flex-1 sm:flex-none px-5 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${activeSection === 'teachers' ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}
+                    >
+                        Teachers
+                        {teachers.length > 0 && <span className="text-[10px] bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full font-black"><AnimatedNumber value={teachers.length} /></span>}
+                    </button>
+                </div>
+            </Reveal>
 
             {/* ── STUDENTS & INTERNS SECTION ── */}
             {activeSection === 'courses' && (<>
@@ -684,7 +690,7 @@ const CertificateManagement = () => {
                     <div className="space-y-4">
                         <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                             <ClipboardList className="w-5 h-5 text-amber-600" />
-                            Pending Requests ({filteredRequests.length})
+                            Pending Requests (<AnimatedNumber value={filteredRequests.length} />)
                         </h2>
                         {filteredRequests.map((request) => (
                             <motion.div
@@ -774,7 +780,7 @@ const CertificateManagement = () => {
                             {filteredCourses.map((course) => (
                                 <motion.div
                                     key={course.id}
-                                    className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 overflow-hidden"
+                                    className="card-hover bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 overflow-hidden"
                                 >
                                     <div
                                         onClick={() => toggleCourse(course.id)}

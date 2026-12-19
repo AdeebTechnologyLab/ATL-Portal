@@ -10,6 +10,8 @@ import {
 import Badge from '../../components/ui/Badge';
 import Loader from '../../components/ui/Loader';
 import PageHeader from '../../components/shared/PageHeader';
+import Reveal from '../../components/shared/Reveal';
+import AnimatedNumber from '../../components/ui/AnimatedNumber';
 import { courseAPI, enrollmentAPI, chatAPI, assignmentAPI, testAPI } from '../../services/api';
 import { getSocketURL } from '../../config/apiBaseUrl';
 import { getCourseIcon, getCourseStyle } from '../../utils/courseIcons';
@@ -484,6 +486,7 @@ const AttendanceSheet = () => {
                 />
 
                 {/* Filters and Search */}
+                <Reveal delay={0.05}>
                 {searchMode === 'courses' ? (
                     <div className="bg-white rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-sm space-y-4">
                         {/* Search Bar */}
@@ -575,12 +578,14 @@ const AttendanceSheet = () => {
                             )}
                         </div>
                         <p className="text-xs text-gray-400 font-medium mt-2 ml-1">
-                            {allStudents.length} students across {myCourses.length} course{myCourses.length !== 1 ? 's' : ''}
+                            <AnimatedNumber value={allStudents.length} /> students across <AnimatedNumber value={myCourses.length} /> course{myCourses.length !== 1 ? 's' : ''}
                         </p>
                     </div>
                 )}
+                </Reveal>
 
                 {/* Student Search Results */}
+                <Reveal delay={0.05}>
                 {searchMode === 'students' && (
                     <div>
                         {!studentSearchQuery.trim() ? (
@@ -651,7 +656,9 @@ const AttendanceSheet = () => {
                         )}
                     </div>
                 )}
+                </Reveal>
 
+                <Reveal delay={0.05}>
                 {searchMode === 'courses' && filteredCourses.length === 0 ? (
                     <div className="bg-white rounded-2xl p-12 border border-gray-100 text-center">
                         <BookOpen className="w-12 h-12 text-gray-300 mx-auto mb-4" />
@@ -683,7 +690,7 @@ const AttendanceSheet = () => {
                                     animate={{ opacity: 1, y: 0 }}
                                     transition={{ delay: index * 0.1 }}
                                     onClick={() => handleSelectCourse(course)}
-                                    className="bg-white rounded-2xl p-6 border border-gray-100 cursor-pointer hover:shadow-lg hover:border-primary transition-all group relative"
+                                    className="card-hover bg-white rounded-2xl p-6 border border-gray-100 cursor-pointer hover:shadow-lg hover:border-primary transition-all group relative"
                                 >
                                     {/* Pending (ungraded) Submission Count Badge */}
                                     {course.assignmentStats?.pendingGrading > 0 && (
@@ -709,7 +716,7 @@ const AttendanceSheet = () => {
                                     <div className="flex items-center gap-4 text-sm text-gray-500 mb-3 font-medium">
                                         <span className="flex items-center gap-1.5">
                                             <Users className="w-4 h-4 text-gray-400" />
-                                            {course.internCount} Registered
+                                            <AnimatedNumber value={course.internCount} /> Registered
                                         </span>
                                         {(course.city || course.location) && (
                                             <span className="flex items-center gap-1.5 uppercase">
@@ -726,7 +733,7 @@ const AttendanceSheet = () => {
                                                 <div className="flex items-center gap-2">
                                                     <FileText className="w-4 h-4 text-primary" />
                                                     <span className="text-xs font-bold text-gray-700">
-                                                        {course.assignmentStats.totalAssignments} Assignment{course.assignmentStats.totalAssignments > 1 ? 's' : ''}
+                                                        <AnimatedNumber value={course.assignmentStats.totalAssignments} /> Assignment{course.assignmentStats.totalAssignments > 1 ? 's' : ''}
                                                     </span>
                                                 </div>
                                                 <div className="flex items-center gap-3">
@@ -734,7 +741,7 @@ const AttendanceSheet = () => {
                                                         <div className="flex items-center gap-1">
                                                             <CheckCircle className="w-3.5 h-3.5 text-primary" />
                                                             <span className="text-xs font-bold text-primary">
-                                                                Avg: {course.assignmentStats.avgPercentage}%
+                                                                Avg: <AnimatedNumber value={course.assignmentStats.avgPercentage} />%
                                                             </span>
                                                         </div>
                                                     )}
@@ -742,14 +749,14 @@ const AttendanceSheet = () => {
                                                         <div className="flex items-center gap-1">
                                                             <Clock className="w-3.5 h-3.5 text-amber-500" />
                                                             <span className="text-xs font-bold text-amber-600">
-                                                                {course.assignmentStats.pendingGrading} to grade
+                                                                <AnimatedNumber value={course.assignmentStats.pendingGrading} /> to grade
                                                             </span>
                                                         </div>
                                                     )}
                                                 </div>
                                             </div>
                                             <div className="mt-2 text-[10px] text-gray-500 font-medium">
-                                                {course.assignmentStats.totalSubmissions} submission{course.assignmentStats.totalSubmissions !== 1 ? 's' : ''} • {course.assignmentStats.gradedSubmissions} graded
+                                                <AnimatedNumber value={course.assignmentStats.totalSubmissions} /> submission{course.assignmentStats.totalSubmissions !== 1 ? 's' : ''} • <AnimatedNumber value={course.assignmentStats.gradedSubmissions} /> graded
                                             </div>
                                         </div>
                                     )}
@@ -763,6 +770,7 @@ const AttendanceSheet = () => {
                         })}
                     </div>
                 )}
+                </Reveal>
             </div>
         );
     }
@@ -799,7 +807,7 @@ const AttendanceSheet = () => {
                             )}
                             <span className="text-gray-400 text-[9px] md:text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5">
                                 <Users className="w-2.5 h-2.5" />
-                                {courseStudents.length} Students Active
+                                <AnimatedNumber value={courseStudents.length} /> Students Active
                             </span>
                         </div>
                     </div>

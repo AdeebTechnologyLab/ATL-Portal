@@ -4,6 +4,8 @@ import { useDispatch } from 'react-redux';
 import { logout } from '../../features/auth/authSlice';
 import { Lock, ArrowLeft, ArrowRight, CheckCircle, AlertCircle, Eye, EyeOff, RefreshCcw } from 'lucide-react';
 import { ButtonLoader } from '../../components/ui/Loader';
+import { motion } from 'framer-motion';
+import { fadeUp } from '../../lib/motion';
 import { authAPI } from '../../services/api';
 
 const getPasswordStrength = (pw) => {
@@ -118,7 +120,12 @@ const ResetPassword = () => {
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-[#1d2831] to-[#222D38] flex items-center justify-center p-4">
-            <div className="w-full max-w-md">
+            <motion.div
+                initial="hidden"
+                animate="visible"
+                variants={fadeUp(0, 18)}
+                className="w-full max-w-md"
+            >
                 <div className="bg-[#1d2831]/95 border border-white/10 rounded-2xl p-8 shadow-2xl">
                     <Link to="/login" className="inline-flex items-center text-[#FF8E01] hover:text-[#e67e00] transition mb-6 text-sm font-medium">
                         <ArrowLeft className="w-4 h-4 mr-2" />
@@ -251,7 +258,7 @@ const ResetPassword = () => {
                         )
                     )}
                 </div>
-            </div>
+            </motion.div>
         </div>
     );
 };

@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useEffect, lazy, Suspense } from 'react';
+import { MotionConfig } from 'framer-motion';
 import { subscribeToPushNotifications } from './utils/pushNotifications';
 import { refreshLoadingGifUrl } from './services/loadingGif';
 import { refreshCustomCursor } from './services/customCursor';
@@ -8,11 +9,18 @@ import { refreshCustomCursor } from './services/customCursor';
 // Layout (keep eagerly loaded - used on every authenticated page)
 import DashboardLayout from './components/layout/DashboardLayout';
 
-// Loading fallback for lazy-loaded pages
+// Premium lazy-route loader — branded logo pulse + gradient progress sweep
 const PageLoader = () => (
-  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)' }}>
-    <div style={{ width: '40px', height: '40px', border: '3px solid rgba(99,102,241,0.3)', borderTopColor: '#6366f1', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
-    <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+  <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-5" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)' }}>
+    <img
+      src="/logo.png"
+      alt=""
+      className="w-14 h-14 rounded-full border-2 border-orange-500/60 object-contain animate-page-loader-logo"
+      onError={(e) => { e.target.style.display = 'none'; }}
+    />
+    <div className="h-1.5 w-44 overflow-hidden rounded-full bg-white/10">
+      <div className="h-full w-1/2 rounded-full bg-gradient-to-r from-orange-500 to-amber-400 animate-page-loader-bar" />
+    </div>
   </div>
 );
 
@@ -341,15 +349,19 @@ import NetworkStatus from './components/shared/NetworkStatus';
 
 function App() {
   return (
-    <Router>
-      <NetworkStatus />
-      <Toaster position="top-right" reverseOrder={false} />
-      <QuizChallengeNotification />
-      <InAppNotification />
-      <Suspense fallback={<PageLoader />}>
-        <AppRoutes />
-      </Suspense>
-    </Router>
+    /* reducedMotion="user" — prefers-reduced-motion users ke liye saari
+       framer-motion animations automatically disable (accessibility) */
+    <MotionConfig reducedMotion="user">
+      <Router>
+        <NetworkStatus />
+        <Toaster position="top-right" reverseOrder={false} />
+        <QuizChallengeNotification />
+        <InAppNotification />
+        <Suspense fallback={<PageLoader />}>
+          <AppRoutes />
+        </Suspense>
+      </Router>
+    </MotionConfig>
   );
 }
 

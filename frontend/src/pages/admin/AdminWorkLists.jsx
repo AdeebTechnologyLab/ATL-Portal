@@ -9,6 +9,8 @@ import { showToast } from '../../utils/customToast';
 import Loader from '../../components/ui/Loader';
 import ProfileAvatar from '../../components/ui/ProfileAvatar';
 import PageHeader from '../../components/shared/PageHeader';
+import Reveal from '../../components/shared/Reveal';
+import AnimatedNumber from '../../components/ui/AnimatedNumber';
 
 
 const memberLabel = (person) => {

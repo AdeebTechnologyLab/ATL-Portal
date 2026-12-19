@@ -11,6 +11,7 @@ import Modal from '../../components/ui/Modal';
 import RichTextEditor from '../../components/ui/RichTextEditor';
 import AssignScreenButton from '../../components/admin/AssignScreenButton';
 import PageHeader from '../../components/shared/PageHeader';
+import Reveal from '../../components/shared/Reveal';
 
 
 const NotificationManagement = () => {
@@ -167,6 +168,7 @@ const NotificationManagement = () => {
             {isLoading ? (
                 <Loader message="Loading notifications..." />
             ) : (
+                <Reveal delay={0.05}>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     <AnimatePresence>
                         {notifications.map((n) => {
@@ -280,6 +282,7 @@ const NotificationManagement = () => {
                         </div>
                     )}
                 </div>
+                </Reveal>
             )}
 
             {/* Modal for Create/Edit */}

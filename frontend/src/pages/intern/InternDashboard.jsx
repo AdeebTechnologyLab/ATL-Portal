@@ -19,6 +19,8 @@ import { formatDate } from '../../utils/dateFormatter';
 import { useTranslation } from 'react-i18next';
 import { requestNotificationPermission, showTaskNotification, showGradingNotification, showAttendanceNotification } from '../../utils/desktopNotifications';
 import { getSocketURL } from '../../config/apiBaseUrl';
+import AnimatedNumber from '../../components/ui/AnimatedNumber';
+import Reveal from '../../components/shared/Reveal';
 
 const SOCKET_URL = getSocketURL();
 
@@ -391,12 +393,13 @@ const InternDashboard = () => {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: index * 0.1 }}
                     >
-                        <StatCard {...stat} />
+                        <StatCard {...stat} value={<AnimatedNumber value={stat.value} />} />
                     </motion.div>
                 ))}
             </div>
 
             {/* Main Content Grid */}
+            <Reveal delay={0.05}>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Pending Tasks */}
                 <motion.div
@@ -501,6 +504,7 @@ const InternDashboard = () => {
                     </div>
                 </motion.div>
             </div>
+            </Reveal>
         </div>
     );
 };

@@ -5,6 +5,7 @@ import { useSelector } from 'react-redux';
 import { certificateAPI } from '../../services/api';
 import Loader, { ButtonLoader } from '../../components/ui/Loader';
 import PageHeader from '../../components/shared/PageHeader';
+import Reveal from '../../components/shared/Reveal';
 import { formatDate } from '../../utils/dateFormatter';
 import { getBackendOrigin } from '../../config/apiBaseUrl';
 
@@ -73,6 +74,7 @@ const TeacherCertificates = () => {
             />
 
             {/* Certificate Card */}
+            <Reveal delay={0.05}>
             <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -182,6 +184,7 @@ const TeacherCertificates = () => {
                     </div>
                 </div>
             </motion.div>
+            </Reveal>
         </div>
     );
 };

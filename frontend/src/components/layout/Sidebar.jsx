@@ -6,6 +6,7 @@ import { getSocketURL } from '../../config/apiBaseUrl';
 import { assignmentAPI, courseAPI, dailyTaskAPI, chatAPI, enrollmentAPI, feeAPI, certificateAPI, testAPI, taskAPI, teacherFinanceAPI, financeAPI, teacherScreenAssignmentAPI, adminWorkTaskAPI } from '../../services/api';
 import { isDueDateOverdue } from '../../utils/dueDate';
 import { motion, AnimatePresence } from 'framer-motion';
+import { staggerContainer, staggerItem } from '../../lib/motion';
 import {
     LayoutDashboard,
     BookOpen,
@@ -820,18 +821,23 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
 
                 {/* Navigation */}
                 <nav className="no-scrollbar flex-1 overflow-y-auto py-4 px-3">
-                    <ul className="space-y-1">
+                    <motion.ul
+                        className="space-y-1"
+                        initial="hidden"
+                        animate="visible"
+                        variants={staggerContainer(0.025, 0.12)}
+                    >
                         {menuItems.map((item) => item.type === 'section' ? (
-                            <li key={item.id} className="pt-5 pb-2 px-4">
+                            <motion.li key={item.id} variants={staggerItem} className="pt-5 pb-2 px-4">
                                 <div className="flex items-center gap-3">
                                     <span className="text-[9px] font-black uppercase tracking-[0.18em] text-primary whitespace-nowrap">
                                         {item.label}
                                     </span>
                                     <span className="h-px min-w-4 flex-1 bg-[#ff8a00]" />
                                 </div>
-                            </li>
+                            </motion.li>
                         ) : (
-                            <li key={item.id}>
+                            <motion.li key={item.id} variants={staggerItem}>
                                 <NavLink
                                     to={item.path}
                                     state={item.state}
@@ -847,8 +853,8 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
                                         }`;
                                     }}
                                 >
-                                    <item.icon className="w-5 h-5 flex-shrink-0" />
-                                    <div className="font-medium flex-1 min-w-0">
+                                    <item.icon className="w-5 h-5 flex-shrink-0 transition-transform duration-200 group-hover:scale-110" />
+                                    <div className="font-medium flex-1 min-w-0 transition-transform duration-200 group-hover:translate-x-0.5">
                                         <span>{t(item.labelKey)}</span>
                                     </div>
                                     {item.counters && (item.counters.assigned > 0 || item.counters.submitted > 0) && (
@@ -917,9 +923,9 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
                                         </motion.span>
                                     )}
                                 </NavLink>
-                            </li>
+                            </motion.li>
                         ))}
-                    </ul>
+                    </motion.ul>
                 </nav>
 
                 {/* Bottom Section */}

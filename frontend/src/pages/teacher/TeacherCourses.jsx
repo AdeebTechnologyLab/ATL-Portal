@@ -22,6 +22,8 @@ import ProfileCompletionBanner from '../../components/shared/ProfileCompletionBa
 import PageHeader from '../../components/shared/PageHeader';
 import DataLoadError from '../../components/shared/DataLoadError';
 import Loader, { ButtonLoader } from '../../components/ui/Loader';
+import AnimatedNumber from '../../components/ui/AnimatedNumber';
+import Reveal from '../../components/shared/Reveal';
 import { useTranslation } from 'react-i18next';
 
 
@@ -454,92 +456,97 @@ const TeacherCourses = ({ isDashboard = false, initialSearchMode = 'courses' }) 
 
                 {/* Summary Stats */}
                 {isDashboard && (
-                    <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3 sm:gap-4">
-                        <StatCard
-                            title={t('teacherDashboard.activeCourses')}
-                            value={summaryStats.totalCourses}
-                            icon={BookOpen}
-                            iconBg="bg-blue-50"
-                            iconColor="text-blue-600"
-                            onClick={() => navigate('/teacher/courses')}
-                        />
-                        <StatCard
-                            title={t('teacherDashboard.activeStudents')}
-                            value={summaryStats.activeStudents}
-                            icon={Users}
-                            iconBg="bg-blue-50"
-                            iconColor="text-blue-600"
-                            onClick={() => navigate('/teacher/quick-attendance', { state: { initialCategory: 'students' } })}
-                        />
-                        <StatCard
-                            title={t('teacherDashboard.activeInterns')}
-                            value={summaryStats.activeInterns}
-                            icon={GraduationCap}
-                            iconBg="bg-purple-50"
-                            iconColor="text-purple-600"
-                            onClick={() => navigate('/teacher/quick-attendance', { state: { initialCategory: 'interns' } })}
-                        />
-                        <StatCard
-                            title={t('teacherDashboard.pendingReviews')}
-                            value={summaryStats.pendingReviews}
-                            icon={FileText}
-                            iconBg="bg-amber-50"
-                            iconColor="text-amber-600"
-                            onClick={() => navigate('/teacher/attendance')}
-                        />
-                        <StatCard
-                            title={t('teacherDashboard.todaysPresent')}
-                            value={summaryStats.todayPresent}
-                            icon={User}
-                            iconBg="bg-primary/5"
-                            iconColor="text-primary"
-                            onClick={() => navigate('/teacher/quick-attendance', { state: { initialFilter: 'present' } })}
-                        />
-                        <StatCard
-                            title={t('teacherDashboard.todaysAbsent')}
-                            value={summaryStats.todayAbsent}
-                            icon={X}
-                            iconBg="bg-red-50"
-                            iconColor="text-red-600"
-                            onClick={() => navigate('/teacher/quick-attendance', { state: { initialFilter: 'absent' } })}
-                        />
-                    </div>
+                    <Reveal delay={0.05}>
+                        <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3 sm:gap-4">
+                            <StatCard
+                                title={t('teacherDashboard.activeCourses')}
+                                value={<AnimatedNumber value={summaryStats.totalCourses} />}
+                                icon={BookOpen}
+                                iconBg="bg-blue-50"
+                                iconColor="text-blue-600"
+                                onClick={() => navigate('/teacher/courses')}
+                            />
+                            <StatCard
+                                title={t('teacherDashboard.activeStudents')}
+                                value={<AnimatedNumber value={summaryStats.activeStudents} />}
+                                icon={Users}
+                                iconBg="bg-blue-50"
+                                iconColor="text-blue-600"
+                                onClick={() => navigate('/teacher/quick-attendance', { state: { initialCategory: 'students' } })}
+                            />
+                            <StatCard
+                                title={t('teacherDashboard.activeInterns')}
+                                value={<AnimatedNumber value={summaryStats.activeInterns} />}
+                                icon={GraduationCap}
+                                iconBg="bg-purple-50"
+                                iconColor="text-purple-600"
+                                onClick={() => navigate('/teacher/quick-attendance', { state: { initialCategory: 'interns' } })}
+                            />
+                            <StatCard
+                                title={t('teacherDashboard.pendingReviews')}
+                                value={<AnimatedNumber value={summaryStats.pendingReviews} />}
+                                icon={FileText}
+                                iconBg="bg-amber-50"
+                                iconColor="text-amber-600"
+                                onClick={() => navigate('/teacher/attendance')}
+                            />
+                            <StatCard
+                                title={t('teacherDashboard.todaysPresent')}
+                                value={<AnimatedNumber value={summaryStats.todayPresent} />}
+                                icon={User}
+                                iconBg="bg-primary/5"
+                                iconColor="text-primary"
+                                onClick={() => navigate('/teacher/quick-attendance', { state: { initialFilter: 'present' } })}
+                            />
+                            <StatCard
+                                title={t('teacherDashboard.todaysAbsent')}
+                                value={<AnimatedNumber value={summaryStats.todayAbsent} />}
+                                icon={X}
+                                iconBg="bg-red-50"
+                                iconColor="text-red-600"
+                                onClick={() => navigate('/teacher/quick-attendance', { state: { initialFilter: 'absent' } })}
+                            />
+                        </div>
+                    </Reveal>
                 )}
 
 
 
                 {isDashboard && (
-                    <div className="space-y-3 sm:space-y-4">
-                        {/* Left: Profile + Birthday + Games stacked */}
-                        <div className="flex flex-col gap-3 sm:gap-4 min-w-0">
-                            <ProfileCompletionBanner />
-                            <BirthdayWish />
-                            <QuizBattleCard />
-                            <GamesCard />
-                        </div>
+                    <Reveal delay={0.05}>
+                        <div className="space-y-3 sm:space-y-4">
+                            {/* Left: Profile + Birthday + Games stacked */}
+                            <div className="flex flex-col gap-3 sm:gap-4 min-w-0">
+                                <ProfileCompletionBanner />
+                                <BirthdayWish />
+                                <QuizBattleCard />
+                                <GamesCard />
+                            </div>
 
-                        {/* Compact discussion shortcut */}
-                        <div className="group relative flex items-center gap-3 sm:gap-4 overflow-hidden rounded-2xl border border-indigo-100 dark:border-indigo-400/20 bg-gradient-to-r from-indigo-50/80 via-white to-white dark:from-indigo-500/10 dark:via-[#141418] dark:to-[#141418] px-4 py-3 sm:px-5 shadow-sm transition-shadow hover:shadow-md">
-                            <span aria-hidden="true" className="absolute inset-y-3 left-0 w-1 rounded-r-full bg-indigo-500" />
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm shadow-indigo-500/20">
-                                <MessageSquare className="h-5 w-5" />
+                            {/* Compact discussion shortcut */}
+                            <div className="group relative flex items-center gap-3 sm:gap-4 overflow-hidden rounded-2xl border border-indigo-100 dark:border-indigo-400/20 bg-gradient-to-r from-indigo-50/80 via-white to-white dark:from-indigo-500/10 dark:via-[#141418] dark:to-[#141418] px-4 py-3 sm:px-5 shadow-sm transition-shadow hover:shadow-md">
+                                <span aria-hidden="true" className="absolute inset-y-3 left-0 w-1 rounded-r-full bg-indigo-500" />
+                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm shadow-indigo-500/20">
+                                    <MessageSquare className="h-5 w-5" />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-sm font-bold tracking-tight text-gray-900 dark:text-white">Discussion Room</p>
+                                    <p className="mt-0.5 text-[11px] sm:text-xs leading-relaxed text-gray-500 dark:text-gray-400">Ask, share &amp; connect</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => navigate('/teacher/discussion-room')}
+                                    aria-label="Open Discussion Room"
+                                    className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-indigo-100 dark:border-indigo-400/20 bg-white dark:bg-indigo-500/10 px-3 sm:px-4 text-xs font-bold text-indigo-600 dark:text-indigo-300 transition-colors hover:bg-indigo-50 dark:hover:bg-indigo-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                                >
+                                    Open <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" />
+                                </button>
                             </div>
-                            <div className="min-w-0 flex-1">
-                                <p className="text-sm font-bold tracking-tight text-gray-900 dark:text-white">Discussion Room</p>
-                                <p className="mt-0.5 text-[11px] sm:text-xs leading-relaxed text-gray-500 dark:text-gray-400">Ask, share &amp; connect</p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => navigate('/teacher/discussion-room')}
-                                aria-label="Open Discussion Room"
-                                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-indigo-100 dark:border-indigo-400/20 bg-white dark:bg-indigo-500/10 px-3 sm:px-4 text-xs font-bold text-indigo-600 dark:text-indigo-300 transition-colors hover:bg-indigo-50 dark:hover:bg-indigo-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
-                            >
-                                Open <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" />
-                            </button>
                         </div>
-                    </div>
+                    </Reveal>
                 )}
                 {/* Filters and Search */}
+                <Reveal delay={0.05}>
                 {searchMode === 'courses' ? (
                     <div className="bg-white rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-sm space-y-4">
                         {/* Search Bar */}
@@ -657,8 +664,10 @@ const TeacherCourses = ({ isDashboard = false, initialSearchMode = 'courses' }) 
                         </div>
                     </div>
                 )}
+                </Reveal>
 
                 {/* Course List / Student Search Results */}
+                <Reveal delay={0.05}>
                 {searchMode === 'students' ? (
                     <div className="space-y-3">
                         <p className="text-xs text-gray-400 font-bold uppercase tracking-widest px-1">
@@ -754,7 +763,7 @@ const TeacherCourses = ({ isDashboard = false, initialSearchMode = 'courses' }) 
                                     animate={{ opacity: 1, y: 0 }}
                                     transition={{ delay: index * 0.1 }}
                                     onClick={() => handleSelectCourse(course)}
-                                    className="bg-white rounded-3xl p-6 border border-primary/20 cursor-pointer hover:shadow-xl hover:border-primary/50 transition-all group relative"
+                                    className="card-hover bg-white rounded-3xl p-6 border border-primary/20 cursor-pointer hover:shadow-xl hover:border-primary/50 transition-all group relative"
                                 >
                                     {/* Combined Pending Badge */}
                                     {(course.pendingAssignments > 0 || course.unreadMessages > 0) && (
@@ -795,20 +804,20 @@ const TeacherCourses = ({ isDashboard = false, initialSearchMode = 'courses' }) 
                                             <div className="space-y-3">
                                                 <div className="flex items-center gap-2 text-sm text-gray-500 font-bold">
                                                     <Users className="w-4 h-4 text-gray-400" />
-                                                    <span>{course.internCount} Total</span>
+                                                    <span><AnimatedNumber value={course.internCount} /> Total</span>
                                                 </div>
                                                 <div className="flex items-center gap-2 text-sm text-primary font-bold">
                                                     <CheckCircle className="w-4 h-4" />
-                                                    <span>{course.activeStudents} Active</span>
+                                                    <span><AnimatedNumber value={course.activeStudents} /> Active</span>
                                                 </div>
                                                 <div className="flex items-center gap-2 text-sm text-amber-600 font-bold">
                                                     <FileText className="w-4 h-4" />
-                                                    <span>{course.pendingAssignments} Pending Tasks</span>
+                                                    <span><AnimatedNumber value={course.pendingAssignments} /> Pending Tasks</span>
                                                 </div>
                                                 {course.unreadMessages > 0 && (
                                                     <div className="flex items-center gap-2 text-sm text-blue-600 font-bold">
                                                         <MessageSquare className="w-4 h-4" />
-                                                        <span>{course.unreadMessages} New Messages</span>
+                                                        <span><AnimatedNumber value={course.unreadMessages} /> New Messages</span>
                                                     </div>
                                                 )}
                                             </div>
@@ -817,12 +826,12 @@ const TeacherCourses = ({ isDashboard = false, initialSearchMode = 'courses' }) 
                                                 <div className="flex items-center justify-between">
                                                     <div className="flex flex-col">
                                                         <span className="text-xs font-bold text-gray-500">Present</span>
-                                                        <span className="text-sm font-black text-present-fixed">{course.presentCount || 0}</span>
+                                                        <span className="text-sm font-black text-present-fixed"><AnimatedNumber value={course.presentCount || 0} /></span>
                                                     </div>
                                                     <div className="w-px h-6 bg-gray-100"></div>
                                                     <div className="flex flex-col">
                                                         <span className="text-xs font-bold text-gray-500">Absent</span>
-                                                        <span className="text-sm font-black text-absent-fixed">{course.absentCount || 0}</span>
+                                                        <span className="text-sm font-black text-absent-fixed"><AnimatedNumber value={course.absentCount || 0} /></span>
                                                     </div>
                                                 </div>
                                             </div>
@@ -844,6 +853,7 @@ const TeacherCourses = ({ isDashboard = false, initialSearchMode = 'courses' }) 
                         })}
                     </div>
                 )}
+                </Reveal>
             </div>
 
             {/* Live Class Modal */}

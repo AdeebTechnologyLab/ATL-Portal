@@ -38,6 +38,8 @@ import { requestNotificationPermission, showAssignmentNotification, showGradingN
 import { getSocketURL } from '../../config/apiBaseUrl';
 import ProfileCompletionBanner from '../../components/shared/ProfileCompletionBanner';
 import DataLoadError from '../../components/shared/DataLoadError';
+import AnimatedNumber from '../../components/ui/AnimatedNumber';
+import Reveal from '../../components/shared/Reveal';
 
 const SOCKET_URL = getSocketURL();
 
@@ -570,18 +572,20 @@ const StudentDashboard = () => {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: index * 0.1 }}
                         >
-                            <StatCard {...stat} />
+                            <StatCard {...stat} value={<AnimatedNumber value={stat.value} />} />
                         </motion.div>
                     ))}
                 </div>
 
-                <div className="space-y-3 sm:space-y-4">
+                <Reveal>
+                    <div className="space-y-3 sm:space-y-4">
                         <ProfileCompletionBanner />
                         <BirthdayWish />
                         <QuizBattleCard />
                         <GamesCard />
                         <DiscussionRoomCard role={role} />
-                </div>
+                    </div>
+                </Reveal>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
                     {/* Pending Assignments List */}

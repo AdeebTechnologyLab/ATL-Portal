@@ -10,6 +10,8 @@ import ImageCropper from '../../components/ui/ImageCropper';
 import { authAPI, taskAPI, settingsAPI } from '../../services/api';
 import { updateUser } from '../../features/auth/authSlice';
 import ProfileCompletionBanner from '../../components/shared/ProfileCompletionBanner';
+import Reveal from '../../components/shared/Reveal';
+import AnimatedNumber from '../../components/ui/AnimatedNumber';
 
 const InfoField = ({ icon: Icon, label, value, name, type = 'text', editable = true, isEditing, editForm, onChange, multiline = false }) => (
     <div className="flex items-start gap-4 p-4 bg-gray-50 rounded-xl">
@@ -230,6 +232,7 @@ const JobProfile = () => {
             </motion.div>
 
             {/* Stats */}
+            <Reveal delay={0.05}>
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                 {stats.map((stat, index) => (
                     <motion.div
@@ -242,7 +245,7 @@ const JobProfile = () => {
                         <div className="flex items-center justify-between">
                             <div>
                                 <p className="text-[10px] sm:text-sm font-black text-gray-500 uppercase tracking-widest mb-1">{stat.label}</p>
-                                <p className="text-lg sm:text-2xl font-black text-gray-900 leading-none">{stat.value}</p>
+                                <p className="text-lg sm:text-2xl font-black text-gray-900 leading-none"><AnimatedNumber value={stat.value} /></p>
                             </div>
                             <div className={`w-9 h-9 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${stat.color}`}>
                                 <stat.icon className="w-5 h-5 sm:w-6 h-6" />
@@ -251,10 +254,12 @@ const JobProfile = () => {
                     </motion.div>
                 ))}
             </div>
+            </Reveal>
 
             <ProfileCompletionBanner />
 
             {/* Profile Sections */}
+            <Reveal delay={0.05}>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Personal Information */}
                 <motion.div
@@ -298,8 +303,10 @@ const JobProfile = () => {
                     </div>
                 </motion.div>
             </div>
+            </Reveal>
 
             {/* Applied Tasks */}
+            <Reveal delay={0.05}>
             <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -333,6 +340,7 @@ const JobProfile = () => {
                     </div>
                 )}
             </motion.div>
+            </Reveal>
         </div>
     );
 };

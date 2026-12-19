@@ -218,6 +218,7 @@ const NotificationsDropdown = ({
             <motion.div
                 initial={{ opacity: 0, y: 8, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 6, scale: 0.97 }}
                 transition={{ duration: 0.18, ease: 'easeOut' }}
                 className={`absolute rounded-2xl shadow-2xl border overflow-hidden transition-colors duration-200 ${isDark ? 'bg-[var(--bg-sidebar)] border-white/10' : 'bg-white border-gray-100'} ${className}`}
             >

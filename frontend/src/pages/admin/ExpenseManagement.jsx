@@ -12,6 +12,7 @@ import ProfileAvatar from '../../components/ui/ProfileAvatar';
 import Loader from '../../components/ui/Loader';
 import AssignScreenButton from '../../components/admin/AssignScreenButton';
 import PageHeader from '../../components/shared/PageHeader';
+import Reveal from '../../components/shared/Reveal';
 import { formatDate } from '../../utils/dateFormatter';
 
 
@@ -524,6 +525,7 @@ const ExpenseManagement = ({ showProjectSections = true, projectsOnly = false })
                 }
             />
 
+            <Reveal delay={0.05}>
             <div className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
                 <div className="flex flex-col gap-3 md:flex-row md:items-end">
                     <div className="md:w-44"><label className="mb-1.5 block text-[9px] font-black uppercase tracking-wider text-gray-400">View Data By</label><select value={periodMode} onChange={event => setPeriodMode(event.target.value)} className={`${fieldClass} py-2.5 text-sm font-bold`}><option value="month">Month</option><option value="custom">Date Range</option><option value="all">All Time</option></select></div>
@@ -535,8 +537,9 @@ const ExpenseManagement = ({ showProjectSections = true, projectsOnly = false })
                     </div>}
                 </div>
             </div>
+            </Reveal>
 
-            {!projectsOnly && <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">
+            {!projectsOnly && <Reveal delay={0.05}><div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">
                 {[{ label: 'Total Income', value: summary.totalIncome, icon: TrendingUp, tone: 'text-emerald-500', iconBg: 'bg-emerald-500/10' }, { label: 'Total Expenses', value: summary.totalExpenses, icon: TrendingDown, tone: 'text-rose-500', iconBg: 'bg-rose-500/10' }, { label: 'Available Balance', value: summary.balance, icon: Wallet, tone: 'text-blue-500', iconBg: 'bg-blue-500/10', isBalance: true }, { label: 'Total Fee Income', value: summary.feeIncome, icon: Landmark, tone: 'text-amber-500', iconBg: 'bg-amber-500/10' }, { label: 'Project Total Cash', value: visibleProjectCash, icon: CircleDollarSign, tone: 'text-cyan-600', iconBg: 'bg-cyan-500/10' }, { label: 'Project Profit Cash', value: visibleCompanyProfit, icon: BriefcaseBusiness, tone: 'text-violet-500', iconBg: 'bg-violet-500/10' }].map(card => (
                     <div key={card.label} className={`flex min-w-0 items-center gap-2.5 rounded-xl border border-gray-100 bg-white p-2.5 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-3 ${card.isBalance ? 'dark:!border-blue-500/40 dark:!bg-blue-950/40' : ''}`}>
                         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${card.iconBg}`}>
@@ -548,9 +551,9 @@ const ExpenseManagement = ({ showProjectSections = true, projectsOnly = false })
                         </div>
                     </div>
                 ))}
-            </div>}
+            </div></Reveal>}
 
-            {showProjectSections && <section className="space-y-3">
+            {showProjectSections && <Reveal delay={0.05}><section className="space-y-3">
                 <div><h2 className="text-lg font-black text-gray-900 dark:text-white">Project Portfolio</h2><p className="text-xs text-gray-400">Active projects, collections and team clearance.</p></div>
                 <div className="grid lg:grid-cols-2 gap-4">
                     {filteredProjects.map(project => {
@@ -568,7 +571,7 @@ const ExpenseManagement = ({ showProjectSections = true, projectsOnly = false })
                     })}
                 </div>
                 {!filteredProjects.length && <div className="rounded-2xl border border-dashed border-gray-200 dark:border-slate-700 p-10 text-center"><BriefcaseBusiness className="w-8 h-8 mx-auto text-gray-300 mb-2" /><p className="text-sm font-bold text-gray-400">No projects in this view.</p><button onClick={openNewProject} className="mt-3 text-xs font-black text-primary">Create first project</button></div>}
-            </section>}
+            </section></Reveal>}
 
             {!projectsOnly && <div className="flex flex-col sm:flex-row gap-2 w-full">
                 <div className="relative flex-1">
@@ -582,9 +585,9 @@ const ExpenseManagement = ({ showProjectSections = true, projectsOnly = false })
                 </select>
             </div>}
 
-            {!projectsOnly && <div>
+            {!projectsOnly && <Reveal delay={0.05}><div>
                 <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-700 rounded-2xl overflow-hidden"><div className="p-4 border-b border-gray-100 dark:border-slate-700 flex flex-col md:flex-row md:items-center justify-between gap-3"><div className="flex items-center gap-3"><h2 className="font-black text-gray-900 dark:text-white">Transaction History</h2>{filteredEntries.length > 0 && <span className="inline-flex items-center gap-1.5 rounded-lg bg-gray-100 dark:bg-slate-800 px-2.5 py-1 text-[10px] font-black text-gray-500">{filteredEntries.length} records</span>}</div><div className="flex flex-wrap items-center gap-2 sm:gap-3">{filteredEntries.length > 0 && <div className="flex flex-wrap items-center gap-2 text-[10px] font-black"><span className="text-emerald-600">+{money(filteredIncome)}</span><span className="text-gray-300">|</span><span className="text-rose-600">-{money(filteredExpense)}</span><span className="text-gray-300">|</span><span className="text-blue-600">{money(filteredTotal)}</span></div>}<div className="flex flex-1 flex-wrap gap-2"><select value={filter} onChange={event => setFilter(event.target.value)} className="px-3 py-2 rounded-xl bg-gray-50 dark:bg-slate-800 dark:text-white border border-gray-200 dark:border-slate-600 text-xs font-bold"><option value="all">All Records</option><option value="income">Income</option><option value="expense">Expenses</option></select><select value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)} className="px-3 py-2 rounded-xl bg-gray-50 dark:bg-slate-800 dark:text-white border border-gray-200 dark:border-slate-600 text-xs font-bold"><option value="all">All Categories</option>{availableCategories.map(category => <option key={category.name} value={category.name}>{category.name} ({category.count})</option>)}</select></div></div></div><div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-gray-50 dark:bg-slate-800 text-gray-500"><tr><th className="p-3 text-left">Date</th><th className="p-3 text-left">Details</th><th className="p-3 text-left">Category</th><th className="p-3 text-right">Amount</th><th className="p-3" /></tr></thead><tbody className="divide-y divide-gray-100 dark:divide-slate-700">{filteredEntries.map(entry => <tr key={entry._id} className="dark:text-slate-200"><td className="p-3 whitespace-nowrap">{formatDate(entry.transactionDate)}</td><td className="p-3"><p className="font-bold">{entry.title}</p><p className="text-xs text-gray-400">{entry.description || 'No description'}</p></td><td className="p-3"><span className="inline-flex items-center gap-2"><span>{getCategoryIcon(entry.category)}</span>{entry.category}</span></td><td className={`p-3 text-right font-black ${entry.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}`}>{entry.type === 'income' ? '+' : '-'} {money(entry.amount)}</td><td className="p-3"><div className="flex justify-end gap-1"><button onClick={() => openEdit(entry)} className="p-2 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg"><Pencil className="w-4 h-4" /></button><button onClick={() => removeEntry(entry._id)} className="p-2 text-rose-500 hover:bg-rose-50 rounded-lg"><Trash2 className="w-4 h-4" /></button></div></td></tr>)}</tbody></table>{!filteredEntries.length && <p className="p-10 text-center text-gray-400">No records match these filters.</p>}</div></div>
-            </div>}
+            </div></Reveal>}
 
             {showProjectSections && <section className="space-y-3">
                 <div><h2 className="text-lg font-black text-gray-900 dark:text-white">Completed Projects</h2><p className="text-xs text-gray-400">Projects automatically move here when Team Pending reaches Rs 0.</p></div>

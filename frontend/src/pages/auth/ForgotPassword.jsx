@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { fadeUp } from '../../lib/motion';
 import {
     Mail,
     ArrowLeft,
@@ -136,7 +138,12 @@ const ForgotPassword = () => {
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-[#1d2831] to-[#222D38] flex items-center justify-center p-4">
-            <div className="w-full max-w-md">
+            <motion.div
+                initial="hidden"
+                animate="visible"
+                variants={fadeUp(0, 18)}
+                className="w-full max-w-md"
+            >
                 <div className="bg-[#1d2831]/95 border border-white/10 rounded-2xl p-8 shadow-2xl">
                     <Link to="/login" className="inline-flex items-center text-[#FF8E01] hover:text-[#e67e00] transition mb-6 text-sm font-medium">
                         <ArrowLeft className="w-4 h-4 mr-2" />
@@ -175,8 +182,16 @@ const ForgotPassword = () => {
                         )}
                     </p>
 
+                    <AnimatePresence mode="wait" initial={false}>
                     {step === 'done' ? (
-                        <div className="space-y-4">
+                        <motion.div
+                            key="done"
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -8, transition: { duration: 0.15 } }}
+                            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                            className="space-y-4"
+                        >
                             <div className="bg-emerald-500/15 border border-emerald-500/40 rounded-lg p-4">
                                 <div className="flex items-start gap-3">
                                     <CheckCircle className="w-5 h-5 text-emerald-400 mt-0.5 shrink-0" />
@@ -194,9 +209,17 @@ const ForgotPassword = () => {
                             >
                                 Back to Login
                             </Link>
-                        </div>
+                        </motion.div>
                     ) : step === 'otp' ? (
-                        <form onSubmit={handleReset} className="space-y-4">
+                        <motion.form
+                            key="otp"
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -8, transition: { duration: 0.15 } }}
+                            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                            onSubmit={handleReset}
+                            className="space-y-4"
+                        >
                             {resetError && (
                                 <div className="bg-red-500/15 border border-red-500/40 rounded-lg p-3 flex items-center gap-2">
                                     <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
@@ -289,9 +312,17 @@ const ForgotPassword = () => {
                                     Use a different email
                                 </button>
                             </div>
-                        </form>
+                        </motion.form>
                     ) : (
-                        <form onSubmit={handleSendOtp} className="space-y-4">
+                        <motion.form
+                            key="email"
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -8, transition: { duration: 0.15 } }}
+                            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                            onSubmit={handleSendOtp}
+                            className="space-y-4"
+                        >
                             {error && (
                                 <div className="bg-red-500/15 border border-red-500/40 rounded-lg p-3 flex items-center gap-2">
                                     <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
@@ -325,8 +356,9 @@ const ForgotPassword = () => {
                                     {loading ? 'Sending...' : 'Send OTP'}
                                 </ButtonLoader>
                             </button>
-                        </form>
+                        </motion.form>
                     )}
+                    </AnimatePresence>
 
                     <p className="text-white/70 text-center text-sm mt-6">
                         Remember your password?{' '}
@@ -335,7 +367,7 @@ const ForgotPassword = () => {
                         </Link>
                     </p>
                 </div>
-            </div>
+            </motion.div>
             <WhatsAppWidget />
         </div>
     );

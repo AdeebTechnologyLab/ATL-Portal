@@ -12,6 +12,8 @@ import { getSocketURL } from '../../config/apiBaseUrl';
 import ProfileAvatar from '../../components/ui/ProfileAvatar';
 import Badge from '../../components/ui/Badge';
 import Loader, { ButtonLoader } from '../../components/ui/Loader';
+import Reveal from '../../components/shared/Reveal';
+import AnimatedNumber from '../../components/ui/AnimatedNumber';
 
 const DEFAULT_CLASS_TIME_OPTIONS = [
     { label: "Class 1 (09:00 - 10:00)", value: "Class 1 (09:00 - 10:00)" },
@@ -666,7 +668,7 @@ const QuickAttendance = () => {
                         <h1 className="text-lg sm:text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight leading-none">Active Attendance</h1>
                         <p className="text-gray-500 text-[9px] font-bold uppercase tracking-wider flex items-center gap-1.5 mt-0.5 truncate">
                             <Users className="w-3 h-3 text-primary shrink-0" />
-                            Marking for {filteredStudents.length} {filterCategory === 'all' ? 'active members' : filterCategory}
+                            Marking for <AnimatedNumber value={filteredStudents.length} /> {filterCategory === 'all' ? 'active members' : filterCategory}
                         </p>
                     </div>
                 </div>
@@ -683,14 +685,15 @@ const QuickAttendance = () => {
             </div>
 
             {/* Attendance Progress â€” top bar */}
+            <Reveal delay={0.05}>
             {!isDateHolidayForCurrentFilter() && (
                 <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-sm p-4 sm:p-5 flex flex-col gap-4">
                     <div className="w-full flex-1 min-w-[180px] space-y-1.5">
                         <div className="flex items-center justify-between gap-1.5">
                             <span className="text-[10px] font-black text-gray-400 dark:text-slate-400 uppercase tracking-[0.18em] shrink-0">Attendance Progress</span>
                             <span className="px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/20 text-sm font-black text-primary tabular-nums whitespace-nowrap">
-                                {markedCount}/{totalCount}
-                                <span className="font-bold"> · {progressPercent}%</span>
+                                <AnimatedNumber value={markedCount} />/<AnimatedNumber value={totalCount} />
+                                <span className="font-bold"> · <AnimatedNumber value={progressPercent} />%</span>
                             </span>
                         </div>
                         <div className="h-2.5 bg-gray-100 dark:bg-slate-700 rounded-full overflow-hidden">
@@ -707,27 +710,28 @@ const QuickAttendance = () => {
                         <div className="flex flex-col min-[380px]:flex-row items-center gap-1 min-[380px]:gap-2 sm:gap-3 p-2 sm:p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-800/60">
                             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 flex items-center justify-center shrink-0"><UserCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-300" /></div>
                             <div>
-                                <span className="text-base font-black text-emerald-700 dark:text-emerald-300 tabular-nums leading-none block">{presentCount}</span>
+                                <span className="text-base font-black text-emerald-700 dark:text-emerald-300 tabular-nums leading-none block"><AnimatedNumber value={presentCount} /></span>
                                 <span className="text-[8px] sm:text-[9px] font-black text-emerald-600/80 dark:text-emerald-400 uppercase tracking-wider">Present</span>
                             </div>
                         </div>
                         <div className="flex flex-col min-[380px]:flex-row items-center gap-1 min-[380px]:gap-2 sm:gap-3 p-2 sm:p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-800/60">
                             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-rose-100 dark:bg-rose-900/60 flex items-center justify-center shrink-0"><UserX className="w-4 h-4 text-rose-600 dark:text-rose-300" /></div>
                             <div>
-                                <span className="text-base font-black text-rose-700 dark:text-rose-300 tabular-nums leading-none block">{absentCount}</span>
+                                <span className="text-base font-black text-rose-700 dark:text-rose-300 tabular-nums leading-none block"><AnimatedNumber value={absentCount} /></span>
                                 <span className="text-[8px] sm:text-[9px] font-black text-rose-600/80 dark:text-rose-400 uppercase tracking-wider">Absent</span>
                             </div>
                         </div>
                         <div className="flex flex-col min-[380px]:flex-row items-center gap-1 min-[380px]:gap-2 sm:gap-3 p-2 sm:p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-800/60">
                             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-100 dark:bg-amber-900/60 flex items-center justify-center shrink-0"><Clock className="w-4 h-4 text-amber-600 dark:text-amber-300" /></div>
                             <div>
-                                <span className="text-base font-black text-amber-700 dark:text-amber-300 tabular-nums leading-none block">{totalCount - markedCount}</span>
+                                <span className="text-base font-black text-amber-700 dark:text-amber-300 tabular-nums leading-none block"><AnimatedNumber value={totalCount - markedCount} /></span>
                                 <span className="text-[8px] sm:text-[9px] font-black text-amber-600/80 dark:text-amber-400 uppercase tracking-wider">Pending</span>
                             </div>
                         </div>
                     </div>
                 </div>
             )}
+            </Reveal>
 
             {/* Warning if Holiday */}
             {isDateHolidayForCurrentFilter() && (
@@ -747,6 +751,7 @@ const QuickAttendance = () => {
             )}
 
             {/* Professional Filter Toolbar */}
+            <Reveal delay={0.05}>
             <div className="bg-white/80 dark:bg-slate-900/90 backdrop-blur-xl p-2.5 sm:p-3 rounded-xl border border-gray-100 dark:border-slate-700 shadow-sm space-y-2.5">
                 <button
                     type="button"
@@ -896,12 +901,13 @@ const QuickAttendance = () => {
                     </div>
                 </div>
             </div>
+            </Reveal>
 
             {/* Student List Table */}
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-sm overflow-hidden flex flex-col">
                 <div className="px-4 py-3 bg-gray-50 dark:bg-slate-800 border-b border-gray-100 dark:border-slate-700 flex flex-col sm:flex-row sm:items-end justify-between gap-3 shrink-0">
                     <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">
-                        Showing {filteredStudents.length} student{filteredStudents.length !== 1 ? 's' : ''}
+                        Showing <AnimatedNumber value={filteredStudents.length} /> student{filteredStudents.length !== 1 ? 's' : ''}
                     </span>
                     <div className="grid grid-cols-2 sm:flex flex-wrap items-end gap-2 w-full sm:w-auto">
                         <div className="flex flex-col">

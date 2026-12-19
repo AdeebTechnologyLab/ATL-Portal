@@ -172,7 +172,7 @@ const RichTextEditor = ({
     if (!editor) {
         return (
             <div
-                className={`rich-text-editor border border-gray-200 dark:border-slate-700 rounded-xl bg-gray-50 dark:bg-slate-800 animate-pulse ${className}`}
+                className={`rich-text-editor border border-gray-200 dark:border-slate-700 rounded-xl skeleton ${className}`}
                 style={{ minHeight }}
             />
         );

@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { motion, AnimatePresence } from 'framer-motion';
 import { io } from 'socket.io-client';
 import { getSocketURL } from '../../config/apiBaseUrl';
+import AnimatedOutlet from '../shared/AnimatedOutlet';
 
 const SOCKET_URL = getSocketURL();
 
@@ -500,7 +501,7 @@ const DashboardLayout = () => {
             {/* Main Content - Scrollable */}
             <div className="flex-1 flex flex-col h-screen overflow-hidden">
                 {/* Header */}
-                <header className={`border-b sticky top-0 z-40 transition-colors duration-300 ${isDark ? 'bg-[var(--bg-sidebar)] border-white/10' : 'bg-[var(--bg-card)] border-gray-100'}`}>
+                <header className={`border-b sticky top-0 z-40 transition-colors duration-300 surface-glass ${isDark ? 'border-white/10' : 'border-gray-100'}`}>
                     <div className="px-3 sm:px-6 py-2 sm:py-4 w-full min-w-0 flex flex-col lg:flex-row lg:items-center gap-2 sm:gap-4">
                         {/* Top row for mobile: Menu + Title + Actions */}
                         <div className="flex items-center justify-between w-full lg:w-auto gap-4">
@@ -595,17 +596,19 @@ const DashboardLayout = () => {
                                     </button>
 
                                     {/* Mobile Notifications Dropdown */}
-                                    {showNotifications && (
-                                        <NotificationsDropdown
-                                            onClose={() => setShowNotifications(false)}
-                                            notifications={notifications}
-                                            pendingTasks={pendingTasks}
-                                            unreadCount={unreadCount}
-                                            onMarkAllRead={handleMarkAllRead}
-                                            onNotificationClick={handleNotificationClick}
-                                            className="right-[-60px] sm:right-0 mt-3 w-72 sm:w-80 z-[100]"
-                                        />
-                                    )}
+                                    <AnimatePresence>
+                                        {showNotifications && (
+                                            <NotificationsDropdown
+                                                onClose={() => setShowNotifications(false)}
+                                                notifications={notifications}
+                                                pendingTasks={pendingTasks}
+                                                unreadCount={unreadCount}
+                                                onMarkAllRead={handleMarkAllRead}
+                                                onNotificationClick={handleNotificationClick}
+                                                className="right-[-60px] sm:right-0 mt-3 w-72 sm:w-80 z-[100]"
+                                            />
+                                        )}
+                                    </AnimatePresence>
                                 </div>
 
                                 {/* User Profile Mini */}
@@ -618,12 +621,15 @@ const DashboardLayout = () => {
                                     </button>
 
                                     {/* Mobile User Dropdown */}
-                                    {showUserMenu && (
-                                        <motion.div
-                                            initial={{ opacity: 0, y: 10 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            className={`absolute right-0 mt-3 w-56 rounded-2xl shadow-2xl border overflow-hidden z-[100] transition-colors duration-200 ${isDark ? 'bg-[var(--bg-sidebar)] border-white/10' : 'bg-white border-gray-100'}`}
-                                        >
+                                    <AnimatePresence>
+                                        {showUserMenu && (
+                                            <motion.div
+                                                initial={{ opacity: 0, y: 10 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                exit={{ opacity: 0, y: 8, scale: 0.97 }}
+                                                transition={{ duration: 0.18, ease: 'easeIn' }}
+                                                className={`absolute right-0 mt-3 w-56 rounded-2xl shadow-2xl border overflow-hidden z-[100] transition-colors duration-200 ${isDark ? 'bg-[var(--bg-sidebar)] border-white/10' : 'bg-white border-gray-100'}`}
+                                            >
                                             <div className="p-4 border-b border-gray-100">
                                                 <p className={`text-sm font-bold truncate ${isDark ? 'text-white' : 'text-gray-900'}`}>{user?.name}</p>
                                                 {user?.rollNo && <p className="text-[10px] font-black text-primary uppercase tracking-widest mt-0.5">Roll No# {user.rollNo}</p>}
@@ -634,8 +640,7 @@ const DashboardLayout = () => {
                                                     className={`w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium ${isDark ? 'text-white/70 hover:bg-white/5 hover:text-white' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'}`}
                                                 >
                                                     <User className="w-4 h-4" /> {t('layout.profile')}
-                                                </button>
-                                                <button
+                                                </button>                                                <button
                                                     onClick={() => { navigate(`/${role}/settings`); setShowUserMenu(false); }}
                                                     className={`w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium ${isDark ? 'text-white/70 hover:bg-white/5 hover:text-white' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'}`}
                                                 >
@@ -664,7 +669,8 @@ const DashboardLayout = () => {
                                                 </button>
                                             </div>
                                         </motion.div>
-                                    )}
+                                        )}
+                                    </AnimatePresence>
                                 </div>
                             </div>
                         </div>
@@ -741,17 +747,19 @@ const DashboardLayout = () => {
                                 </button>
 
                                 {/* Notifications Dropdown */}
-                                {showNotifications && (
-                                    <NotificationsDropdown
-                                        onClose={() => setShowNotifications(false)}
-                                        notifications={notifications}
-                                        pendingTasks={pendingTasks}
-                                        unreadCount={unreadCount}
-                                        onMarkAllRead={handleMarkAllRead}
-                                        onNotificationClick={handleNotificationClick}
-                                        className="right-0 mt-2 w-80 z-[60]"
-                                    />
-                                )}
+                                <AnimatePresence>
+                                    {showNotifications && (
+                                        <NotificationsDropdown
+                                            onClose={() => setShowNotifications(false)}
+                                            notifications={notifications}
+                                            pendingTasks={pendingTasks}
+                                            unreadCount={unreadCount}
+                                            onMarkAllRead={handleMarkAllRead}
+                                            onNotificationClick={handleNotificationClick}
+                                            className="right-0 mt-2 w-80 z-[60]"
+                                        />
+                                    )}
+                                </AnimatePresence>
                             </div>
 
                             {/* User Menu */}
@@ -773,12 +781,15 @@ const DashboardLayout = () => {
                                 </button>
 
                                 {/* User Dropdown */}
-                                {showUserMenu && (
-                                    <motion.div
-                                        initial={{ opacity: 0, y: 10 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        className={`absolute right-0 mt-2 w-56 rounded-2xl shadow-xl border overflow-hidden z-[60] transition-colors duration-200 ${isDark ? 'bg-[var(--bg-sidebar)] border-white/10' : 'bg-white border-gray-100'}`}
-                                    >
+                                <AnimatePresence>
+                                    {showUserMenu && (
+                                        <motion.div
+                                            initial={{ opacity: 0, y: 10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0, y: 8, scale: 0.97 }}
+                                            transition={{ duration: 0.18, ease: 'easeIn' }}
+                                            className={`absolute right-0 mt-2 w-56 rounded-2xl shadow-xl border overflow-hidden z-[60] transition-colors duration-200 ${isDark ? 'bg-[var(--bg-sidebar)] border-white/10' : 'bg-white border-gray-100'}`}
+                                        >
                                         <div className="p-2">
                                             <button 
                                                 onClick={() => {
@@ -836,14 +847,15 @@ const DashboardLayout = () => {
                                             </button>
                                         </div>
                                     </motion.div>
-                                )}
+                                    )}
+                                </AnimatePresence>
                             </div>
                         </div>
                     </div>
                 </header>
 
                 {/* Page Content */}
-                <main className={`flex-1 min-h-0 transition-colors duration-300 ${
+                <main className={`flex-1 min-h-0 transition-colors duration-300 dashboard-ambient ${
                     hideGlobalChatWidget
                         ? 'overflow-hidden p-0 flex flex-col'
                         : 'p-3 sm:p-5 md:p-6 overflow-y-auto overflow-x-hidden'
@@ -966,7 +978,7 @@ const DashboardLayout = () => {
                                 </div>
                             </div>
                         ) : (
-                            <Outlet />
+                            <AnimatedOutlet />
                         )}
                     </motion.div>
                 </main>

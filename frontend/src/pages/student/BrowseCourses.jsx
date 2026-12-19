@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
+import AnimatedTabs from '../../components/ui/AnimatedTabs';
 import Loader, { ButtonLoader } from '../../components/ui/Loader';
 import PageHeader from '../../components/shared/PageHeader';
 import { courseAPI, enrollmentAPI, certificateAPI, assignmentAPI, dailyTaskAPI, testAPI } from '../../services/api';
@@ -343,36 +344,31 @@ const BrowseCourses = () => {
             )}
 
             {/* Tabs */}
-            <div className="grid grid-cols-3 gap-1 sm:gap-1.5 bg-gray-100/80 dark:bg-slate-900 p-1 sm:p-1.5 rounded-xl sm:rounded-2xl w-full sm:w-fit border border-primary/40 dark:border-slate-700 shadow-sm">
-                <button
-                    onClick={() => setActiveTab('available')}
-                    className={`min-w-0 px-1.5 sm:px-6 py-2.5 rounded-lg sm:rounded-xl text-[10px] sm:text-sm font-bold transition-all flex items-center justify-center whitespace-nowrap ${activeTab === 'available'
-                        ? 'bg-primary text-white shadow-md border border-primary'
-                        : 'text-gray-600 dark:text-slate-400 hover:bg-gray-200 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white border border-transparent'
-                        }`}
-                >
-                    <span className="sm:hidden">All <span className="opacity-75">({courses.length})</span></span>
-                    <span className="hidden sm:inline">All Courses ({courses.length})</span>
-                </button>
-                <button
-                    onClick={() => setActiveTab('enrolled')}
-                    className={`min-w-0 px-1.5 sm:px-6 py-2.5 rounded-lg sm:rounded-xl text-[10px] sm:text-sm font-bold transition-all flex items-center justify-center whitespace-nowrap ${activeTab === 'enrolled'
-                        ? 'bg-primary text-white shadow-md border border-primary'
-                        : 'text-gray-600 dark:text-slate-400 hover:bg-gray-200 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white border border-transparent'
-                        }`}
-                >
-                    Enrolled <span className="opacity-75">({enrolledCourses.length})</span>
-                </button>
-                <button
-                    onClick={() => setActiveTab('completed')}
-                    className={`min-w-0 px-1.5 sm:px-6 py-2.5 rounded-lg sm:rounded-xl text-[10px] sm:text-sm font-bold transition-all flex items-center justify-center whitespace-nowrap ${activeTab === 'completed'
-                        ? 'bg-primary text-white shadow-md border border-primary'
-                        : 'text-gray-600 dark:text-slate-400 hover:bg-gray-200 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white border border-transparent'
-                        }`}
-                >
-                    Completed <span className="opacity-75">({uniqueCompletedCourses.length})</span>
-                </button>
-            </div>
+            <AnimatedTabs
+                id="browse-courses"
+                className="grid grid-cols-3 gap-1 sm:gap-1.5 bg-gray-100/80 dark:bg-slate-900 p-1 sm:p-1.5 rounded-xl sm:rounded-2xl w-full sm:w-fit border border-primary/40 dark:border-slate-700 shadow-sm"
+                value={activeTab}
+                onChange={setActiveTab}
+                tabs={[
+                    {
+                        value: 'available',
+                        label: (
+                            <>
+                                <span className="sm:hidden">All <span className="opacity-75">({courses.length})</span></span>
+                                <span className="hidden sm:inline">All Courses ({courses.length})</span>
+                            </>
+                        ),
+                    },
+                    {
+                        value: 'enrolled',
+                        label: <>Enrolled <span className="opacity-75">({enrolledCourses.length})</span></>,
+                    },
+                    {
+                        value: 'completed',
+                        label: <>Completed <span className="opacity-75">({uniqueCompletedCourses.length})</span></>,
+                    },
+                ]}
+            />
 
             {/* Search and Filters */}
             <div className="bg-white dark:bg-gray-900 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 border border-gray-100 dark:border-gray-800 flex flex-col gap-3 sm:gap-4 z-50 relative">

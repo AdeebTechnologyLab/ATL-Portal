@@ -30,6 +30,8 @@ import Modal from '../../components/ui/Modal';
 import StatCard from '../../components/ui/StatCard';
 import DataTable from '../../components/ui/DataTable';
 import Badge from '../../components/ui/Badge';
+import AnimatedNumber from '../../components/ui/AnimatedNumber';
+import Reveal from '../../components/shared/Reveal';
 
 
 import { BarChart, DoughnutChart } from '../../components/charts/Charts';
@@ -328,6 +330,7 @@ const AdminDashboard = () => {
             <BirthdayWish showShareActions />
 
             {/* Management Pulse - NEW Essential Section */}
+            <Reveal delay={0.05}>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="bg-white p-4 rounded-3xl border border-gray-100 flex items-center gap-4 hover:border-primary/30 transition-all group cursor-pointer">
                     <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
@@ -347,7 +350,7 @@ const AdminDashboard = () => {
                     </div>
                     <div>
                         <p className="text-[9px] font-black uppercase tracking-widest text-gray-400 group-hover:text-primary/70 transition-colors">Pending Approvals</p>
-                        <p className="text-lg font-black text-gray-900">{data?.managementPulse?.pendingApprovals?.total || 0} Users Awaiting</p>
+                        <p className="text-lg font-black text-gray-900"><AnimatedNumber value={data?.managementPulse?.pendingApprovals?.total || 0} className="text-lg font-black text-gray-900" /> Users Awaiting</p>
                     </div>
                 </div>
                 <div className="bg-white p-4 rounded-3xl border border-gray-100 flex items-center gap-4 hover:border-primary/30 transition-all group cursor-pointer">
@@ -369,6 +372,7 @@ const AdminDashboard = () => {
                     </div>
                 </div>
             </div>
+            </Reveal>
             {/* PDF-only Header (Visible only during capture or if we use specific CSS) */}
             <div className="hidden show-in-pdf mb-8 border-b-2 border-primary pb-4">
                 <div className="flex justify-between items-end">
@@ -501,13 +505,14 @@ const AdminDashboard = () => {
                     </div>
 
                     {/* Student Stats Section */}
+                    <Reveal delay={0.05}>
                     <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                         <div className="bg-white rounded-[2rem] p-6 border border-gray-100 shadow-sm group hover:border-primary/10 transition-colors">
                             <div className="w-12 h-12 rounded-2xl bg-primary/5 flex items-center justify-center text-primary mb-4 group-hover:scale-110 transition-transform">
                                 <Users className="w-6 h-6" />
                             </div>
                             <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-1">Global Database</h4>
-                            <div className="text-3xl font-black text-gray-900 tracking-tighter">{data?.studentStats.total}</div>
+                            <div className="text-3xl font-black text-gray-900 tracking-tighter"><AnimatedNumber value={data?.studentStats.total} className="text-3xl font-black text-gray-900 tracking-tighter" /></div>
                             <p className="text-[10px] font-bold text-primary uppercase tracking-widest mt-1">Total Students</p>
                         </div>
                         <div className="bg-white rounded-[2rem] p-6 border border-gray-100 shadow-sm group hover:border-primary/10 transition-colors">
@@ -515,7 +520,7 @@ const AdminDashboard = () => {
                                 <CheckCircle className="w-6 h-6" />
                             </div>
                             <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-1">Active Learning</h4>
-                            <div className="text-3xl font-black text-gray-900 tracking-tighter">{data?.studentStats.registered}</div>
+                            <div className="text-3xl font-black text-gray-900 tracking-tighter"><AnimatedNumber value={data?.studentStats.registered} className="text-3xl font-black text-gray-900 tracking-tighter" /></div>
                             <p className="text-[10px] font-bold text-primary uppercase tracking-widest mt-1">Registered (Active)</p>
                         </div>
                         <div className="bg-white rounded-[2rem] p-6 border border-gray-100 shadow-sm group hover:border-primary/10 transition-colors">
@@ -523,10 +528,11 @@ const AdminDashboard = () => {
                                 <GraduationCap className="w-6 h-6" />
                             </div>
                             <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-1">Alumni Network</h4>
-                            <div className="text-3xl font-black text-gray-900 tracking-tighter">{data?.studentStats.passout}</div>
+                            <div className="text-3xl font-black text-gray-900 tracking-tighter"><AnimatedNumber value={data?.studentStats.passout} className="text-3xl font-black text-gray-900 tracking-tighter" /></div>
                             <p className="text-[10px] font-bold text-primary uppercase tracking-widest mt-1">Passout Graduates</p>
                         </div>
                     </div>
+                    </Reveal>
 
                     {/* Weekly Off Days Settings */}
 
@@ -540,7 +546,7 @@ const AdminDashboard = () => {
                             </div>
                             <div className="flex items-center gap-2 bg-primary/10 px-3 py-1.5 rounded-xl border border-primary/20">
                                 <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-                                <span className="text-[10px] font-black text-primary uppercase">{data?.managementPulse?.activeUsers?.length || 0} Online</span>
+                                <span className="text-[10px] font-black text-primary uppercase"><AnimatedNumber value={data?.managementPulse?.activeUsers?.length || 0} className="text-[10px] font-black text-primary uppercase" /> Online</span>
                             </div>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
@@ -580,6 +586,7 @@ const AdminDashboard = () => {
 
                 {/* Fee Status Graph & Recent Registrations */}
                 <div className="space-y-6">
+                    <Reveal delay={0.05}>
                     <div className="bg-white rounded-[2.5rem] p-8 border border-gray-100 shadow-sm">
                         <div className="flex items-center justify-between mb-8">
                             <div>
@@ -596,18 +603,19 @@ const AdminDashboard = () => {
                         <div className="space-y-4">
                             <div className="flex items-center justify-between p-4 bg-primary/5 rounded-2xl border border-primary/10/50">
                                 <span className="text-[10px] font-black text-primary uppercase tracking-widest">Verified</span>
-                                <span className="font-black text-primary">{data?.feeStatus.verified}</span>
+                                <span className="font-black text-primary"><AnimatedNumber value={data?.feeStatus.verified} className="font-black text-primary" /></span>
                             </div>
                             <div className="flex items-center justify-between p-4 bg-primary/5 rounded-2xl border border-primary/10/50">
                                 <span className="text-[10px] font-black text-orange-700 uppercase tracking-widest">Submissions</span>
-                                <span className="font-black text-orange-800">{data?.feeStatus.pending}</span>
+                                <span className="font-black text-orange-800"><AnimatedNumber value={data?.feeStatus.pending} className="font-black text-orange-800" /></span>
                             </div>
                             <div className="flex items-center justify-between p-4 bg-red-50 rounded-2xl border border-red-100/50">
                                 <span className="text-[10px] font-black text-red-700 uppercase tracking-widest">Rejected</span>
-                                <span className="font-black text-red-800">{data?.feeStatus.rejected}</span>
+                                <span className="font-black text-red-800"><AnimatedNumber value={data?.feeStatus.rejected} className="font-black text-red-800" /></span>
                             </div>
                         </div>
                     </div>
+                    </Reveal>
 
                     {/* Recent Registrations Feed - NEW Essential Section */}
                     <div className="bg-white rounded-[2.5rem] p-8 border border-gray-100 shadow-sm overflow-hidden">
@@ -655,6 +663,7 @@ const AdminDashboard = () => {
             </div>
 
             {/* Recent Fee Submissions Table */}
+            <Reveal delay={0.05}>
             <div className="space-y-4 pt-4">
                 <div className="flex items-end justify-between px-2">
                     <div>
@@ -689,6 +698,7 @@ const AdminDashboard = () => {
                     )}
                 </div>
             </div>
+            </Reveal>
 
             {/* Slip Image Modal */}
             <Modal isOpen={slipModal.open} onClose={() => setSlipModal({ open: false, url: null, student: '' })} title={`Payment Slip — ${slipModal.student}`}>

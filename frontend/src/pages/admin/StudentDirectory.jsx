@@ -11,6 +11,8 @@ import Loader from '../../components/ui/Loader';
 import AssignScreenButton from '../../components/admin/AssignScreenButton';
 import { formatDate, formatTime } from '../../utils/dateFormatter';
 import PageHeader from '../../components/shared/PageHeader';
+import Reveal from '../../components/shared/Reveal';
+import AnimatedNumber from '../../components/ui/AnimatedNumber';
 
 
 const FILTER_OPTIONS = [
@@ -123,7 +125,8 @@ const StudentDirectory = () => {
             />
 
             {/* Filters & Search */}
-            <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+            <Reveal delay={0.05}>
+                <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
                 <div className="flex flex-col gap-4">
                     {/* Search */}
                     <div className="flex-1 relative">
@@ -159,6 +162,7 @@ const StudentDirectory = () => {
                     </div>
                 </div>
             </div>
+            </Reveal>
 
             {/* Loading */}
             {isLoading ? (
@@ -171,6 +175,7 @@ const StudentDirectory = () => {
                 </div>
             ) : (
                 /* Table */
+                <Reveal delay={0.1}>
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -300,13 +305,14 @@ const StudentDirectory = () => {
                     {/* Footer */}
                     <div className="px-4 py-3 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
                         <span className="text-xs text-gray-500 font-medium">
-                            Showing {filteredUsers.length} of {users.length} users
+                            Showing <AnimatedNumber value={filteredUsers.length} /> of <AnimatedNumber value={users.length} /> users
                         </span>
                         <span className="text-xs text-gray-400">
                             Sorted by Roll Number
                         </span>
                     </div>
                 </motion.div>
+                </Reveal>
             )}
         </div>
     );

@@ -12,6 +12,7 @@ import { updateUser } from '../../features/auth/authSlice';
 import { getCategoryIcon, getCategoryColor } from '../../utils/taskCategoryIcons';
 import Loader, { ButtonLoader } from '../../components/ui/Loader';
 import PageHeader from '../../components/shared/PageHeader';
+import Reveal from '../../components/shared/Reveal';
 import BirthdayWish from '../../components/dashboard/BirthdayWish';
 import { formatDate } from '../../utils/dateFormatter';
 
@@ -467,6 +468,7 @@ const BrowseTasks = () => {
             )}
 
             {/* Search */}
+            <Reveal delay={0.05}>
             <div className="bg-transparent sm:bg-white dark:bg-transparent sm:dark:bg-slate-900 rounded-xl sm:rounded-2xl p-0 sm:p-4 border-0 sm:border border-gray-100 dark:border-slate-700">
                 <div className="flex items-center bg-white dark:bg-slate-900 rounded-xl px-3 sm:px-4 py-2.5 sm:py-3 border border-gray-200 dark:border-slate-700 shadow-sm">
                     <Search className="w-5 h-5 text-gray-400 mr-3" />
@@ -479,8 +481,10 @@ const BrowseTasks = () => {
                     />
                 </div>
             </div>
+            </Reveal>
 
             {/* Tasks Grid */}
+            <Reveal delay={0.05}>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6">
                 {filteredTasks.map((task, index) => {
                     const assigned = isAssignedToMe(task);
@@ -496,7 +500,7 @@ const BrowseTasks = () => {
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: index * 0.1 }}
-                            className={`bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl p-3.5 sm:p-6 border border-gray-100 dark:border-slate-700 shadow-sm hover:shadow-lg transition-all ${submitted && !isPaid ? 'opacity-75' : ''}`}
+                            className={`card-hover bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl p-3.5 sm:p-6 border border-gray-100 dark:border-slate-700 shadow-sm hover:shadow-lg transition-all ${submitted && !isPaid ? 'opacity-75' : ''}`}
                         >
                             {(task.images && task.images.length > 0 || task.image) && (
                                 <div 
@@ -715,6 +719,7 @@ const BrowseTasks = () => {
                     );
                 })}
             </div>
+            </Reveal>
 
             {filteredTasks.length === 0 && (
                 <div className="bg-white dark:bg-slate-900 rounded-2xl p-8 sm:p-12 border border-gray-100 dark:border-slate-700 text-center">

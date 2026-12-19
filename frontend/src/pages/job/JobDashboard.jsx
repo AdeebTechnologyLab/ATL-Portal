@@ -14,6 +14,7 @@ import { getSocketURL } from '../../config/apiBaseUrl';
 import ProfileCompletionBanner from '../../components/shared/ProfileCompletionBanner';
 import Modal from '../../components/ui/Modal';
 import { ButtonLoader } from '../../components/ui/Loader';
+import AnimatedNumber from '../../components/ui/AnimatedNumber';
 
 const JobDashboard = () => {
     const loadingGifUrl = useLoadingGifUrl();
@@ -348,7 +349,7 @@ const JobDashboard = () => {
                             <p className="text-[10px] sm:text-sm text-gray-500 dark:text-slate-400 mb-1">Available Tasks</p>
                             <ChevronRight className="w-3.5 h-3.5 flex-none text-purple-400 opacity-0 transition-opacity group-hover:opacity-100" />
                         </div>
-                        <p className="text-xl sm:text-2xl font-bold text-purple-900 dark:text-purple-300">{tasks.length}</p>
+                        <p className="text-xl sm:text-2xl font-bold text-purple-900 dark:text-purple-300"><AnimatedNumber value={tasks.length} /></p>
                         <p className="text-[10px] font-black text-purple-600 dark:text-purple-400 mt-0.5 uppercase tracking-wider opacity-0 transition-opacity group-hover:opacity-100">Browse now</p>
                     </button>
                     <button
@@ -360,7 +361,7 @@ const JobDashboard = () => {
                             <p className="text-[10px] sm:text-sm text-gray-500 dark:text-slate-400 mb-1">Applied Jobs</p>
                             <ChevronRight className="w-3.5 h-3.5 flex-none text-blue-400 opacity-0 transition-opacity group-hover:opacity-100" />
                         </div>
-                        <p className="text-xl sm:text-2xl font-bold text-blue-900 dark:text-blue-300">{overviewStats.applied}</p>
+                        <p className="text-xl sm:text-2xl font-bold text-blue-900 dark:text-blue-300"><AnimatedNumber value={overviewStats.applied} /></p>
                         <p className="text-[10px] font-black text-blue-600 dark:text-blue-400 mt-0.5 uppercase tracking-wider opacity-0 transition-opacity group-hover:opacity-100">View applications</p>
                     </button>
                     <button
@@ -372,7 +373,7 @@ const JobDashboard = () => {
                             <p className="text-[10px] sm:text-sm text-gray-500 dark:text-slate-400 mb-1">Assigned Job</p>
                             <ChevronRight className="w-3.5 h-3.5 flex-none text-green-400 opacity-0 transition-opacity group-hover:opacity-100" />
                         </div>
-                        <p className="text-xl sm:text-2xl font-bold text-green-900 dark:text-emerald-300">{overviewStats.assigned}</p>
+                        <p className="text-xl sm:text-2xl font-bold text-green-900 dark:text-emerald-300"><AnimatedNumber value={overviewStats.assigned} /></p>
                         <p className="text-[10px] font-black text-green-600 dark:text-emerald-400 mt-0.5 uppercase tracking-wider opacity-0 transition-opacity group-hover:opacity-100">View job</p>
                     </button>
                     <button
@@ -384,7 +385,7 @@ const JobDashboard = () => {
                             <p className="text-[10px] sm:text-sm text-gray-500 dark:text-slate-400 mb-1">Total Earned</p>
                             <ChevronRight className="w-3.5 h-3.5 flex-none text-emerald-400 opacity-0 transition-opacity group-hover:opacity-100" />
                         </div>
-                        <p className="text-xl sm:text-2xl font-bold text-emerald-900 dark:text-emerald-300 break-words">Rs {overviewStats.earned.toLocaleString('en-US')}</p>
+                        <p className="text-xl sm:text-2xl font-bold text-emerald-900 dark:text-emerald-300 break-words">Rs <AnimatedNumber value={overviewStats.earned} /></p>
                         <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 mt-0.5 uppercase tracking-wider opacity-0 transition-opacity group-hover:opacity-100">View payments</p>
                     </button>
                     <button

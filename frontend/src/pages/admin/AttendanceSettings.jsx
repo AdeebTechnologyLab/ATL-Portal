@@ -7,6 +7,8 @@ import { to12Hour } from "../../utils/dateFormatter";
 import Loader from "../../components/ui/Loader";
 import AssignScreenButton from '../../components/admin/AssignScreenButton';
 import PageHeader from '../../components/shared/PageHeader';
+import Reveal from '../../components/shared/Reveal';
+import AnimatedNumber from '../../components/ui/AnimatedNumber';
 
 
 const STUDENT_SLOTS_KEY = "student_class_slots";
@@ -354,6 +356,7 @@ const AttendanceSettings = () => {
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 sm:gap-5 items-start">
 
                     {/* ── Filter Tabs ── */}
+                    <Reveal delay={0.05} className="xl:col-span-2">
                     <div className="xl:col-span-2 flex gap-1.5 p-1 bg-gray-100 dark:bg-gray-700/50 rounded-xl mb-2">
                         <button
                             onClick={() => setActiveFilter("student")}
@@ -378,6 +381,7 @@ const AttendanceSettings = () => {
                             Internship
                         </button>
                     </div>
+                    </Reveal>
 
                     {/* ── Student ── */}
                     {activeFilter === "student" && (

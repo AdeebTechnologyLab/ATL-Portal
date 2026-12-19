@@ -328,7 +328,7 @@ const GamesCard = () => {
     const rest = leaders.slice(3, 10);
 
     return (
-        <div className="rounded-2xl border border-gray-100 bg-white shadow-sm dark:border-white/10 dark:bg-[#141418] overflow-hidden">
+        <div className="card-hover rounded-2xl border border-gray-100 bg-white shadow-sm dark:border-white/10 dark:bg-[#141418] overflow-hidden">
             {/* Header - always visible, clickable to toggle */}
             <button
                 aria-expanded={open}

@@ -20,6 +20,7 @@ import {
     Briefcase
 } from 'lucide-react';
 import { userAPI, courseAPI, taskAPI, assignmentAPI } from '../../services/api';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '../../context/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import ProfileAvatar from '../ui/ProfileAvatar';
@@ -362,9 +363,14 @@ const HeaderSearchBar = ({ className = '' }) => {
                     )}
                 </div>
 
+                <AnimatePresence>
                 {open && (
-                <div
-                    className={`absolute top-full right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] shadow-2xl border overflow-hidden z-[100] animate-[fadeIn_0.15s_ease-out] ${isDark ? 'bg-[var(--bg-sidebar)] border-white/10' : 'bg-white border-gray-100'}`}
+                <motion.div
+                    initial={{ opacity: 0, y: -8, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -6, scale: 0.98, transition: { duration: 0.15 } }}
+                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    className={`absolute top-full right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] shadow-2xl border overflow-hidden z-[100] ${isDark ? 'bg-[var(--bg-sidebar)] border-white/10' : 'bg-white border-gray-100'}`}
                 >
                     <div className={`px-3 py-2.5 border-b flex items-center justify-between ${isDark ? 'border-white/10' : 'border-gray-100'}`}>
                         <span className={`text-[10px] font-black uppercase tracking-widest ${isDark ? 'text-white/40' : 'text-gray-400'}`}>
@@ -488,8 +494,9 @@ const HeaderSearchBar = ({ className = '' }) => {
                             </button>
                         ))}
                     </div>
-                </div>
-            )}
+                </motion.div>
+                )}
+                </AnimatePresence>
             </div>
         </div>
     );

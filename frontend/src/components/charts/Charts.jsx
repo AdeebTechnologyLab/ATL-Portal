@@ -41,6 +41,20 @@ ChartJS.register(
     Filler
 );
 
+// Premium, consistent chart motion across the LMS.
+// Reduced-motion users ke liye animation bilkul band.
+const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+ChartJS.defaults.animation = prefersReducedMotion
+    ? false
+    : { duration: 750, easing: 'easeOutQuart', delay: (ctx) => (ctx.type === 'data' && ctx.mode === 'default' ? ctx.dataIndex * 45 : 0) };
+ChartJS.defaults.transitions.active.animation.duration = prefersReducedMotion ? 0 : 250;
+ChartJS.defaults.font.family = "'Inter', system-ui, -apple-system, sans-serif";
+ChartJS.defaults.font.size = 11;
+
 // Bar Chart Component
 export const BarChart = ({
     data,

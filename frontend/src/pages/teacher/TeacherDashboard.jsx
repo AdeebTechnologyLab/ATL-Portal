@@ -27,6 +27,8 @@ import {
 } from 'lucide-react';
 import StatCard from '../../components/ui/StatCard';
 import Badge from '../../components/ui/Badge';
+import AnimatedNumber from '../../components/ui/AnimatedNumber';
+import Reveal from '../../components/shared/Reveal';
 import Loader, { ButtonLoader } from '../../components/ui/Loader';
 import { BarChart } from '../../components/charts/Charts';
 import { courseAPI, enrollmentAPI, assignmentAPI, dailyTaskAPI, liveClassAPI, certificateAPI } from '../../services/api';
@@ -303,7 +305,7 @@ const TeacherDashboard = () => {
                                     <h2 className="text-2xl md:text-3xl font-bold">Welcome, {user?.name || 'Teacher'}!</h2>
                                 </div>
                                 <p className="text-white/70 text-sm md:text-base font-medium">
-                                    You have <span className="text-white font-black underline decoration-primary underline-offset-4">{myCourses.length} active courses</span> under your management.
+                                    You have <span className="text-white font-black underline decoration-primary underline-offset-4"><AnimatedNumber value={myCourses.length} className="text-white font-black underline decoration-primary underline-offset-4" /> active courses</span> under your management.
                                 </p>
                             </div>
                         </div>
@@ -346,9 +348,13 @@ const TeacherDashboard = () => {
 
                 <BirthdayWish />
 
-                <QuizBattleCard />
+                <Reveal delay={0.05}>
+                    <QuizBattleCard />
+                </Reveal>
 
-                <GamesCard />
+                <Reveal delay={0.05}>
+                    <GamesCard />
+                </Reveal>
 
                 {/* Stats Grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
@@ -359,7 +365,7 @@ const TeacherDashboard = () => {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: index * 0.1 }}
                         >
-                            <StatCard {...stat} />
+                            <StatCard {...stat} value={<AnimatedNumber value={stat.value} />} />
                         </motion.div>
                     ))}
                 </div>
@@ -428,7 +434,7 @@ const TeacherDashboard = () => {
                                         <h4 className="font-semibold text-gray-900 mb-2">{course.title}</h4>
                                         <div className="flex items-center gap-4 text-sm text-gray-500 mb-2">
                                             <span className="flex items-center gap-1">
-                                                <Users className="w-4 h-4" /> {course.internCount || course.students} students
+                                                <Users className="w-4 h-4" /> <AnimatedNumber value={course.internCount || course.students} /> students
                                             </span>
                                             {course.startDate && (
                                                 <span className="flex items-center gap-1">
@@ -444,13 +450,13 @@ const TeacherDashboard = () => {
                                                     {course.pendingAssignments > 0 && (
                                                         <span className="flex items-center gap-1 text-amber-600 font-bold">
                                                             <FileText className="w-3.5 h-3.5" />
-                                                            {course.pendingAssignments} tasks pending
+                                                            <AnimatedNumber value={course.pendingAssignments} className="text-amber-600 font-bold" /> tasks pending
                                                         </span>
                                                     )}
                                                     {course.unreadMessages > 0 && (
                                                         <span className="flex items-center gap-1 text-blue-600 font-bold">
                                                             <MessageSquare className="w-3.5 h-3.5" />
-                                                            {course.unreadMessages} new messages
+                                                            <AnimatedNumber value={course.unreadMessages} className="text-blue-600 font-bold" /> new messages
                                                         </span>
                                                     )}
                                                     {(!course.pendingAssignments && !course.unreadMessages) && (
