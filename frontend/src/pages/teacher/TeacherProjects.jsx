@@ -7,6 +7,7 @@ import PageHeader from '../../components/shared/PageHeader';
 import { showToast } from '../../utils/customToast';
 
 const money = value => `Rs ${Number(value || 0).toLocaleString()}`;
+const isDeveloperPaid = developer => Number(developer.totalPayable || 0) > 0 && Number(developer.paidAmount || 0) >= Number(developer.totalPayable || 0);
 const parseAmount = value => Number(String(value || '').replace(/,/g, ''));
 const parsePercentage = value => Number(String(value || '').replace('%', ''));
 const formatAmountInput = value => {
@@ -335,7 +336,7 @@ const TeacherProjects = () => {
                                                     <p className="text-[10px] text-gray-400">Payable {money(developer.totalPayable)}{developer.percentage ? ` • ${developer.percentage}%` : ''}</p>
                                                 </div>
                                                 <div className="text-right">
-                                                    <p className="text-xs font-black text-emerald-600">Paid {money(developer.paidAmount)}</p>
+                                                    <p className={`text-xs font-black ${Number(developer.paidAmount || 0) > 0 ? 'text-emerald-600' : 'text-amber-600'}`}>{Number(developer.paidAmount || 0) > 0 ? `Paid ${money(developer.paidAmount)}` : 'Unpaid'}{isDeveloperPaid(developer) && <CheckCircle2 className="ml-1 inline-block h-3.5 w-3.5 shrink-0 align-[-2px] text-emerald-600" />}</p>
                                                     <p className="text-[10px] text-amber-600">Due {money(Math.max(0, developer.totalPayable - developer.paidAmount))}</p>
                                                 </div>
                                             </div>
