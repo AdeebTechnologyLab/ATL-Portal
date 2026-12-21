@@ -20,6 +20,24 @@ const memberLabel = (person) => {
     return 'User';
 };
 
+const POST_CHECK_OPTIONS = [
+    { key: 'welcome', short: 'Welcome post', label: 'Welcome post' },
+    { key: 'offerLetter', short: 'Offer letter', label: 'Offer letter' },
+    { key: 'createCertificate', short: 'Certificate email/Wp', label: 'Create certificate (email/Wp)' },
+    { key: 'certificatePost', short: 'Certificate Post', label: 'Certificate Post' },
+    { key: 'goodbye', short: 'Goodbye post', label: 'Goodbye post' },
+];
+
+const SHOWCASE_GROUPS = ['students', 'interns', 'teachers'];
+
+// Jinke saare checkboxes complete nahi hue (students ke liye offerLetter nahi)
+const countIncomplete = (groupKey, items) => {
+    const options = groupKey === 'students'
+        ? POST_CHECK_OPTIONS.filter(option => option.key !== 'offerLetter')
+        : POST_CHECK_OPTIONS;
+    return (items || []).filter(person => !options.every(option => person.postChecks?.[option.key])).length;
+};
+
 const AdminWorkLists = () => {
     const { role } = useSelector(state => state.auth);
     const isAdmin = role === 'admin';
@@ -55,6 +73,17 @@ const AdminWorkLists = () => {
     const [removeUserId, setRemoveUserId] = useState('');
     const [removingUserId, setRemovingUserId] = useState('');
 
+    const [showcase, setShowcase] = useState({ students: [], interns: [], teachers: [] });
+    const [showcaseLoading, setShowcaseLoading] = useState(false);
+    const [showcaseAccess, setShowcaseAccess] = useState(isAdmin);
+    const [sharedWith, setSharedWith] = useState([]);
+    const [showcaseShareOpen, setShowcaseShareOpen] = useState(false);
+    const [scShareQuery, setScShareQuery] = useState('');
+    const [scShareResults, setScShareResults] = useState([]);
+    const [scShareSearching, setScShareSearching] = useState(false);
+    const [scShareAdding, setScShareAdding] = useState('');
+    const scShareTimerRef = useRef(null);
+
     const loadLists = async () => {
         try {
             const response = await adminWorkTaskAPI.getAll();
@@ -69,6 +98,152 @@ const AdminWorkLists = () => {
     useEffect(() => {
         loadLists();
     }, []);
+
+    useEffect(() => {
+        if (!isAdmin && !isTeacher) return;
+        let cancelled = false;
+        (async () => {
+            setShowcaseLoading(true);
+            try {
+                const response = await userAPI.getShowcaseLists();
+                if (!cancelled) {
+                    const payload = response.data.data || {};
+                    setShowcase({
+                        students: payload.students || [],
+                        interns: payload.interns || [],
+                        teachers: payload.teachers || []
+                    });
+                    setSharedWith(payload.sharedWith || []);
+                    setShowcaseAccess(true);
+                }
+            } catch (error) {
+                if (cancelled) return;
+                if (error.response?.status === 403) {
+                    setShowcaseAccess(false);
+                } else {
+                    showToast.error('Error', error.response?.data?.message || 'Lists load nahi ho sake.');
+                }
+            } finally {
+                if (!cancelled) setShowcaseLoading(false);
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [isAdmin, isTeacher]);
+
+    const [savingCheck, setSavingCheck] = useState('');
+    const [showcaseCollapsed, setShowcaseCollapsed] = useState({ interns: true, students: true, teachers: true });
+
+    const togglePostCheck = (personId, key) => {
+        const person = SHOWCASE_GROUPS
+            .flatMap(group => showcase[group] || [])
+            .find(item => item._id === personId);
+        if (!person) return;
+        const listKey = `${personId}-${key}`;
+        if (savingCheck === listKey) return;
+        const nextValue = !person.postChecks?.[key];
+
+        const applyValue = (value) => setShowcase(current => {
+            const next = { ...current };
+            SHOWCASE_GROUPS.forEach(group => {
+                next[group] = (next[group] || []).map(item => item._id === personId
+                    ? { ...item, postChecks: { ...(item.postChecks || {}), [key]: value } }
+                    : item);
+            });
+            return next;
+        });
+
+        setSavingCheck(listKey);
+        applyValue(nextValue);
+        userAPI.updatePostChecks(personId, key, nextValue)
+            .catch(error => {
+                applyValue(!nextValue);
+                showToast.error('Error', error.response?.data?.message || 'Checkbox save nahi ho saka.');
+            })
+            .finally(() => setSavingCheck(''));
+    };
+
+    const savePostNote = (personId, value) => {
+        const person = SHOWCASE_GROUPS
+            .flatMap(group => showcase[group] || [])
+            .find(item => item._id === personId);
+        if (!person) return;
+        const previous = person.postChecks?.note || '';
+        const next = String(value || '').slice(0, 300);
+        if (next === previous) return;
+
+        const applyNote = (note) => setShowcase(current => {
+            const updated = { ...current };
+            SHOWCASE_GROUPS.forEach(group => {
+                updated[group] = (updated[group] || []).map(item => item._id === personId
+                    ? { ...item, postChecks: { ...(item.postChecks || {}), note } }
+                    : item);
+            });
+            return updated;
+        });
+
+        setSavingCheck(`${personId}-note`);
+        applyNote(next);
+        userAPI.updatePostChecks(personId, 'note', next)
+            .catch(error => {
+                applyNote(previous);
+                showToast.error('Error', error.response?.data?.message || 'Note save nahi ho saka.');
+            })
+            .finally(() => setSavingCheck(''));
+    };
+
+    const openShowcaseShare = () => {
+        setShowcaseShareOpen(true);
+        setScShareQuery('');
+        setScShareResults([]);
+    };
+
+    const closeShowcaseShare = () => {
+        setShowcaseShareOpen(false);
+        setScShareQuery('');
+        setScShareResults([]);
+    };
+
+    const searchShowcaseShare = (query) => {
+        setScShareQuery(query);
+        if (scShareTimerRef.current) clearTimeout(scShareTimerRef.current);
+        if (!query.trim()) { setScShareResults([]); return; }
+        scShareTimerRef.current = setTimeout(async () => {
+            setScShareSearching(true);
+            try {
+                const response = await userAPI.search(query.trim(), 'teacher');
+                const sharedIds = new Set(sharedWith.map(member => member._id || member));
+                setScShareResults((response.data.data || []).filter(member => !sharedIds.has(member._id)));
+            } catch {
+                setScShareResults([]);
+            } finally {
+                setScShareSearching(false);
+            }
+        }, 300);
+    };
+
+    const addShowcaseUser = async (userId) => {
+        setScShareAdding(userId);
+        try {
+            const response = await userAPI.shareShowcase(userId);
+            setSharedWith(response.data.data || []);
+            setScShareResults(current => current.filter(member => member._id !== userId));
+            showToast.success('Success', 'Teacher share ho gaya.');
+        } catch (error) {
+            showToast.error('Error', error.response?.data?.message || 'Share nahi ho saka.');
+        } finally {
+            setScShareAdding('');
+        }
+    };
+
+    const removeShowcaseUser = async (userId) => {
+        try {
+            const response = await userAPI.unshareShowcase(userId);
+            setSharedWith(response.data.data || []);
+            showToast.success('Success', 'User remove ho gaya.');
+        } catch (error) {
+            showToast.error('Error', error.response?.data?.message || 'Remove nahi ho saka.');
+        }
+    };
 
     const visibleLists = useMemo(() => {
         const query = search.trim().toLowerCase();
@@ -341,14 +516,14 @@ const AdminWorkLists = () => {
                     className="mb-5"
                     actions={
                         <>
-                            <div className="relative">
+                            <div className="relative w-full sm:flex-1">
                                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                                 <input
                                     aria-label="Search work lists"
                                     value={search}
                                     onChange={event => setSearch(event.target.value)}
                                     placeholder="Search lists or tasks..."
-                                    className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-9 text-sm text-gray-900 outline-none transition-all placeholder:text-gray-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-500/15 dark:border-white/10 dark:bg-white/5 dark:text-white dark:focus:border-orange-500/50 dark:focus:bg-white/10 sm:w-72"
+                                    className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-9 text-sm text-gray-900 outline-none transition-all placeholder:text-gray-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-500/15 dark:border-white/10 dark:bg-white/5 dark:text-white dark:focus:border-orange-500/50 dark:focus:bg-white/10"
                                 />
                                 {search && (
                                     <button
@@ -373,11 +548,16 @@ const AdminWorkLists = () => {
                     }
                 />
 
-                <div className="mb-5 grid grid-cols-3 gap-2 sm:gap-3">
+                <div className={`mb-5 grid grid-cols-3 gap-2 sm:gap-3 ${showcaseAccess ? 'lg:grid-cols-6' : ''}`}>
                     {[
                         { label: 'Lists', value: lists.length, color: 'text-blue-600 dark:text-blue-400' },
                         { label: 'Pending', value: lists.reduce((total, list) => total + (list.items || []).filter(item => item.status !== 'completed').length, 0), color: 'text-amber-600 dark:text-amber-400' },
                         { label: 'Completed', value: lists.reduce((total, list) => total + (list.items || []).filter(item => item.status === 'completed').length, 0), color: 'text-emerald-600 dark:text-emerald-400' },
+                        ...(showcaseAccess ? [
+                            { label: 'Students', value: countIncomplete('students', showcase.students), color: 'text-indigo-600 dark:text-indigo-400' },
+                            { label: 'Interns', value: countIncomplete('interns', showcase.interns), color: 'text-purple-600 dark:text-purple-400' },
+                            { label: 'Teachers', value: countIncomplete('teachers', showcase.teachers), color: 'text-rose-600 dark:text-rose-400' },
+                        ] : []),
                     ].map(stat => (
                         <div key={stat.label} className="rounded-xl border border-gray-200 bg-white px-3 py-3 dark:border-white/10 dark:bg-[#141418] sm:px-4">
                             <p className={`text-xl font-bold tabular-nums sm:text-2xl ${stat.color}`}>{stat.value}</p>
@@ -385,6 +565,189 @@ const AdminWorkLists = () => {
                         </div>
                     ))}
                 </div>
+
+                {showcaseAccess && (
+                    <section className="mb-5 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#141418] sm:p-5">
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h2 className="text-base font-bold text-gray-900 dark:text-white">Interns, Students &amp; Teachers</h2>
+                                <p className="text-xs text-gray-500 dark:text-gray-400">Sirf active aur fee-verified students/interns aur jin teachers ko subject assign hua hai.</p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                {showcaseLoading && <span className="text-xs font-semibold text-gray-400">Loading...</span>}
+                                {isAdmin && (
+                                    <button
+                                        type="button"
+                                        onClick={openShowcaseShare}
+                                        className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-black text-white shadow-lg shadow-blue-500/20 transition-all hover:bg-blue-700 active:scale-95"
+                                    >
+                                        <UserPlus className="h-3.5 w-3.5" /> Add user
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                        {sharedWith.length > 0 && (
+                            <div className="mb-3 flex flex-wrap gap-1.5">
+                                {sharedWith.map(member => {
+                                    const memberId = member._id || member;
+                                    return (
+                                        <span key={memberId} className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+                                            <ProfileAvatar src={member.photo} name={member.name || 'User'} size="xs" border="border border-blue-300 dark:border-blue-500/30" />
+                                            {member.name || 'User'} · {memberLabel(member)}
+                                            {isAdmin && (
+                                                <button
+                                                    type="button"
+                                                    aria-label="Remove user"
+                                                    onClick={() => removeShowcaseUser(memberId)}
+                                                    className="ml-0.5 rounded-full p-0.5 text-blue-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10"
+                                                >
+                                                    <X className="h-3 w-3" />
+                                                </button>
+                                            )}
+                                        </span>
+                                    );
+                                })}
+                            </div>
+                        )}
+                        <div className="grid grid-cols-1 gap-4">
+                            {[
+                                { key: 'interns', label: 'Interns', items: showcase.interns },
+                                { key: 'students', label: 'Students', items: showcase.students },
+                                { key: 'teachers', label: 'Teachers', items: showcase.teachers },
+                            ].map(column => {
+                                const checkOptions = column.key === 'students'
+                                    ? POST_CHECK_OPTIONS.filter(option => option.key !== 'offerLetter')
+                                    : POST_CHECK_OPTIONS;
+                                const isColumnOpen = !showcaseCollapsed[column.key];
+                                const isPersonDone = (person) => checkOptions.every(option => person.postChecks?.[option.key]);
+                                const activeRows = column.items.filter(person => !isPersonDone(person));
+                                const doneRows = column.items.filter(isPersonDone);
+                                const isCompletedOpen = Boolean(completedOpen[`showcase-${column.key}`]);
+
+                                const renderRow = (person) => (
+                                    <tr key={person._id} className="hover:bg-gray-50 dark:hover:bg-white/[0.03]">
+                                        <td className="px-3 py-2">
+                                            <div className="flex min-w-[160px] items-center gap-2.5">
+                                                <ProfileAvatar src={person.photo} name={person.name || 'User'} size="xs" border="border border-gray-200 dark:border-white/10" />
+                                                <div className="min-w-0">
+                                                    <p className="truncate text-xs font-bold text-gray-900 dark:text-white sm:text-sm">{person.name}</p>
+                                                    {person.rollNo ? (
+                                                        <p className="text-[10px] font-black leading-tight text-primary">#{person.rollNo}</p>
+                                                    ) : null}
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td className="px-3 py-2 text-xs text-gray-500 dark:text-gray-400">
+                                            <span className="block break-words" title={person.subject || ''}>{person.subject || '—'}</span>
+                                        </td>
+                                        {checkOptions.map(option => (
+                                            <td key={option.key} className="px-2 py-2 text-center">
+                                                <input
+                                                    type="checkbox"
+                                                    title={option.label}
+                                                    checked={Boolean(person.postChecks?.[option.key])}
+                                                    onChange={() => togglePostCheck(person._id, option.key)}
+                                                    disabled={savingCheck === `${person._id}-${option.key}`}
+                                                    className="h-4 w-4 cursor-pointer accent-emerald-500 disabled:opacity-50"
+                                                />
+                                            </td>
+                                        ))}
+                                        <td className="px-2 py-2">
+                                            <textarea
+                                                rows={1}
+                                                title="Msg (Enter = nayi line, copy karne par bhi waisa hi rahega)"
+                                                maxLength={300}
+                                                defaultValue={person.postChecks?.note || ''}
+                                                placeholder="Msg... (Enter = nayi line)"
+                                                onBlur={event => savePostNote(person._id, event.target.value)}
+                                                disabled={savingCheck === `${person._id}-note`}
+                                                ref={el => { if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; } }}
+                                                onChange={event => {
+                                                    event.target.style.height = 'auto';
+                                                    event.target.style.height = `${event.target.scrollHeight}px`;
+                                                }}
+                                                className="w-36 max-h-24 resize-none overflow-y-auto rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-xs leading-relaxed text-gray-800 outline-none transition-colors focus:border-primary disabled:opacity-60 dark:border-white/10 dark:bg-black/20 dark:text-white"
+                                            />
+                                        </td>
+                                    </tr>
+                                );
+
+                                const tableHead = (
+                                    <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-[#1b1b20]">
+                                        <tr className="text-[10px] font-black uppercase tracking-wide text-gray-400 dark:text-gray-500">
+                                            <th className="px-3 py-2.5">Name</th>
+                                            <th className="px-3 py-2.5">Subject</th>
+                                            {checkOptions.map(option => (
+                                                <th key={option.key} title={option.label} className="px-2 py-2.5 text-center">{option.short}</th>
+                                            ))}
+                                            <th className="px-2 py-2.5">Msg</th>
+                                        </tr>
+                                    </thead>
+                                );
+
+                                const totalCols = 2 + checkOptions.length + 1;
+
+                                return (
+                                <div key={column.key} className="min-w-0 rounded-xl border border-gray-100 bg-gray-50/70 p-3 dark:border-white/5 dark:bg-white/[0.03]">
+                                    <div className="mb-3 flex items-center justify-between gap-2">
+                                        <button
+                                            type="button"
+                                            aria-expanded={isColumnOpen}
+                                            onClick={() => setShowcaseCollapsed(current => ({ ...current, [column.key]: !current[column.key] }))}
+                                            className="flex min-w-0 items-center gap-1.5 rounded-lg px-1 py-0.5 text-left transition-colors hover:bg-white dark:hover:bg-white/10"
+                                        >
+                                            {isColumnOpen ? <ChevronDown className="h-4 w-4 shrink-0 text-gray-400" /> : <ChevronRight className="h-4 w-4 shrink-0 text-gray-400" />}
+                                            <h3 className="truncate text-sm font-black text-gray-900 dark:text-white">{column.label}</h3>
+                                        </button>
+                                        <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-gray-500 shadow-sm dark:bg-white/10 dark:text-gray-300">{activeRows.length}</span>
+                                    </div>
+                                    {isColumnOpen && (
+                                    <>
+                                    <div className="max-h-96 overflow-auto rounded-lg border border-gray-100 bg-white dark:border-white/5 dark:bg-[#141418]">
+                                        <table className="w-full text-left">
+                                            {tableHead}
+                                            <tbody className="divide-y divide-gray-100 dark:divide-white/5">
+                                                {activeRows.length === 0 && (
+                                                    <tr>
+                                                        <td colSpan={totalCols} className="px-3 py-8 text-center text-xs text-gray-400">
+                                                            {doneRows.length === 0 ? 'Koi record nahi' : 'Sab complete ho gaye — neeche Completed section dekhein'}
+                                                        </td>
+                                                    </tr>
+                                                )}
+                                                {activeRows.map(renderRow)}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    {doneRows.length > 0 && (
+                                        <>
+                                            <button
+                                                type="button"
+                                                onClick={() => setCompletedOpen(current => ({ ...current, [`showcase-${column.key}`]: !current[`showcase-${column.key}`] }))}
+                                                className="mt-2 flex w-full items-center gap-2 border-t border-gray-100 pt-3 text-left text-xs font-bold text-gray-700 dark:border-white/10 dark:text-white/80"
+                                            >
+                                                {isCompletedOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                                                Completed ({doneRows.length})
+                                            </button>
+                                            {isCompletedOpen && (
+                                                <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-gray-100 bg-white opacity-75 dark:border-white/5 dark:bg-[#141418]">
+                                                    <table className="w-full text-left">
+                                                        {tableHead}
+                                                        <tbody className="divide-y divide-gray-100 dark:divide-white/5">
+                                                            {doneRows.map(renderRow)}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            )}
+                                        </>
+                                    )}
+                                    </>
+                                    )}
+                                </div>
+                                );
+                            })}
+                        </div>
+                    </section>
+                )}
 
                 {visibleLists.length === 0 ? (
                     <div className="rounded-3xl border-2 border-dashed border-gray-200 bg-white py-20 text-center dark:border-white/10 dark:bg-white/5">
@@ -699,6 +1062,58 @@ const AdminWorkLists = () => {
                     </div>
                 );
             })()}
+
+            {showcaseShareOpen && (
+                <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onMouseDown={closeShowcaseShare}>
+                    <div onMouseDown={event => event.stopPropagation()} className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl dark:bg-gray-900">
+                        <div className="mb-5 flex items-center justify-between">
+                            <div>
+                                <p className="text-xs font-black uppercase tracking-[0.18em] text-blue-600">Add User</p>
+                                <h2 className="mt-1 text-xl font-black text-gray-900 dark:text-white">Teachers ko showcase share karein</h2>
+                            </div>
+                            <button onClick={closeShowcaseShare} className="rounded-xl p-2 text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10"><X className="h-5 w-5" /></button>
+                        </div>
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                            <input
+                                autoFocus
+                                value={scShareQuery}
+                                onChange={event => searchShowcaseShare(event.target.value)}
+                                placeholder="Roll number, name ya email likhein..."
+                                className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3 pl-10 pr-4 text-sm font-semibold outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 dark:border-white/10 dark:bg-black/20 dark:text-white"
+                            />
+                        </div>
+                        <div className="mt-3 max-h-64 overflow-y-auto">
+                            {scShareSearching && <p className="py-4 text-center text-sm text-gray-400">Searching...</p>}
+                            {!scShareSearching && scShareQuery && scShareResults.length === 0 && (
+                                <p className="py-4 text-center text-sm text-gray-400">Koi user nahi mila ya pehle se share hai.</p>
+                            )}
+                            {scShareResults.map(member => (
+                                <button
+                                    key={member._id}
+                                    onClick={() => addShowcaseUser(member._id)}
+                                    disabled={scShareAdding === member._id}
+                                    className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-gray-50 dark:hover:bg-white/5 disabled:opacity-50"
+                                >
+                                    <ProfileAvatar src={member.photo} name={member.name || 'User'} size="sm" border="border border-primary/30" />
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate text-sm font-bold text-gray-900 dark:text-white">{member.name}</p>
+                                        <p className="truncate text-xs text-gray-400">{memberLabel(member)} · {member.role}</p>
+                                    </div>
+                                    {scShareAdding === member._id ? (
+                                        <span className="text-xs text-blue-600">Adding...</span>
+                                    ) : (
+                                        <UserPlus className="h-4 w-4 shrink-0 text-gray-400" />
+                                    )}
+                                </button>
+                            ))}
+                        </div>
+                        <div className="mt-4 flex justify-end">
+                            <button onClick={closeShowcaseShare} className="rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-bold text-gray-600 dark:border-white/10 dark:text-white/70">Done</button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

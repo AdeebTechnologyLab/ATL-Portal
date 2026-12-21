@@ -143,6 +143,15 @@ const userSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
+    // Work Tasks showcase checklist (welcome/certificate/goodbye posts)
+    postChecks: {
+        welcome: { type: Boolean, default: false },
+        offerLetter: { type: Boolean, default: false },
+        createCertificate: { type: Boolean, default: false },
+        certificatePost: { type: Boolean, default: false },
+        goodbye: { type: Boolean, default: false },
+        note: { type: String, default: '', maxlength: 300 }
+    },
     verifiedAt: Date,
     verifiedBy: {
         type: mongoose.Schema.Types.ObjectId,

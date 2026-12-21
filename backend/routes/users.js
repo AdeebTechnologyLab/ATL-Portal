@@ -29,6 +29,8 @@ const Fee = require('../models/Fee');
 const Enrollment = require('../models/Enrollment');
 const PaidTask = require('../models/PaidTask');
 const Course = require('../models/Course');
+const Certificate = require('../models/Certificate');
+const SystemSetting = require('../models/SystemSetting');
 const { uploadPhoto, deleteCloudinaryImage, extractPublicId } = require('../config/cloudinary');
 const moment = require('moment-timezone');
 const { sendPushNotification } = require('../utils/pushHelper');
@@ -558,6 +560,228 @@ router.put('/change-password-by-email', protect, authorize('admin'), async (req,
         }
 
         res.json({ success: true, message: `Password updated successfully for ${users.length} linked account(s)` });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
+// @route   GET /api/users/showcase-lists
+// @desc    Fee-verified students & interns + teachers with at least one assigned subject
+// @access  Private/Admin or shared teachers
+const SHOWCASE_SHARE_KEY = 'showcaseSharedWith';
+
+const getShowcaseSharedIds = async () => {
+    try {
+        const setting = await SystemSetting.findOne({ key: SHOWCASE_SHARE_KEY });
+        return Array.isArray(setting?.value) ? setting.value.map(String) : [];
+    } catch {
+        return [];
+    }
+};
+
+const hasShowcaseAccess = async (req) => {
+    if (req.user.role === 'admin') return true;
+    const sharedIds = await getShowcaseSharedIds();
+    return sharedIds.includes(String(req.user._id));
+};
+
+const getShowcaseSharedUsers = async () => {
+    const sharedIds = await getShowcaseSharedIds();
+    if (sharedIds.length === 0) return [];
+    return User.find({ _id: { $in: sharedIds } }).select('name photo rollNo role');
+};
+
+router.get('/showcase-lists', protect, async (req, res) => {
+    try {
+        if (!(await hasShowcaseAccess(req))) {
+            return res.status(403).json({ success: false, message: 'Access denied.' });
+        }
+        const verifiedFeeUserIds = await Fee.distinct('user', {
+            $or: [
+                { status: 'verified' },
+                { 'installments.status': 'verified' }
+            ]
+        });
+
+        const fetchAudience = async (role) => {
+            const users = await User.find({ role, isActive: { $ne: false }, _id: { $in: verifiedFeeUserIds } })
+                .select('name photo rollNo email postChecks')
+                .sort({ rollNo: 1 });
+            if (users.length === 0) return [];
+
+            const userIds = users.map(user => user._id);
+
+            // Management screen (Students/Interns) ke "Active" aur "Completed"
+            // filter jaisi hi condition: sirf unhein dikhao.
+            const enrollmentStats = await Enrollment.aggregate([
+                { $match: { user: { $in: userIds } } },
+                { $group: {
+                    _id: '$user',
+                    total: { $sum: 1 },
+                    completed: { $sum: { $cond: [{ $eq: ['$status', 'completed'] }, 1, 0] } },
+                    paused: { $sum: { $cond: [{ $eq: ['$isPaused', true] }, 1, 0] } }
+                } }
+            ]);
+            const statByUser = new Map(enrollmentStats.map(stat => [String(stat._id), stat]));
+
+            const isActiveOrCompleted = (userId) => {
+                const stat = statByUser.get(String(userId)) || { total: 0, completed: 0, paused: 0 };
+                if (stat.total === 0) return false; // New / Old (na enroll, na complete)
+                if (stat.total === stat.completed) return true; // Completed (ya certification-phase Active)
+                const pending = stat.total - stat.completed - stat.paused;
+                return pending > 0; // Active; agar sab pending paused hain to Inactive -> hide
+            };
+
+            const eligibleUsers = users.filter(user => isActiveOrCompleted(user._id));
+            if (eligibleUsers.length === 0) return [];
+
+            const enrollments = await Enrollment.find({ user: { $in: eligibleUsers.map(user => user._id) } })
+                .populate('course', 'title');
+            const subjectsByUser = {};
+            enrollments.forEach(enrollment => {
+                const title = enrollment.course?.title;
+                if (!title) return;
+                const key = String(enrollment.user);
+                if (!subjectsByUser[key]) subjectsByUser[key] = [];
+                if (!subjectsByUser[key].includes(title)) subjectsByUser[key].push(title);
+            });
+
+            return users.map(user => ({
+                _id: user._id,
+                name: user.name,
+                photo: user.photo,
+                rollNo: user.rollNo || '',
+                email: user.email,
+                subject: (subjectsByUser[String(user._id)] || []).join(', '),
+                postChecks: user.postChecks || {}
+            }));
+        };
+
+        const [students, interns, courses] = await Promise.all([
+            fetchAudience('student'),
+            fetchAudience('intern'),
+            Course.find({ isActive: { $ne: false } }).select('title teachers pausedTeachers')
+        ]);
+
+        const subjectsByTeacher = {};
+        courses.forEach(course => {
+            (course.teachers || []).forEach(teacherId => {
+                const key = String(teacherId);
+                if (!subjectsByTeacher[key]) subjectsByTeacher[key] = [];
+                if (course.title && !subjectsByTeacher[key].includes(course.title)) {
+                    subjectsByTeacher[key].push(course.title);
+                }
+            });
+        });
+
+        const teacherIds = Object.keys(subjectsByTeacher);
+        const teachers = await User.find({ _id: { $in: teacherIds } })
+            .select('name photo rollNo email postChecks')
+            .sort({ name: 1 });
+
+        res.json({
+            success: true,
+            data: {
+                students,
+                interns,
+                teachers: teachers.map(teacher => {
+                    const subjects = subjectsByTeacher[String(teacher._id)] || [];
+                    return {
+                        _id: teacher._id,
+                        name: teacher.name,
+                        photo: teacher.photo,
+                        rollNo: teacher.rollNo || '',
+                        email: teacher.email,
+                        subject: subjects.length > 2
+                            ? `${subjects.slice(0, 2).join(', ')} .....`
+                            : subjects.join(', '),
+                        postChecks: teacher.postChecks || {}
+                    };
+                }),
+                sharedWith: await getShowcaseSharedUsers()
+            }
+        });
+    } catch (error) {
+        console.error('Error fetching showcase lists:', error);
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
+// @route   PUT /api/users/:id/post-checks
+// @desc    Toggle a Work Tasks showcase checklist flag (welcome/certificate posts)
+// @access  Private/Admin or shared teacher
+const POST_CHECK_KEYS = ['welcome', 'offerLetter', 'createCertificate', 'certificatePost', 'goodbye'];
+router.put('/:id/post-checks', protect, async (req, res) => {
+    try {
+        if (!(await hasShowcaseAccess(req))) {
+            return res.status(403).json({ success: false, message: 'Access denied.' });
+        }
+        const { key, value } = req.body;
+        if (key === 'note') {
+            const noted = await User.findByIdAndUpdate(
+                req.params.id,
+                { $set: { 'postChecks.note': String(value || '').slice(0, 300) } },
+                { new: true }
+            ).select('name postChecks');
+            if (!noted) {
+                return res.status(404).json({ success: false, message: 'User not found.' });
+            }
+            return res.json({ success: true, data: noted.postChecks });
+        }
+        if (!POST_CHECK_KEYS.includes(key)) {
+            return res.status(400).json({ success: false, message: 'Invalid checklist key.' });
+        }
+        const user = await User.findByIdAndUpdate(
+            req.params.id,
+            { $set: { [`postChecks.${key}`]: Boolean(value) } },
+            { new: true, runValidators: true }
+        ).select('name postChecks');
+        if (!user) {
+            return res.status(404).json({ success: false, message: 'User not found.' });
+        }
+        res.json({ success: true, data: user.postChecks });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
+// @route   POST /api/users/showcase-lists/share
+// @desc    Share showcase lists with a teacher
+// @access  Private/Admin
+router.post('/showcase-lists/share', protect, authorize('admin'), async (req, res) => {
+    try {
+        const { userId } = req.body;
+        if (!userId) {
+            return res.status(400).json({ success: false, message: 'userId required.' });
+        }
+        const teacher = await User.findOne({ _id: userId, role: 'teacher' });
+        if (!teacher) {
+            return res.status(404).json({ success: false, message: 'Teacher nahi mila.' });
+        }
+        await SystemSetting.findOneAndUpdate(
+            { key: SHOWCASE_SHARE_KEY },
+            {
+                $addToSet: { value: String(teacher._id) },
+                $setOnInsert: { description: 'Teachers who can view the Work Tasks showcase lists' }
+            },
+            { upsert: true }
+        );
+        res.json({ success: true, data: await getShowcaseSharedUsers() });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
+// @route   DELETE /api/users/showcase-lists/share/:userId
+// @desc    Remove a teacher from showcase lists sharing
+// @access  Private/Admin
+router.delete('/showcase-lists/share/:userId', protect, authorize('admin'), async (req, res) => {
+    try {
+        await SystemSetting.findOneAndUpdate(
+            { key: SHOWCASE_SHARE_KEY },
+            { $pull: { value: String(req.params.userId) } }
+        );
+        res.json({ success: true, data: await getShowcaseSharedUsers() });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
     }
