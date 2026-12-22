@@ -581,6 +581,7 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
                 ...(jobChatSummary.totalAssigned > 0 ? [{ id: 'job-chat', labelKey: 'Job Chats', icon: MessageSquare, path: '/admin/job-chat', badge: jobChatSummary.totalUnread }] : []),
                 { id: 'jobs', labelKey: 'nav.freelancers', icon: Briefcase, path: '/admin/jobs', badge: adminPendingCounts.job },
                 { id: 'projects', labelKey: 'Projects', icon: FolderOpen, path: '/admin/projects', badge: adminProjectCount },
+                { id: 'project-interns', labelKey: 'Interns', icon: Users, path: '/admin/project-interns' },
             ],
             teacher: [
                 { id: 'dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, path: '/teacher/dashboard', submissionBadge: teacherSubmissionCount },

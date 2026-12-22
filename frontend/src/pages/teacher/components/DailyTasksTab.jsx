@@ -109,11 +109,6 @@ const DailyTasksTab = ({ course, students = [] }) => {
     };
 
     const filteredTasks = tasks.filter(task => {
-        // Only show tasks from students passed in props (active & not completed)
-        const isStudentActive = (students || []).some(s => String(s.id || s._id) === String(task.user?._id || task.user));
-
-        if (!isStudentActive) return false;
-
         // Stat filter
         if (activeStatFilter === 'verified') {
             if (task.status !== 'verified' && task.status !== 'graded') return false;
@@ -138,12 +133,6 @@ const DailyTasksTab = ({ course, students = [] }) => {
 
         return matchesSearch;
     });
-
-    if (isLoading && tasks.length === 0) {
-        return (
-            <Loader message="Loading submissions..." />
-        );
-    }
 
     return (
         <div className="space-y-6">
@@ -228,7 +217,7 @@ const DailyTasksTab = ({ course, students = [] }) => {
 
             {/* Task List */}
             <div className="space-y-4">
-                {filteredTasks
+                {isLoading && tasks.length === 0 ? <Loader message="Loading submissions..." /> : filteredTasks
                     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
                     .map((task) => {
                         // Calculate Log # for this specific user

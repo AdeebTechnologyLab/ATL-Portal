@@ -57,6 +57,7 @@ const StudentDirectory = lazy(() => import('./pages/admin/StudentDirectory'));
 const TeacherDirectory = lazy(() => import('./pages/admin/TeacherDirectory'));
 const AttendanceSettings = lazy(() => import('./pages/admin/AttendanceSettings'));
 const ExpenseManagement = lazy(() => import('./pages/admin/ExpenseManagement'));
+const ProjectInterns = lazy(() => import('./pages/admin/ProjectInterns'));
 const ProjectManagement = lazy(() => import('./pages/admin/ProjectManagement'));
 const RegistrationPages = lazy(() => import('./pages/admin/RegistrationPages'));
 const AdminWorkLists = lazy(() => import('./pages/admin/AdminWorkLists'));
@@ -201,6 +202,7 @@ const AppRoutes = () => {
         <Route path="time-table-settings" element={<AttendanceSettings />} />
         <Route path="expense" element={<ExpenseManagement showProjectSections={false} />} />
         <Route path="projects" element={<ProjectManagement />} />
+        <Route path="project-interns" element={<ProjectInterns />} />
         <Route path="work-tasks" element={<AdminWorkLists />} />
         <Route path="registration-pages" element={<RegistrationPages />} />
             <Route path="manage-assignments" element={<ManageScreens />} />
