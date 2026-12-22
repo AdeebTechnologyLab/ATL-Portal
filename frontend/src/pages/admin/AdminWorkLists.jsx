@@ -78,6 +78,8 @@ const AdminWorkLists = () => {
     const [showcaseAccess, setShowcaseAccess] = useState(isAdmin);
     const [sharedWith, setSharedWith] = useState([]);
     const [showcaseShareOpen, setShowcaseShareOpen] = useState(false);
+    const [scMenuOpen, setScMenuOpen] = useState(false);
+    const [scRemoveOpen, setScRemoveOpen] = useState(false);
     const [scShareQuery, setScShareQuery] = useState('');
     const [scShareResults, setScShareResults] = useState([]);
     const [scShareSearching, setScShareSearching] = useState(false);
@@ -514,6 +516,7 @@ const AdminWorkLists = () => {
                     subtitle="Your lists, tasks and team progress."
                     icon={ListChecks}
                     className="mb-5"
+                    actionsClassName="w-full lg:flex-1 lg:min-w-0"
                     actions={
                         <>
                             <div className="relative w-full sm:flex-1">
@@ -576,13 +579,34 @@ const AdminWorkLists = () => {
                             <div className="flex items-center gap-2">
                                 {showcaseLoading && <span className="text-xs font-semibold text-gray-400">Loading...</span>}
                                 {isAdmin && (
-                                    <button
-                                        type="button"
-                                        onClick={openShowcaseShare}
-                                        className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-black text-white shadow-lg shadow-blue-500/20 transition-all hover:bg-blue-700 active:scale-95"
-                                    >
-                                        <UserPlus className="h-3.5 w-3.5" /> Add user
-                                    </button>
+                                    <div className="relative">
+                                        <button
+                                            type="button"
+                                            aria-label="Showcase menu"
+                                            onClick={() => setScMenuOpen(open => !open)}
+                                            className="rounded-full p-2 text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10"
+                                        >
+                                            <MoreVertical className="h-5 w-5" />
+                                        </button>
+                                        {scMenuOpen && (
+                                            <div className="absolute right-0 top-10 z-30 w-44 overflow-hidden rounded-xl border border-gray-100 bg-white py-1 shadow-xl dark:border-white/10 dark:bg-gray-900">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => { setScMenuOpen(false); openShowcaseShare(); }}
+                                                    className="w-full px-4 py-2.5 text-left text-sm font-semibold text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10"
+                                                >
+                                                    Add user
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => { setScMenuOpen(false); setScRemoveOpen(true); }}
+                                                    className="w-full px-4 py-2.5 text-left text-sm font-semibold text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-500/10"
+                                                >
+                                                    Remove user
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
                                 )}
                             </div>
                         </div>
@@ -1110,6 +1134,46 @@ const AdminWorkLists = () => {
                         </div>
                         <div className="mt-4 flex justify-end">
                             <button onClick={closeShowcaseShare} className="rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-bold text-gray-600 dark:border-white/10 dark:text-white/70">Done</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {scRemoveOpen && (
+                <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onMouseDown={() => setScRemoveOpen(false)}>
+                    <div onMouseDown={event => event.stopPropagation()} className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl dark:bg-gray-900">
+                        <div className="mb-5 flex items-center justify-between">
+                            <div>
+                                <p className="text-xs font-black uppercase tracking-[0.18em] text-orange-600">Remove User</p>
+                                <h2 className="mt-1 text-xl font-black text-gray-900 dark:text-white">List se user remove karein</h2>
+                            </div>
+                            <button onClick={() => setScRemoveOpen(false)} className="rounded-xl p-2 text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10"><X className="h-5 w-5" /></button>
+                        </div>
+                        <div className="max-h-64 overflow-y-auto">
+                            {sharedWith.length === 0 ? (
+                                <p className="py-4 text-center text-sm text-gray-400">Koi user share nahi hai.</p>
+                            ) : sharedWith.map(member => {
+                                const memberId = member._id || member;
+                                return (
+                                    <div key={memberId} className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-red-50 dark:hover:bg-red-500/10">
+                                        <ProfileAvatar src={member.photo} name={member.name || 'User'} size="sm" border="border border-primary/30" />
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-sm font-bold text-gray-900 dark:text-white">{member.name || 'User'}</p>
+                                            <p className="truncate text-xs text-gray-400">{memberLabel(member)} · {member.role}</p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => removeShowcaseUser(memberId)}
+                                            className="inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-black text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400"
+                                        >
+                                            <UserMinus className="h-3.5 w-3.5" /> Remove
+                                        </button>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                        <div className="mt-4 flex justify-end">
+                            <button onClick={() => setScRemoveOpen(false)} className="rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-bold text-gray-600 dark:border-white/10 dark:text-white/70">Done</button>
                         </div>
                     </div>
                 </div>

@@ -6,6 +6,7 @@ const PageHeader = ({
     subtitle,
     icon: Icon,
     actions,
+    actionsClassName = '',
     className = '',
     children,
 }) => (
@@ -40,7 +41,7 @@ const PageHeader = ({
             </div>
 
             {actions && (
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">{actions}</div>
+                <div className={`flex flex-col gap-2 sm:flex-row sm:items-center ${actionsClassName}`}>{actions}</div>
             )}
         </div>
 

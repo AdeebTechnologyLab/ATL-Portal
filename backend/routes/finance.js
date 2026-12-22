@@ -42,7 +42,7 @@ const projectData = (project, linkedTotals = {}) => {
         purchases,
         clientReceived,
         purchaseCost,
-        status: developerTotal > 0 && developerDue === 0 ? 'completed' : 'processing',
+        status: clientTotal > 0 && clientDue === 0 && developerDue === 0 ? 'completed' : 'processing',
         metrics: {
             developerTotal,
             developerPaid,
@@ -181,10 +181,13 @@ router.get('/projects', async (req, res) => {
             }
             return totals;
         }, {});
-        res.json({
-            success: true,
-            data: projects.map(project => projectData(project, totalsByProject[String(project._id)] || { income: 0, expense: 0, teamExpense: 0, companyExpense: 0, teamMembers: {}, companies: {} }))
-        });
+        const data = projects.map(project => projectData(project, totalsByProject[String(project._id)] || { income: 0, expense: 0, teamExpense: 0, companyExpense: 0, teamMembers: {}, companies: {} }));
+        const completedIds = data.filter((derived, index) => derived.status === 'completed' && projects[index].status !== 'completed').map(derived => derived._id);
+        if (completedIds.length) {
+            FinanceProject.updateMany({ _id: { $in: completedIds }, completionDate: null }, { $set: { status: 'completed', completionDate: new Date() } }).catch(() => {});
+            FinanceProject.updateMany({ _id: { $in: completedIds }, completionDate: { $ne: null } }, { $set: { status: 'completed' } }).catch(() => {});
+        }
+        res.json({ success: true, data });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
     }
