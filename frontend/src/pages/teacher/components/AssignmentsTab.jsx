@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { FileText, Plus, Calendar, MoreHorizontal, Users, RefreshCw, CheckCircle, Clock, X, Upload, Edit2, Search, Trash2, Eye } from 'lucide-react';
-import api, { assignmentAPI } from '../../../services/api';
+import { FileText, Plus, Calendar, MoreHorizontal, Users, RefreshCw, CheckCircle, Clock, X, Upload, Edit2, Search, Trash2, Eye, UserCheck } from 'lucide-react';
+import api, { assignmentAPI, internProjectAPI } from '../../../services/api';
 import Modal from '../../../components/ui/Modal';
 import Badge from '../../../components/ui/Badge';
 import Loader, { ButtonLoader } from '../../../components/ui/Loader';
@@ -63,10 +63,69 @@ const AssignmentsTab = ({ course, students }) => { // Accept students prop
         dueDate: '',
         publishDate: '', // Scheduling time
         totalMarks: 100,
-        assignTo: 'all', // all | selected | none
+        assignTo: 'none', // all | selected | none — submit par automatically decide hota hai
         assignedUsers: [] // Array of student IDs
     });
     const [isCreating, setIsCreating] = useState(false);
+
+    // Admin "Project List" se suggestions — course se match hoti category ke details
+    const [internProjects, setInternProjects] = useState([]);
+    useEffect(() => {
+        internProjectAPI.getAll()
+            .then(res => setInternProjects(res.data.data || []))
+            .catch(() => setInternProjects([])); // access na ho to chup chaap ignore
+    }, []);
+
+    const normalize = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+    const courseTitle = normalize(course?.title || course?.name);
+
+    // Har project × category × instance ka detail item banao
+    const adminDetailItems = internProjects.flatMap(project =>
+        (project.categories || []).flatMap(category => {
+            const count = Math.max(1, project.counts?.[category] || 1);
+            // Course title mein category ka naam milta hai? (e.g. "AI & ML" in "…AI & ML")
+            const categoryMatch = courseTitle && courseTitle.includes(normalize(category));
+            return Array.from({ length: count }, (_, instance) => {
+                const linkKey = instance === 0 ? category : `${category}#${instance}`;
+                const info = project.details?.[linkKey] || {};
+                return {
+                    id: `${project._id}-${linkKey}`,
+                    project,
+                    category,
+                    linkKey,
+                    categoryMatch,
+                    title: info.title || '',
+                    description: info.description || ''
+                };
+            });
+        })
+    );
+
+    const projectSuggestions = (() => {
+        const query = newAssignment.title.trim();
+        let items = adminDetailItems;
+        if (query) {
+            // Type karo to title se filter, warna sirf course-se-match wali categories
+            items = items.filter(item =>
+                matchesTitleSearch(item.title || item.project.title, query) ||
+                matchesTitleSearch(item.project.title, query)
+            );
+        } else {
+            items = items.filter(item => item.categoryMatch && item.title);
+        }
+        // Category-match wale pehle, phir title query wale — max 6
+        items.sort((a, b) => Number(b.categoryMatch) - Number(a.categoryMatch));
+        return items.slice(0, 6);
+    })();
+
+    // Click karo to uska data form mein auto-fill ho jaye
+    const applyProjectSuggestion = (item) => {
+        setNewAssignment(prev => ({
+            ...prev,
+            title: item.title || item.project.title || prev.title,
+            description: item.description || item.project.description || prev.description
+        }));
+    };
 
     // Grading State
     const [gradeMarks, setGradeMarks] = useState('');
@@ -117,8 +176,12 @@ const AssignmentsTab = ({ course, students }) => { // Accept students prop
         e.preventDefault();
         setIsCreating(true);
         try {
+            const assignedUsers = newAssignment.assignedUsers || [];
             await assignmentAPI.create({
                 ...newAssignment,
+                // Koi student select nahi → Draft; warna selected students
+                assignTo: assignedUsers.length ? 'selected' : 'none',
+                assignedUsers,
                 courseId: course._id,
             });
             await fetchAssignments();
@@ -129,7 +192,7 @@ const AssignmentsTab = ({ course, students }) => { // Accept students prop
                 dueDate: '',
                 publishDate: '',
                 totalMarks: 100,
-                assignTo: 'all',
+                assignTo: 'none',
                 assignedUsers: []
             });
             alert('Assignment created successfully!');
@@ -752,8 +815,41 @@ const AssignmentsTab = ({ course, students }) => { // Accept students prop
                             placeholder="Write assignment instructions — bold, lists, links, headings…"
                             minHeight="200px"
                         />
+                        {/* Admin Project List se suggestions — Description box ke neeche */}
+                        {projectSuggestions.length > 0 && (
+                            <div className="mt-2 overflow-hidden rounded-xl border border-primary/20 bg-primary/5">
+                                <div className="max-h-40 overflow-y-auto p-1.5">
+                                    {projectSuggestions.map(item => (
+                                        <button
+                                            key={item.id}
+                                            type="button"
+                                            onClick={() => applyProjectSuggestion(item)}
+                                            className="flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-white dark:hover:bg-slate-800"
+                                        >
+                                            <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                                            <span className="min-w-0 flex-1">
+                                                <span className="flex items-center gap-1.5">
+                                                    <span className="truncate text-xs font-black text-gray-800 dark:text-white">
+                                                        {item.title || item.project.title}
+                                                    </span>
+                                                    <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-primary">
+                                                        {item.category}
+                                                    </span>
+                                                </span>
+                                                {(item.description || item.project.description) && (
+                                                    <span className="mt-0.5 block line-clamp-1 text-[10px] font-medium text-gray-400">
+                                                        {item.description || item.project.description}
+                                                    </span>
+                                                )}
+                                            </span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
+                    {/* Due Date + Total Marks + Publish At — ek hi row */}
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-1">Due Date</label>
                             <input
@@ -774,59 +870,34 @@ const AssignmentsTab = ({ course, students }) => { // Accept students prop
                                 required
                             />
                         </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                Publish At (Schedule) - Optional
+                            </label>
+                            <input
+                                type="datetime-local"
+                                value={newAssignment.publishDate}
+                                onChange={(e) => setNewAssignment({ ...newAssignment, publishDate: e.target.value })}
+                                className="w-full px-4 py-2 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-primary/20"
+                            />
+                            <p className="text-[10px] text-gray-400 mt-1 uppercase font-bold tracking-tighter italic">Leave empty to publish immediately</p>
+                        </div>
                     </div>
 
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Publish At (Schedule) - Optional
-                        </label>
-                        <input
-                            type="datetime-local"
-                            value={newAssignment.publishDate}
-                            onChange={(e) => setNewAssignment({ ...newAssignment, publishDate: e.target.value })}
-                            className="w-full px-4 py-2 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-primary/20"
-                        />
-                        <p className="text-[10px] text-gray-400 mt-1 uppercase font-bold tracking-tighter italic">Leave empty to publish immediately</p>
-                    </div>
-
-                    {/* Assign To Section */}
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Assign To</label>
-                        <div className="flex gap-4 mb-3">
-                            <label className="flex items-center gap-2 cursor-pointer">
-                                <input
-                                    type="radio"
-                                    name="assignTo"
-                                    checked={newAssignment.assignTo === 'all'}
-                                    onChange={() => setNewAssignment({ ...newAssignment, assignTo: 'all', assignedUsers: [] })}
-                                    className="text-primary focus:ring-primary"
-                                />
-                                <span className="text-sm text-gray-600">All Students</span>
-                            </label>
-                            <label className="flex items-center gap-2 cursor-pointer">
-                                <input
-                                    type="radio"
-                                    name="assignTo"
-                                    checked={newAssignment.assignTo === 'none'}
-                                    onChange={() => setNewAssignment({ ...newAssignment, assignTo: 'none', assignedUsers: [] })}
-                                    className="text-primary focus:ring-primary"
-                                />
-                                <span className="text-sm text-gray-600 italic">None (Draft)</span>
-                            </label>
-                            <label className="flex items-center gap-2 cursor-pointer">
-                                <input
-                                    type="radio"
-                                    name="assignTo"
-                                    checked={newAssignment.assignTo === 'selected'}
-                                    onChange={() => setNewAssignment({ ...newAssignment, assignTo: 'selected' })}
-                                    className="text-primary focus:ring-primary"
-                                />
-                                <span className="text-sm text-gray-600">Selected Students</span>
-                            </label>
+                    {/* ── Assign To Section — sirf student list; koi select nahi to Draft ── */}
+                    <div className="rounded-2xl border border-gray-100 bg-gray-50/60 p-3 dark:border-slate-700 dark:bg-slate-800/40">
+                        <div className="mb-2.5 flex items-center justify-between gap-2">
+                            <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-gray-400">
+                                <Users className="h-3.5 w-3.5 text-primary" /> Assign To
+                            </p>
+                            {newAssignment.assignedUsers?.length > 0 && (
+                                <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-primary">
+                                    {newAssignment.assignedUsers.length} selected
+                                </span>
+                            )}
                         </div>
 
-                        {newAssignment.assignTo === 'selected' && (
-                            <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
+                        <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
                                 {/* Search & Controls */}
                                 <div className="flex gap-2">
                                     <div className="relative flex-1">
@@ -916,7 +987,6 @@ const AssignmentsTab = ({ course, students }) => { // Accept students prop
                                     </span>
                                 </div>
                             </div>
-                        )}
                     </div>
 
                     <div className="flex justify-end gap-3 pt-4">
@@ -933,7 +1003,7 @@ const AssignmentsTab = ({ course, students }) => { // Accept students prop
                             className="px-6 py-2.5 bg-primary hover:bg-primary text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-primary/10 flex items-center gap-2"
                         >
                             {isCreating ? <ButtonLoader /> : <Plus className="w-4 h-4" />}
-                            Create {itemLabel}
+                            {isProjectCourse ? 'Assign Project' : `Create ${itemLabel}`}
                         </button>
                     </div>
                 </form>

@@ -626,7 +626,7 @@ const TeacherCourses = ({ isDashboard = false, initialSearchMode = 'courses' }) 
                                 placeholder="Search student by name, roll no, or email..."
                                 value={studentSearchQuery}
                                 onChange={(e) => setStudentSearchQuery(e.target.value)}
-                                className="bg-transparent border-none outline-none w-full text-gray-700 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 font-medium"
+                                className="bg-transparent border-none outline-none focus:outline-none focus:shadow-none w-full text-gray-700 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 font-medium"
                                 autoFocus
                             />
                             {studentSearchQuery && (

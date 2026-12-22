@@ -4,11 +4,11 @@ const InternProject = require('../models/InternProject');
 const { protect } = require('../middleware/auth');
 const { requireScreenAccess } = require('../middleware/screenAccess');
 
-// Admin always allowed; teacher only if assigned 'intern_project_list'
-router.use(protect, requireScreenAccess('intern_project_list'));
-
-// Get all intern projects (newest first)
-router.get('/', async (req, res) => {
+// Get all intern projects (newest first) — admin + teachers (read only)
+router.get('/', protect, async (req, res) => {
+    if (!['admin', 'teacher'].includes(req.user.role)) {
+        return res.status(403).json({ success: false, message: 'Access denied.' });
+    }
     try {
         const projects = await InternProject.find().sort({ createdAt: -1 });
         res.json({ success: true, data: projects });
@@ -16,6 +16,9 @@ router.get('/', async (req, res) => {
         res.status(500).json({ success: false, message: err.message });
     }
 });
+
+// Mutations: admin always; teacher only if assigned 'intern_project_list'
+router.use(protect, requireScreenAccess('intern_project_list'));
 
 // Create intern project
 router.post('/', async (req, res) => {

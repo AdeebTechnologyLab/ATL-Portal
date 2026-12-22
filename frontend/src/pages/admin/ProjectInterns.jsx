@@ -7,7 +7,7 @@ import AssignScreenButton from '../../components/admin/AssignScreenButton';
 import { internProjectAPI } from '../../services/api';
 import { showToast } from '../../utils/customToast';
 
-const CATEGORIES = ['Website', 'UI/UX', 'Mobile App', 'WebApp', 'Software', 'Graphic', 'Video', 'Extension', 'Python', 'AI&ML', 'SEO', 'Testing'];
+const DEFAULT_CATEGORIES = ['Website', 'UI/UX', 'Mobile App', 'WebApp', 'Software', 'Graphic', 'Video', 'Extension', 'Python', 'AI & ML', 'SEO', 'Testing'];
 
 // Icon per category for filter chips
 const CATEGORY_ICONS = {
@@ -20,7 +20,7 @@ const CATEGORY_ICONS = {
     'Video': Video,
     'Extension': Puzzle,
     'Python': Terminal,
-    'AI&ML': Brain,
+    'AI & ML': Brain,
     'SEO': Search,
     'Testing': Bug
 };
@@ -35,7 +35,7 @@ const STATUS_META = {
 const STATUS_ORDER = ['waiting', 'processing', 'pending', 'completed'];
 const STATUS_INACTIVE = 'border-gray-200 bg-white text-gray-500 hover:border-gray-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400';
 
-const selectedOf = (counts) => CATEGORIES.filter(category => (counts[category] || 0) > 0);
+const selectedOf = (counts, categories) => categories.filter(category => (counts[category] || 0) > 0);
 
 const ProjectInterns = () => {
     const [open, setOpen] = useState(false);
@@ -47,6 +47,16 @@ const ProjectInterns = () => {
     const [categoryFilter, setCategoryFilter] = useState('all');
     const [detail, setDetail] = useState(null); // { entryId, linkKey, label, title, description }
     const [detailSaving, setDetailSaving] = useState(false);
+    const [customCategories, setCustomCategories] = useState([]); // user-added categories
+    const [newCategory, setNewCategory] = useState('');
+
+    // Default + custom + jo categories pehle se kisi project mein save ho chuki hain
+    const availableCategories = (() => {
+        const set = new Set(DEFAULT_CATEGORIES);
+        customCategories.forEach(category => set.add(category));
+        entries.forEach(entry => (entry.categories || []).forEach(category => set.add(category)));
+        return [...set];
+    })();
 
     const loadEntries = async () => {
         try {
@@ -77,7 +87,22 @@ const ProjectInterns = () => {
     const openNew = () => {
         setForm({ title: '', description: '', counts: {} });
         setEditingId(null);
+        setNewCategory('');
         setOpen(true);
+    };
+
+    // Naya custom category add karo
+    const addCategory = () => {
+        const name = newCategory.trim();
+        if (!name) return;
+        if (availableCategories.some(category => category.toLowerCase() === name.toLowerCase())) {
+            showToast.error('Exists', 'Yeh category pehle se maujood hai');
+            return;
+        }
+        setCustomCategories(prev => [...prev, name]);
+        setForm(prev => ({ ...prev, counts: { ...prev.counts, [name]: 1 } }));
+        setNewCategory('');
+        showToast.success('Added', `"${name}" category added`);
     };
 
     const openEdit = (entry) => {
@@ -98,7 +123,7 @@ const ProjectInterns = () => {
     };
 
     const save = async () => {
-        const categories = selectedOf(form.counts);
+        const categories = selectedOf(form.counts, availableCategories);
         if (!form.title.trim() || !categories.length) return;
         setSaving(true);
         try {
@@ -125,29 +150,12 @@ const ProjectInterns = () => {
         }
     };
 
-    const allSelected = CATEGORIES.every(category => (form.counts[category] || 0) > 0);
+    const allSelected = availableCategories.every(category => (form.counts[category] || 0) > 0);
 
     // Table filter: show only projects that include the selected category
     const filteredEntries = categoryFilter === 'all'
         ? entries
         : entries.filter(entry => (entry.categories || []).includes(categoryFilter));
-
-    const addEntryLink = async (entryId, linkKey, type) => {
-        const label = type === 'github' ? 'GitHub' : 'Live';
-        const url = prompt(`${label} URL for ${linkKey}:`);
-        if (!url || !url.trim()) return;
-        try {
-            const entry = entries.find(item => item._id === entryId);
-            const links = {
-                ...(entry?.links || {}),
-                [linkKey]: { ...((entry?.links || {})[linkKey] || {}), [type]: url.trim() }
-            };
-            await internProjectAPI.update(entryId, { links });
-            loadEntries();
-        } catch (err) {
-            showToast.error('Error', err.response?.data?.message || 'Failed to save link');
-        }
-    };
 
     // Open dialog to add/edit this category's own title + description
     const openDetail = (entry, linkKey, label) => {
@@ -230,7 +238,7 @@ const ProjectInterns = () => {
                                     <Layers className="h-3.5 w-3.5" />
                                     All Categories ({entries.length})
                                 </button>
-                                {CATEGORIES.map(category => {
+                                {availableCategories.map(category => {
                                     const count = entries.filter(entry => (entry.categories || []).includes(category)).length;
                                     if (!count) return null;
                                     const active = categoryFilter === category;
@@ -262,7 +270,6 @@ const ProjectInterns = () => {
                                     <tr className="text-[10px] font-black uppercase tracking-wider">
                                         <th className="px-4 py-3">#</th>
                                         <th className="px-4 py-3">Title</th>
-                                        <th className="px-4 py-3">Description</th>
                                         <th className="px-4 py-3">Categories</th>
                                         <th className="px-4 py-3 text-right">Actions</th>
                                     </tr>
@@ -272,9 +279,6 @@ const ProjectInterns = () => {
                                         <tr key={entry._id} className="hover:bg-gray-50 dark:hover:bg-slate-800/60">
                                             <td className="px-4 py-3 text-xs font-bold text-gray-400">{index + 1}</td>
                                             <td className="whitespace-nowrap px-4 py-3 font-black text-gray-900 dark:text-white">{entry.title}</td>
-                                            <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400">
-                                                <p className="line-clamp-2 max-w-xs break-words sm:max-w-md">{entry.description}</p>
-                                            </td>
                                             <td className="px-4 py-3">
                                                 <div className="flex flex-wrap gap-2">
                                                     {entry.categories.flatMap(category => {
@@ -289,7 +293,6 @@ const ProjectInterns = () => {
                                                             const info = entry.details?.[linkKey] || {};
                                                             const status = STATUS_META[info.status] ? info.status : 'waiting';
                                                             const meta = STATUS_META[status];
-                                                            const hasData = Boolean(info.title || info.description);
                                                             const StatusIcon = meta.Icon;
                                                             return (
                                                                 <div
@@ -313,27 +316,29 @@ const ProjectInterns = () => {
                                                                     {info.title && (
                                                                         <p className="mt-1 truncate text-[10px] font-black text-gray-800 dark:text-white">{info.title}</p>
                                                                     )}
-                                                                    {info.description && (
-                                                                        <p className="mt-0.5 line-clamp-2 text-[9px] font-medium leading-snug text-gray-400">{info.description}</p>
-                                                                    )}
-                                                                    {hasData && (
+                                                                    {/* Link sirf tabhi dikhao jab uska URL add ho chuka ho */}
+                                                                    {(githubLink || liveLink) && (
                                                                         <div className="mt-1.5 flex gap-1">
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={event => { event.stopPropagation(); githubLink ? window.open(githubLink, '_blank', 'noopener,noreferrer') : addEntryLink(entry._id, linkKey, 'github'); }}
-                                                                                title={githubLink || 'Add GitHub URL'}
-                                                                                className="rounded-md bg-slate-900 px-2 py-1 text-[9px] font-black text-white transition-colors hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600"
-                                                                            >
-                                                                                Github
-                                                                            </button>
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={event => { event.stopPropagation(); liveLink ? window.open(liveLink, '_blank', 'noopener,noreferrer') : addEntryLink(entry._id, linkKey, 'live'); }}
-                                                                                title={liveLink || 'Add Live URL'}
-                                                                                className="rounded-md bg-emerald-600 px-2 py-1 text-[9px] font-black text-white transition-colors hover:bg-emerald-500"
-                                                                            >
-                                                                                Live
-                                                                            </button>
+                                                                            {githubLink && (
+                                                                                <button
+                                                                                    type="button"
+                                                                                    onClick={event => { event.stopPropagation(); window.open(githubLink, '_blank', 'noopener,noreferrer'); }}
+                                                                                    title={githubLink}
+                                                                                    className="rounded-md bg-slate-900 px-2 py-1 text-[9px] font-black text-white transition-colors hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600"
+                                                                                >
+                                                                                    Github
+                                                                                </button>
+                                                                            )}
+                                                                            {liveLink && (
+                                                                                <button
+                                                                                    type="button"
+                                                                                    onClick={event => { event.stopPropagation(); window.open(liveLink, '_blank', 'noopener,noreferrer'); }}
+                                                                                    title={liveLink}
+                                                                                    className="rounded-md bg-emerald-600 px-2 py-1 text-[9px] font-black text-white transition-colors hover:bg-emerald-500"
+                                                                                >
+                                                                                    Live
+                                                                                </button>
+                                                                            )}
                                                                         </div>
                                                                     )}
                                                                 </div>
@@ -392,29 +397,37 @@ const ProjectInterns = () => {
                     </div>
 
                     <div>
-                        <label className="mb-1.5 block text-[10px] font-black uppercase tracking-wider text-gray-400">Description</label>
-                        <textarea
-                            value={form.description}
-                            onChange={event => setForm(prev => ({ ...prev, description: event.target.value }))}
-                            placeholder="Task description..."
-                            rows={3}
-                            className="w-full resize-none rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-bold outline-none focus:border-primary dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                        />
-                    </div>
-
-                    <div>
                         <div className="mb-2 flex items-center justify-between">
                             <label className="block text-[10px] font-black uppercase tracking-wider text-gray-400">Categories</label>
                             <button
                                 type="button"
-                                onClick={() => setForm(prev => ({ ...prev, counts: allSelected ? {} : Object.fromEntries(CATEGORIES.map(category => [category, 1])) }))}
+                                onClick={() => setForm(prev => ({ ...prev, counts: allSelected ? {} : Object.fromEntries(availableCategories.map(category => [category, 1])) }))}
                                 className="rounded-lg bg-primary/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-primary transition-colors hover:bg-primary/20"
                             >
                                 {allSelected ? 'Clear All' : 'Select All'}
                             </button>
                         </div>
+
+                        {/* Naya category add karo */}
+                        <div className="mb-2 flex gap-2">
+                            <input
+                                value={newCategory}
+                                onChange={event => setNewCategory(event.target.value)}
+                                onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addCategory(); } }}
+                                placeholder="New category name..."
+                                className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-primary dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                            />
+                            <button
+                                type="button"
+                                onClick={addCategory}
+                                disabled={!newCategory.trim()}
+                                className="flex shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-[10px] font-black uppercase tracking-wider text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                                <Plus className="h-3.5 w-3.5" /> Add Category
+                            </button>
+                        </div>
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                            {CATEGORIES.map(category => {
+                            {availableCategories.map(category => {
                                 const count = form.counts[category] || 0;
                                 const checked = count > 0;
                                 return (
@@ -452,7 +465,7 @@ const ProjectInterns = () => {
                         <button onClick={() => { setOpen(false); setEditingId(null); }} className="rounded-xl border border-gray-200 px-4 py-2.5 text-xs font-black text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Cancel</button>
                         <button
                             onClick={save}
-                            disabled={saving || !form.title.trim() || !selectedOf(form.counts).length}
+                            disabled={saving || !form.title.trim() || !selectedOf(form.counts, availableCategories).length}
                             className="rounded-xl bg-primary px-5 py-2.5 text-xs font-black text-white disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             {saving ? 'Saving...' : 'Save'}

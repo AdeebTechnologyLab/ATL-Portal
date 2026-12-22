@@ -338,7 +338,7 @@ const HeaderSearchBar = ({ className = '' }) => {
                                     : role === 'job' ? t('layout.searchJobs')
                                         : t('layout.searchUsers')
                         }
-                        className={`min-w-0 flex-1 bg-transparent border-none outline-none text-xs sm:text-sm ${isDark ? 'text-white placeholder:text-white/40' : 'text-gray-700 placeholder:text-gray-400'}`}
+                        className={`min-w-0 flex-1 bg-transparent border-none outline-none focus:outline-none focus-visible:outline-none focus:shadow-none focus-visible:shadow-none ring-0 focus:ring-0 focus-visible:ring-0 text-xs sm:text-sm ${isDark ? 'text-white placeholder:text-white/40' : 'text-gray-700 placeholder:text-gray-400'}`}
                     />
                     {query && (
                         <button
