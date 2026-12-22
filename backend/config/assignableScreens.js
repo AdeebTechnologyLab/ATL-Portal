@@ -15,6 +15,7 @@ const ASSIGNABLE_SCREENS = [
     { id: 'job_management', name: 'Job Management', route: '/admin/jobs', icon: 'Users' },
     { id: 'job_chat', name: 'Job Chat', route: '/admin/job-chat', icon: 'MessageSquare' },
     { id: 'registration_pages', name: 'Registration Pages', route: '/admin/registration-pages', icon: 'FileText' },
+    { id: 'intern_project_list', name: 'Project List', route: '/admin/project-interns', icon: 'FolderOpen' },
 ];
 
 module.exports = ASSIGNABLE_SCREENS;

@@ -257,6 +257,7 @@ const AppRoutes = () => {
         <Route path="assigned/job_management" element={<JobsManagement />} />
         <Route path="assigned/job_chat" element={<JobChat />} />
         <Route path="assigned/registration_pages" element={<RegistrationPages />} />
+        <Route path="assigned/intern_project_list" element={<ProjectInterns />} />
       </Route>
 
       {/* Student Routes */}

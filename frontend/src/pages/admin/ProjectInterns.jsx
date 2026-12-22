@@ -1,18 +1,66 @@
-import { useState } from 'react';
-import { Users, UserPlus, Plus, Minus, Check, Pencil, Trash2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Users, UserPlus, Plus, Minus, Check, Pencil, Trash2, Loader2, Filter, Hourglass, Clock, CheckCircle2, Github, Globe, Palette, Smartphone, AppWindow, Monitor, Code, Image, Video, Puzzle, Terminal, Brain, Search, Bug, Layers } from 'lucide-react';
 import PageHeader from '../../components/shared/PageHeader';
 import Reveal from '../../components/shared/Reveal';
 import Modal from '../../components/ui/Modal';
+import AssignScreenButton from '../../components/admin/AssignScreenButton';
+import { internProjectAPI } from '../../services/api';
+import { showToast } from '../../utils/customToast';
 
 const CATEGORIES = ['Website', 'UI/UX', 'Mobile App', 'WebApp', 'Software', 'Graphic', 'Video', 'Extension', 'Python', 'AI&ML', 'SEO', 'Testing'];
+
+// Icon per category for filter chips
+const CATEGORY_ICONS = {
+    'Website': Globe,
+    'UI/UX': Palette,
+    'Mobile App': Smartphone,
+    'WebApp': AppWindow,
+    'Software': Code,
+    'Graphic': Image,
+    'Video': Video,
+    'Extension': Puzzle,
+    'Python': Terminal,
+    'AI&ML': Brain,
+    'SEO': Search,
+    'Testing': Bug
+};
+
+// Status flow: waiting (not started) -> processing -> pending -> completed
+const STATUS_META = {
+    waiting: { label: 'Waiting', Icon: Hourglass, chip: 'bg-gray-100 text-gray-500 dark:bg-slate-700 dark:text-slate-300', active: 'border-gray-400 bg-gray-100 text-gray-600 dark:border-gray-500 dark:bg-gray-500/15 dark:text-gray-300', spin: false },
+    processing: { label: 'Processing', Icon: Loader2, chip: 'bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-300', active: 'border-blue-500 bg-blue-100 text-blue-600 dark:border-blue-400 dark:bg-blue-500/15 dark:text-blue-300', spin: true },
+    pending: { label: 'Pending', Icon: Clock, chip: 'bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-300', active: 'border-amber-500 bg-amber-100 text-amber-600 dark:border-amber-400 dark:bg-amber-500/15 dark:text-amber-300', spin: false },
+    completed: { label: 'Completed', Icon: CheckCircle2, chip: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-300', active: 'border-emerald-500 bg-emerald-100 text-emerald-600 dark:border-emerald-400 dark:bg-emerald-500/15 dark:text-emerald-300', spin: false }
+};
+const STATUS_ORDER = ['waiting', 'processing', 'pending', 'completed'];
+const STATUS_INACTIVE = 'border-gray-200 bg-white text-gray-500 hover:border-gray-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400';
 
 const selectedOf = (counts) => CATEGORIES.filter(category => (counts[category] || 0) > 0);
 
 const ProjectInterns = () => {
     const [open, setOpen] = useState(false);
     const [entries, setEntries] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
     const [form, setForm] = useState({ title: '', description: '', counts: {} });
     const [editingId, setEditingId] = useState(null);
+    const [categoryFilter, setCategoryFilter] = useState('all');
+    const [detail, setDetail] = useState(null); // { entryId, linkKey, label, title, description }
+    const [detailSaving, setDetailSaving] = useState(false);
+
+    const loadEntries = async () => {
+        try {
+            const res = await internProjectAPI.getAll();
+            setEntries(res.data.data || []);
+        } catch (err) {
+            console.error('Error loading projects:', err);
+            showToast.error('Error', err.response?.data?.message || 'Failed to load projects');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => { loadEntries(); }, []);
 
     const toggleCategory = (category) => {
         setForm(prev => ({
@@ -33,39 +81,115 @@ const ProjectInterns = () => {
     };
 
     const openEdit = (entry) => {
-        setForm({ title: entry.title, description: entry.description || '', counts: { ...entry.counts } });
-        setEditingId(entry.id);
+        setForm({ title: entry.title, description: entry.description || '', counts: { ...(entry.counts || {}) } });
+        setEditingId(entry._id);
         setOpen(true);
     };
 
-    const removeEntry = (id) => {
+    const removeEntry = async (id) => {
         if (!window.confirm('Delete this project?')) return;
-        setEntries(prev => prev.filter(entry => entry.id !== id));
+        try {
+            await internProjectAPI.delete(id);
+            showToast.success('Success', 'Project deleted');
+            loadEntries();
+        } catch (err) {
+            showToast.error('Error', err.response?.data?.message || 'Failed to delete project');
+        }
     };
 
-    const save = () => {
+    const save = async () => {
         const categories = selectedOf(form.counts);
         if (!form.title.trim() || !categories.length) return;
-        if (editingId) {
-            setEntries(prev => prev.map(entry => entry.id === editingId
-                ? { ...entry, title: form.title, description: form.description, counts: { ...form.counts }, categories }
-                : entry));
-        } else {
-            setEntries(prev => [{ id: Date.now(), title: form.title, description: form.description, counts: { ...form.counts }, categories }, ...prev]);
+        setSaving(true);
+        try {
+            const payload = {
+                title: form.title.trim(),
+                description: form.description,
+                counts: { ...form.counts },
+                categories
+            };
+            if (editingId) {
+                await internProjectAPI.update(editingId, payload);
+                showToast.success('Success', 'Project updated');
+            } else {
+                await internProjectAPI.create(payload);
+                showToast.success('Success', 'Project saved permanently');
+            }
+            setOpen(false);
+            setEditingId(null);
+            loadEntries();
+        } catch (err) {
+            showToast.error('Error', err.response?.data?.message || 'Failed to save project');
+        } finally {
+            setSaving(false);
         }
-        setOpen(false);
-        setEditingId(null);
     };
 
     const allSelected = CATEGORIES.every(category => (form.counts[category] || 0) > 0);
 
-    const addEntryLink = (entryId, category, type) => {
+    // Table filter: show only projects that include the selected category
+    const filteredEntries = categoryFilter === 'all'
+        ? entries
+        : entries.filter(entry => (entry.categories || []).includes(categoryFilter));
+
+    const addEntryLink = async (entryId, linkKey, type) => {
         const label = type === 'github' ? 'GitHub' : 'Live';
-        const url = prompt(`${label} URL for ${category}:`);
+        const url = prompt(`${label} URL for ${linkKey}:`);
         if (!url || !url.trim()) return;
-        setEntries(prev => prev.map(entry => entry.id === entryId
-            ? { ...entry, links: { ...(entry.links || {}), [category]: { ...((entry.links || {})[category] || {}), [type]: url.trim() } } }
-            : entry));
+        try {
+            const entry = entries.find(item => item._id === entryId);
+            const links = {
+                ...(entry?.links || {}),
+                [linkKey]: { ...((entry?.links || {})[linkKey] || {}), [type]: url.trim() }
+            };
+            await internProjectAPI.update(entryId, { links });
+            loadEntries();
+        } catch (err) {
+            showToast.error('Error', err.response?.data?.message || 'Failed to save link');
+        }
+    };
+
+    // Open dialog to add/edit this category's own title + description
+    const openDetail = (entry, linkKey, label) => {
+        const saved = entry.details?.[linkKey] || {};
+        const savedLinks = entry.links?.[linkKey] || {};
+        setDetail({
+            entryId: entry._id,
+            linkKey,
+            label,
+            title: saved.title || '',
+            description: saved.description || '',
+            status: saved.status || 'waiting',
+            github: savedLinks.github || '',
+            live: savedLinks.live || ''
+        });
+    };
+
+    const saveDetail = async () => {
+        if (!detail) return;
+        setDetailSaving(true);
+        try {
+            const entry = entries.find(item => item._id === detail.entryId);
+            const nextDetails = {
+                ...(entry?.details || {}),
+                [detail.linkKey]: { title: detail.title.trim(), description: detail.description, status: detail.status || 'waiting' }
+            };
+            const nextLinks = {
+                ...(entry?.links || {}),
+                [detail.linkKey]: {
+                    github: detail.github.trim(),
+                    live: detail.live.trim()
+                }
+            };
+            await internProjectAPI.update(detail.entryId, { details: nextDetails, links: nextLinks });
+            showToast.success('Success', 'Details saved');
+            setDetail(null);
+            loadEntries();
+        } catch (err) {
+            showToast.error('Error', err.response?.data?.message || 'Failed to save details');
+        } finally {
+            setDetailSaving(false);
+        }
     };
 
     return (
@@ -75,14 +199,62 @@ const ProjectInterns = () => {
                 subtitle="Intern projects, tasks and progress tracking."
                 icon={Users}
                 actions={
-                    <button onClick={openNew} className="px-3 sm:px-4 py-2.5 sm:py-3 bg-primary text-white rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap">
-                        <Plus className="w-4 h-4" /> Add Project
-                    </button>
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                        <AssignScreenButton screenId="intern_project_list" />
+                        <button onClick={openNew} className="px-3 sm:px-4 py-2.5 sm:py-3 bg-primary text-white rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap">
+                            <Plus className="w-4 h-4" /> Add Project
+                        </button>
+                    </div>
                 }
             />
 
             <Reveal delay={0.05}>
-                {entries.length ? (
+                {loading ? (
+                    <div className="flex items-center justify-center gap-2 rounded-2xl border border-gray-100 bg-white p-12 text-sm font-bold text-gray-400 dark:border-slate-700 dark:bg-slate-900">
+                        <Loader2 className="h-4 w-4 animate-spin text-primary" /> Loading projects...
+                    </div>
+                ) : entries.length ? (
+                    <div className="space-y-4">
+                        {/* Category filter chips/tabs — sab ek hi row mein */}
+                        <div className="rounded-2xl border border-gray-100 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                            <div className="flex gap-2 overflow-x-auto pb-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setCategoryFilter('all')}
+                                    className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[10px] font-black uppercase tracking-wider transition-colors ${
+                                        categoryFilter === 'all'
+                                            ? 'bg-primary text-white shadow-sm'
+                                            : 'border border-gray-200 bg-gray-50 text-gray-600 hover:border-primary/40 hover:text-primary dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300'
+                                    }`}
+                                >
+                                    <Layers className="h-3.5 w-3.5" />
+                                    All Categories ({entries.length})
+                                </button>
+                                {CATEGORIES.map(category => {
+                                    const count = entries.filter(entry => (entry.categories || []).includes(category)).length;
+                                    if (!count) return null;
+                                    const active = categoryFilter === category;
+                                    const CategoryIcon = CATEGORY_ICONS[category] || Layers;
+                                    return (
+                                        <button
+                                            key={category}
+                                            type="button"
+                                            onClick={() => setCategoryFilter(active ? 'all' : category)}
+                                            className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[10px] font-black uppercase tracking-wider transition-colors ${
+                                                active
+                                                    ? 'bg-primary text-white shadow-sm'
+                                                    : 'border border-gray-200 bg-gray-50 text-gray-600 hover:border-primary/40 hover:text-primary dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300'
+                                            }`}
+                                        >
+                                            <CategoryIcon className="h-3.5 w-3.5" />
+                                            {category} ({count})
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        {filteredEntries.length ? (
                     <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
                         <div className="overflow-x-auto">
                             <table className="w-full text-sm">
@@ -96,8 +268,8 @@ const ProjectInterns = () => {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-50 dark:divide-slate-800">
-                                    {entries.map((entry, index) => (
-                                        <tr key={entry.id} className="hover:bg-gray-50 dark:hover:bg-slate-800/60">
+                                    {filteredEntries.map((entry, index) => (
+                                        <tr key={entry._id} className="hover:bg-gray-50 dark:hover:bg-slate-800/60">
                                             <td className="px-4 py-3 text-xs font-bold text-gray-400">{index + 1}</td>
                                             <td className="whitespace-nowrap px-4 py-3 font-black text-gray-900 dark:text-white">{entry.title}</td>
                                             <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400">
@@ -105,34 +277,68 @@ const ProjectInterns = () => {
                                             </td>
                                             <td className="px-4 py-3">
                                                 <div className="flex flex-wrap gap-2">
-                                                    {entry.categories.map(category => {
-                                                        const githubLink = entry.links?.[category]?.github;
-                                                        const liveLink = entry.links?.[category]?.live;
-                                                        return (
-                                                            <div key={category} className="rounded-xl border border-gray-100 bg-gray-50 p-2 dark:border-slate-700 dark:bg-slate-800/60">
-                                                                <p className="text-[9px] font-black uppercase tracking-wider text-gray-500 dark:text-slate-400">
-                                                                    {category}{(entry.counts?.[category] || 0) > 1 ? ` ×${entry.counts[category]}` : ''}
-                                                                </p>
-                                                                <div className="mt-1.5 flex gap-1">
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => githubLink ? window.open(githubLink, '_blank', 'noopener,noreferrer') : addEntryLink(entry.id, category, 'github')}
-                                                                        title={githubLink || 'Add GitHub URL'}
-                                                                        className="rounded-md bg-slate-900 px-2 py-1 text-[9px] font-black text-white transition-colors hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600"
-                                                                    >
-                                                                        Github
-                                                                    </button>
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => liveLink ? window.open(liveLink, '_blank', 'noopener,noreferrer') : addEntryLink(entry.id, category, 'live')}
-                                                                        title={liveLink || 'Add Live URL'}
-                                                                        className="rounded-md bg-emerald-600 px-2 py-1 text-[9px] font-black text-white transition-colors hover:bg-emerald-500"
-                                                                    >
-                                                                        Live
-                                                                    </button>
+                                                    {entry.categories.flatMap(category => {
+                                                        // Filter select hone par sirf usi category ka box dikhaye
+                                                        if (categoryFilter !== 'all' && categoryFilter !== category) return [];
+                                                        const count = Math.max(1, entry.counts?.[category] || 1);
+                                                        return Array.from({ length: count }, (_, instance) => {
+                                                            const linkKey = instance === 0 ? category : `${category}#${instance}`;
+                                                            const githubLink = entry.links?.[linkKey]?.github;
+                                                            const liveLink = entry.links?.[linkKey]?.live;
+                                                            const label = count > 1 ? `${category} ${instance + 1}` : category;
+                                                            const info = entry.details?.[linkKey] || {};
+                                                            const status = STATUS_META[info.status] ? info.status : 'waiting';
+                                                            const meta = STATUS_META[status];
+                                                            const hasData = Boolean(info.title || info.description);
+                                                            const StatusIcon = meta.Icon;
+                                                            return (
+                                                                <div
+                                                                    key={linkKey}
+                                                                    onClick={() => openDetail(entry, linkKey, label)}
+                                                                    title="Click to add/edit title & description"
+                                                                    className="w-40 cursor-pointer rounded-xl border border-gray-100 bg-gray-50 p-2 transition-colors hover:border-primary/50 hover:bg-primary/5 dark:border-slate-700 dark:bg-slate-800/60"
+                                                                >
+                                                                    <div className="flex items-center justify-between gap-1">
+                                                                        <p className="truncate text-[9px] font-black uppercase tracking-wider text-gray-500 dark:text-slate-400">
+                                                                            {label}
+                                                                        </p>
+                                                                        <span
+                                                                            title={meta.label}
+                                                                            className={`flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[8px] font-black uppercase ${meta.chip}`}
+                                                                        >
+                                                                            <StatusIcon className={`h-2.5 w-2.5 ${meta.spin ? 'animate-spin' : ''}`} />
+                                                                            {meta.label}
+                                                                        </span>
+                                                                    </div>
+                                                                    {info.title && (
+                                                                        <p className="mt-1 truncate text-[10px] font-black text-gray-800 dark:text-white">{info.title}</p>
+                                                                    )}
+                                                                    {info.description && (
+                                                                        <p className="mt-0.5 line-clamp-2 text-[9px] font-medium leading-snug text-gray-400">{info.description}</p>
+                                                                    )}
+                                                                    {hasData && (
+                                                                        <div className="mt-1.5 flex gap-1">
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={event => { event.stopPropagation(); githubLink ? window.open(githubLink, '_blank', 'noopener,noreferrer') : addEntryLink(entry._id, linkKey, 'github'); }}
+                                                                                title={githubLink || 'Add GitHub URL'}
+                                                                                className="rounded-md bg-slate-900 px-2 py-1 text-[9px] font-black text-white transition-colors hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600"
+                                                                            >
+                                                                                Github
+                                                                            </button>
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={event => { event.stopPropagation(); liveLink ? window.open(liveLink, '_blank', 'noopener,noreferrer') : addEntryLink(entry._id, linkKey, 'live'); }}
+                                                                                title={liveLink || 'Add Live URL'}
+                                                                                className="rounded-md bg-emerald-600 px-2 py-1 text-[9px] font-black text-white transition-colors hover:bg-emerald-500"
+                                                                            >
+                                                                                Live
+                                                                            </button>
+                                                                        </div>
+                                                                    )}
                                                                 </div>
-                                                            </div>
-                                                        );
+                                                            );
+                                                        });
                                                     })}
                                                 </div>
                                             </td>
@@ -141,7 +347,7 @@ const ProjectInterns = () => {
                                                     <button onClick={() => openEdit(entry)} title="Edit" className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-primary dark:hover:bg-slate-800">
                                                         <Pencil className="h-4 w-4" />
                                                     </button>
-                                                    <button onClick={() => removeEntry(entry.id)} title="Delete" className="rounded-lg p-2 text-rose-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/30">
+                                                    <button onClick={() => removeEntry(entry._id)} title="Delete" className="rounded-lg p-2 text-rose-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/30">
                                                         <Trash2 className="h-4 w-4" />
                                                     </button>
                                                 </div>
@@ -151,6 +357,16 @@ const ProjectInterns = () => {
                                 </tbody>
                             </table>
                         </div>
+                    </div>
+                        ) : (
+                            <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-900">
+                                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
+                                    <Filter className="h-7 w-7 text-primary" />
+                                </div>
+                                <h2 className="mt-4 text-base font-black text-gray-900 dark:text-white">No projects in "{categoryFilter}"</h2>
+                                <p className="mt-1 text-sm font-medium text-gray-400">Try another category or clear the filter.</p>
+                            </div>
+                        )}
                     </div>
                 ) : (
                     <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-900">
@@ -236,13 +452,114 @@ const ProjectInterns = () => {
                         <button onClick={() => { setOpen(false); setEditingId(null); }} className="rounded-xl border border-gray-200 px-4 py-2.5 text-xs font-black text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Cancel</button>
                         <button
                             onClick={save}
-                            disabled={!form.title.trim() || !selectedOf(form.counts).length}
+                            disabled={saving || !form.title.trim() || !selectedOf(form.counts).length}
                             className="rounded-xl bg-primary px-5 py-2.5 text-xs font-black text-white disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                            Save
+                            {saving ? 'Saving...' : 'Save'}
                         </button>
                     </div>
                 </div>
+            </Modal>
+
+            {/* Category title + description dialog */}
+            <Modal
+                isOpen={!!detail}
+                onClose={() => setDetail(null)}
+                title={detail ? `${detail.label} — Details` : 'Details'}
+                size="md"
+                centerOnMobile
+            >
+                {detail && (
+                    <div className="space-y-5">
+                        <div>
+                            <label className="mb-1.5 block text-[10px] font-black uppercase tracking-wider text-gray-400">Title</label>
+                            <input
+                                value={detail.title}
+                                onChange={event => setDetail(prev => ({ ...prev, title: event.target.value }))}
+                                placeholder={`Title for ${detail.label}...`}
+                                className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-bold outline-none focus:border-primary dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="mb-1.5 block text-[10px] font-black uppercase tracking-wider text-gray-400">Status</label>
+                            <div className="grid grid-cols-2 gap-2">
+                                {STATUS_ORDER.map(statusKey => {
+                                    const meta = STATUS_META[statusKey];
+                                    const StatusIcon = meta.Icon;
+                                    const active = (detail.status || 'waiting') === statusKey;
+                                    return (
+                                        <button
+                                            key={statusKey}
+                                            type="button"
+                                            onClick={() => setDetail(prev => ({ ...prev, status: statusKey }))}
+                                            className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-[10px] font-black uppercase transition-colors ${
+                                                active ? meta.active : STATUS_INACTIVE
+                                            }`}
+                                        >
+                                            <span className={`flex h-6 w-6 items-center justify-center rounded-lg ${meta.chip}`}>
+                                                <StatusIcon className={`h-3.5 w-3.5 ${meta.spin ? 'animate-spin' : ''}`} />
+                                            </span>
+                                            {meta.label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            <p className="mt-1.5 text-[9px] font-medium text-gray-400">Waiting → Processing → Pending → Completed</p>
+                        </div>
+
+                        <div>
+                            <label className="mb-1.5 block text-[10px] font-black uppercase tracking-wider text-gray-400">Description</label>
+                            <textarea
+                                value={detail.description}
+                                onChange={event => setDetail(prev => ({ ...prev, description: event.target.value }))}
+                                placeholder={`Description for ${detail.label}...`}
+                                rows={4}
+                                className="w-full resize-none rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-bold outline-none focus:border-primary dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                            />
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                                <label className="mb-1.5 block text-[10px] font-black uppercase tracking-wider text-gray-400">GitHub Link</label>
+                                <div className="relative">
+                                    <Github className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                                    <input
+                                        type="url"
+                                        value={detail.github}
+                                        onChange={event => setDetail(prev => ({ ...prev, github: event.target.value }))}
+                                        placeholder="https://github.com/..."
+                                        className="w-full rounded-xl border border-gray-200 bg-white py-3 pl-9 pr-4 text-sm font-bold outline-none focus:border-primary dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    />
+                                </div>
+                            </div>
+                            <div>
+                                <label className="mb-1.5 block text-[10px] font-black uppercase tracking-wider text-gray-400">Live Link</label>
+                                <div className="relative">
+                                    <Globe className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                                    <input
+                                        type="url"
+                                        value={detail.live}
+                                        onChange={event => setDetail(prev => ({ ...prev, live: event.target.value }))}
+                                        placeholder="https://example.com"
+                                        className="w-full rounded-xl border border-gray-200 bg-white py-3 pl-9 pr-4 text-sm font-bold outline-none focus:border-primary dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex justify-end gap-2 border-t border-gray-100 pt-4 dark:border-slate-700">
+                            <button onClick={() => setDetail(null)} className="rounded-xl border border-gray-200 px-4 py-2.5 text-xs font-black text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Cancel</button>
+                            <button
+                                onClick={saveDetail}
+                                disabled={detailSaving}
+                                className="rounded-xl bg-primary px-5 py-2.5 text-xs font-black text-white disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                                {detailSaving ? 'Saving...' : 'Save'}
+                            </button>
+                        </div>
+                    </div>
+                )}
             </Modal>
         </div>
     );

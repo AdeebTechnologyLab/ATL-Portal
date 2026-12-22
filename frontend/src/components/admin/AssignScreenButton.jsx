@@ -19,7 +19,8 @@ const ASSIGNABLE_SCREENS = {
     'paid_tasks': 'Paid Tasks',
     'job_management': 'Job Management',
     'job_chat': 'Job Chat',
-    'registration_pages': 'Registration Pages'
+    'registration_pages': 'Registration Pages',
+    'intern_project_list': 'Project List'
 };
 
 const AssignScreenButton = ({ screenId }) => {

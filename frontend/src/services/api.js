@@ -389,6 +389,14 @@ export const helpSupportAPI = {
     update: (data) => api.put('/help-support', data),
 };
 
+// Intern Projects API (admin Project List — saved permanently in DB)
+export const internProjectAPI = {
+    getAll: () => api.get('/intern-projects'),
+    create: (data) => api.post('/intern-projects', data),
+    update: (id, data) => api.put(`/intern-projects/${id}`, data),
+    delete: (id) => api.delete(`/intern-projects/${id}`)
+};
+
 // Branded email API (admin/teacher notifications)
 export const emailAPI = {
     send: (data) => api.post('/email/send', data, { timeout: 30000 }),
