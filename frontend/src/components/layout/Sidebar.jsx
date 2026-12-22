@@ -566,6 +566,7 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
                 { id: 'students', labelKey: 'nav.students', icon: Users, path: '/admin/students', badge: adminPendingCounts.studentRegisteredNew },
                 { id: 'teachers', labelKey: 'nav.teachers', icon: GraduationCap, path: '/admin/teachers', badge: adminPendingCounts.teacherActive },
                 { id: 'interns', labelKey: 'nav.interns', icon: Users, path: '/admin/interns', badge: adminPendingCounts.internRegisteredNew },
+                { id: 'project-interns', labelKey: 'Project List', icon: Users, path: '/admin/project-interns' },
                 { id: 'notifications', labelKey: 'nav.notifications', icon: Bell, path: '/admin/notifications' },
                 { id: 'meetings', labelKey: 'Live Meetings', icon: Video, path: '/admin/meetings' },
                 { id: 'fees', labelKey: 'nav.feeVerification', icon: CreditCard, path: '/admin/fees', badge: adminPendingCounts.fees, secondaryBadge: adminPendingCounts.feesAwaiting },
@@ -581,7 +582,6 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
                 ...(jobChatSummary.totalAssigned > 0 ? [{ id: 'job-chat', labelKey: 'Job Chats', icon: MessageSquare, path: '/admin/job-chat', badge: jobChatSummary.totalUnread }] : []),
                 { id: 'jobs', labelKey: 'nav.freelancers', icon: Briefcase, path: '/admin/jobs', badge: adminPendingCounts.job },
                 { id: 'projects', labelKey: 'Projects', icon: FolderOpen, path: '/admin/projects', badge: adminProjectCount },
-                { id: 'project-interns', labelKey: 'Interns', icon: Users, path: '/admin/project-interns' },
             ],
             teacher: [
                 { id: 'dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, path: '/teacher/dashboard', submissionBadge: teacherSubmissionCount },
