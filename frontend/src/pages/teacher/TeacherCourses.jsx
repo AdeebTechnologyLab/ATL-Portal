@@ -427,7 +427,7 @@ const TeacherCourses = ({ isDashboard = false, initialSearchMode = 'courses' }) 
                                         className={liveClassPrimaryButtonClass}
                                     >
                                         <Video className="h-4 w-4 transition-transform group-hover/btn:scale-110" />
-                                        Open Meet
+                                        Join Meeting
                                     </button>
                                 ) : (
                                     <a
@@ -437,7 +437,7 @@ const TeacherCourses = ({ isDashboard = false, initialSearchMode = 'courses' }) 
                                         className={liveClassPrimaryButtonClass}
                                     >
                                         <ExternalLink className="h-4 w-4 transition-transform group-hover/btn:rotate-12" />
-                                        Open
+                                        Join Meeting
                                     </a>
                                 )}
                                 {String(liveClass.createdBy?._id || liveClass.createdBy) === String(user?.id || user?._id) && (

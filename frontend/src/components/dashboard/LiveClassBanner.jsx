@@ -1,4 +1,4 @@
-import { Video, Timer } from 'lucide-react';
+import { Video, Timer, Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 const getSecondsLeft = (liveClass) => {
@@ -28,6 +28,14 @@ const LiveClassBanner = ({ liveClass, children, className = '' }) => {
         .map((part) => part.charAt(0))
         .join('')
         .toUpperCase() || 'T';
+    const startTimestamp = new Date(liveClass.startTime).getTime();
+    const hasStarted = Number.isFinite(startTimestamp) && startTimestamp <= Date.now();
+    const startTimeLabel = Number.isFinite(startTimestamp)
+        ? new Intl.DateTimeFormat(undefined, {
+            hour: 'numeric',
+            minute: '2-digit'
+        }).format(new Date(startTimestamp))
+        : null;
 
     return (
         <div className={`group relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#111827] via-[#1f1a2e] to-[#450a0a] p-5 sm:p-6 text-white shadow-2xl shadow-red-900/20 ring-1 ring-white/10 ${className}`}>
@@ -56,7 +64,14 @@ const LiveClassBanner = ({ liveClass, children, className = '' }) => {
                         </h2>
 
                         <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
-                            {hasTimer && secondsLeft !== null && (
+                            {!hasStarted && startTimeLabel && (
+                                <span className="inline-flex flex-wrap items-center gap-1.5 text-xs text-amber-200">
+                                    <Clock className="h-3.5 w-3.5" />
+                                    <span>Meeting starts at <strong className="text-white">{startTimeLabel}</strong></span>
+                                    <span className="rounded-full border border-amber-300/20 bg-amber-300/10 px-2 py-0.5 text-[10px] font-bold text-amber-100">Be on time</span>
+                                </span>
+                            )}
+                            {hasStarted && hasTimer && secondsLeft !== null && (
                                 <span className={`inline-flex items-center gap-1.5 text-xs ${isExpiringSoon ? 'text-red-300 animate-pulse' : 'text-white/60'}`}>
                                     <Timer className="h-3.5 w-3.5 text-red-400" />
                                     <span className="font-semibold uppercase tracking-wide">Ends in</span>
@@ -73,12 +88,27 @@ const LiveClassBanner = ({ liveClass, children, className = '' }) => {
                     </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2.5 lg:pl-4">
-                    {children}
+                <div className="flex shrink-0 flex-col items-stretch gap-3 lg:w-[230px] lg:items-end lg:pl-4">
+                    <div className="flex w-full items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.07] px-3 py-2 shadow-lg backdrop-blur-md">
+                        {hostPhoto ? (
+                            <img src={hostPhoto} alt={hostName} className="h-9 w-9 shrink-0 rounded-xl object-cover ring-2 ring-white/15" />
+                        ) : (
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-xs font-black ring-2 ring-white/15">
+                                {hostInitials}
+                            </span>
+                        )}
+                        <div className="min-w-0">
+                            <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/45">Hosted by</p>
+                            <p className="truncate text-sm font-bold text-white">{hostName}</p>
+                        </div>
+                    </div>
+                    <div className="flex w-full items-center gap-2.5 [&>*]:w-full [&>*]:justify-center lg:justify-end">
+                        {children}
+                    </div>
                 </div>
             </div>
 
-            {hasTimer && totalSeconds > 0 && (
+            {hasStarted && hasTimer && totalSeconds > 0 && (
                 <div className="absolute inset-x-0 bottom-0 h-1 bg-white/5">
                     <div
                         className={`h-full rounded-r-full transition-[width] duration-1000 ease-linear ${isExpiringSoon ? 'bg-red-400' : 'bg-gradient-to-r from-red-500 to-primary'}`}
@@ -90,7 +120,7 @@ const LiveClassBanner = ({ liveClass, children, className = '' }) => {
     );
 };
 
-export const liveClassPrimaryButtonClass = 'group/btn flex flex-1 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-xs font-bold text-gray-900 shadow-lg shadow-black/20 transition-all hover:bg-gray-100 active:scale-[0.98] sm:flex-none';
+export const liveClassPrimaryButtonClass = 'group/btn flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs font-bold text-white shadow-lg shadow-primary/20 ring-1 ring-primary/30 transition-all hover:bg-primary/90 active:scale-[0.98] sm:flex-none';
 export const liveClassDisabledButtonClass = 'flex flex-1 items-center justify-center gap-2 rounded-xl bg-white/10 px-5 py-3 text-xs font-bold text-white/50 ring-1 ring-white/10 cursor-not-allowed sm:flex-none';
 export const liveClassGhostButtonClass = 'flex flex-1 items-center justify-center gap-2 rounded-xl bg-white/10 px-5 py-3 text-xs font-bold text-white ring-1 ring-white/15 backdrop-blur-sm transition-all hover:bg-red-500/20 hover:text-red-100 hover:ring-red-400/40 active:scale-[0.98] sm:flex-none';
 

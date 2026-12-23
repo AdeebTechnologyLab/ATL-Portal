@@ -303,14 +303,14 @@ const InternDashboard = () => {
                     >
                         {activeLiveClasses.map((liveClass) => (
                             <LiveClassBanner key={liveClass._id} liveClass={liveClass}>
-                                {liveClass.link?.includes('/live-meet/') ? (
+                                {new Date(liveClass.startTime).getTime() <= Date.now() && (liveClass.link?.includes('/live-meet/') ? (
                                     enrollments.length > 0 && !hasOverdueFee ? (
                                         <button
                                             onClick={() => window.open(`/live-meet/${liveClass.link.split('/').pop()}`, '_blank')}
                                             className={liveClassPrimaryButtonClass}
                                         >
                                             <Video className="h-4 w-4 transition-transform group-hover/btn:scale-110" />
-                                            {t('dashboard.joinMeet')}
+                                            Join Meeting
                                         </button>
                                     ) : (
                                         <span className={liveClassDisabledButtonClass}>
@@ -327,7 +327,7 @@ const InternDashboard = () => {
                                             className={liveClassPrimaryButtonClass}
                                         >
                                             <ExternalLink className="h-4 w-4 transition-transform group-hover/btn:rotate-12" />
-                                            {t('dashboard.joinNow')}
+                                            Join Meeting
                                         </a>
                                     ) : (
                                         <span className={liveClassDisabledButtonClass}>
@@ -335,7 +335,7 @@ const InternDashboard = () => {
                                             {hasOverdueFee ? 'Pay Fee to Join' : 'Enroll to Join'}
                                         </span>
                                     )
-                                )}
+                                ))}
                             </LiveClassBanner>
                         ))}
                     </motion.div>

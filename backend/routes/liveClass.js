@@ -100,8 +100,9 @@ router.get('/active', protect, async (req, res) => {
         }
 
         // Build visibility query based on user role
-        // Scheduled meetings (startTime future mein) abhi nahi dikhti — start hone par hi
-        let visibilityQuery = { isActive: true, startTime: { $lte: new Date() } };
+        // Scheduled meetings are returned before their start time so users can see
+        // the host and start time. Join controls remain gated in the frontend.
+        let visibilityQuery = { isActive: true };
 
         if (userRole === 'student') {
             visibilityQuery.visibility = { $in: ['all', 'student'] };

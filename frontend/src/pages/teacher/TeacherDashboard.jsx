@@ -648,7 +648,7 @@ const TeacherDashboard = () => {
                                                     className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary transition-colors flex items-center gap-2"
                                                 >
                                                     <Video className="w-4 h-4" />
-                                                    Open Meet
+                                                    Join Meeting
                                                 </button>
                                             ) : (
                                                 <a
@@ -658,7 +658,7 @@ const TeacherDashboard = () => {
                                                     className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary transition-colors flex items-center gap-2"
                                                 >
                                                     <ExternalLink className="w-4 h-4" />
-                                                    Open
+                                                    Join Meeting
                                                 </a>
                                             )}
                                             {(lc.createdBy?._id || lc.createdBy) === (user?.id || user?._id) && (
