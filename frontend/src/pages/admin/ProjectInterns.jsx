@@ -124,7 +124,7 @@ const ProjectInterns = () => {
         if (!window.confirm('Delete this project?')) return;
         try {
             await internProjectAPI.delete(id);
-            showToast.success('Success', 'Project deleted');
+            showToast.success('Success', 'Group deleted');
             loadEntries();
         } catch (err) {
             showToast.error('Error', err.response?.data?.message || 'Failed to delete project');
@@ -148,10 +148,10 @@ const ProjectInterns = () => {
             };
             if (editingId) {
                 await internProjectAPI.update(editingId, payload);
-                showToast.success('Success', 'Project updated');
+                showToast.success('Success', 'Group updated');
             } else {
                 await internProjectAPI.create(payload);
-                showToast.success('Success', 'Project saved permanently');
+                showToast.success('Success', 'Group saved permanently');
             }
             setOpen(false);
             setEditingId(null);
@@ -236,7 +236,7 @@ const ProjectInterns = () => {
                     <div className="flex flex-wrap items-center justify-end gap-2">
                         <AssignScreenButton screenId="intern_project_list" />
                         <button onClick={openNew} className="px-3 sm:px-4 py-2.5 sm:py-3 bg-primary text-white rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap">
-                            <Plus className="w-4 h-4" /> Add Project
+                            <Plus className="w-4 h-4" /> Add Group
                         </button>
                     </div>
                 }
@@ -416,7 +416,7 @@ const ProjectInterns = () => {
                                     <Filter className="h-7 w-7 text-primary" />
                                 </div>
                                 <h2 className="mt-4 text-base font-black text-gray-900 dark:text-white">
-                                    {normalizedSearch ? `No results for "${searchQuery.trim()}"` : `No projects in "${categoryFilter}"`}
+                                    {normalizedSearch ? `No results for "${searchQuery.trim()}"` : `No groups in "${categoryFilter}"`}
                                 </h2>
                                 <p className="mt-1 text-sm font-medium text-gray-400">
                                     Try another title or clear the search and category filter.
@@ -429,13 +429,13 @@ const ProjectInterns = () => {
                         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
                             <UserPlus className="h-7 w-7 text-primary" />
                         </div>
-                        <h2 className="mt-4 text-base font-black text-gray-900 dark:text-white">No tasks yet</h2>
-                        <p className="mt-1 text-sm font-medium text-gray-400">Click "Add Project" to create the first one.</p>
+                        <h2 className="mt-4 text-base font-black text-gray-900 dark:text-white">No groups yet</h2>
+                        <p className="mt-1 text-sm font-medium text-gray-400">Click "Add Group" to create the first one.</p>
                     </div>
                 )}
             </Reveal>
 
-            <Modal isOpen={open} onClose={() => { setOpen(false); setEditingId(null); }} title={editingId ? 'Edit Project' : 'Add Project'} size="lg" centerOnMobile>
+            <Modal isOpen={open} onClose={() => { setOpen(false); setEditingId(null); }} title={editingId ? 'Edit Group' : 'Add Group'} size="lg" centerOnMobile>
                 <div className="space-y-5">
                     <div>
                         <label className="mb-1.5 block text-[10px] font-black uppercase tracking-wider text-gray-400">Group</label>
