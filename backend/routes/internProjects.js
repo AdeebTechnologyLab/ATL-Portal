@@ -79,6 +79,88 @@ router.put('/:id', async (req, res) => {
             return res.status(400).json({ success: false, message: 'Categories must be a list' });
         }
 
+        if (updates.categories !== undefined || updates.counts !== undefined) {
+            const existingProject = await InternProject.findById(req.params.id);
+            if (!existingProject) return res.status(404).json({ success: false, message: 'Project not found' });
+
+            const oldCategories = existingProject.categories || [];
+            const oldCounts = existingProject.counts || {};
+            const newCategories = updates.categories !== undefined ? updates.categories : oldCategories;
+            const newCounts = updates.counts !== undefined ? updates.counts : oldCounts;
+            let compactDetails = { ...(existingProject.details || {}) };
+            let compactLinks = { ...(existingProject.links || {}) };
+
+            for (const category of [...new Set([...oldCategories, ...newCategories])]) {
+                const matchesCategorySlot = (key) => key === category || key.startsWith(`${category}#`);
+                const categoryKeys = [...new Set([
+                    ...Object.keys(compactDetails).filter(matchesCategorySlot),
+                    ...Object.keys(compactLinks).filter(matchesCategorySlot)
+                ])].sort((a, b) => {
+                    const indexA = a === category ? 0 : Number(a.split('#')[1] || 1);
+                    const indexB = b === category ? 0 : Number(b.split('#')[1] || 1);
+                    return indexA - indexB;
+                });
+
+                const filledKeys = categoryKeys.filter(key => {
+                    const data = compactDetails[key] || {};
+                    const links = compactLinks[key] || {};
+                    return !!(
+                        (typeof data.title === 'string' && data.title.trim())
+                        || (typeof data.description === 'string' && data.description.trim())
+                        || (data.status && data.status !== 'waiting')
+                        || (typeof links.github === 'string' && links.github.trim())
+                        || (typeof links.live === 'string' && links.live.trim())
+                    );
+                });
+                const titleCount = categoryKeys.filter(key => (
+                    typeof compactDetails[key]?.title === 'string'
+                    && compactDetails[key].title.trim()
+                )).length;
+                const githubCount = categoryKeys.filter(key => (
+                    typeof compactLinks[key]?.github === 'string'
+                    && compactLinks[key].github.trim()
+                )).length;
+                const minimumCount = Math.max(titleCount, githubCount);
+                const newCount = newCounts[category] || 0;
+
+                if (newCategories.includes(category) && newCount < minimumCount) {
+                    return res.status(409).json({
+                        success: false,
+                        message: `${category} category mein ${minimumCount} filled slot${minimumCount > 1 ? 's hain' : ' hai'}. Is se kam count allowed nahi.`
+                    });
+                }
+                if (!newCategories.includes(category) && filledKeys.length > 0) {
+                    return res.status(409).json({
+                        success: false,
+                        message: `${category} category mein saved data hai. Linked ya filled category ko uncheck nahi kar sakte.`
+                    });
+                }
+
+                const savedDetails = {};
+                const savedLinks = {};
+                filledKeys.forEach(oldKey => {
+                    if (compactDetails[oldKey]) savedDetails[oldKey] = { ...compactDetails[oldKey] };
+                    if (compactLinks[oldKey]) savedLinks[oldKey] = { ...compactLinks[oldKey] };
+                });
+
+                categoryKeys.forEach(key => {
+                    delete compactDetails[key];
+                    delete compactLinks[key];
+                });
+
+                if (newCategories.includes(category) && newCount > 0) {
+                    filledKeys.slice(0, newCount).forEach((oldKey, slotIndex) => {
+                        const newKey = slotIndex === 0 ? category : `${category}#${slotIndex}`;
+                        if (savedDetails[oldKey]) compactDetails[newKey] = savedDetails[oldKey];
+                        if (savedLinks[oldKey]) compactLinks[newKey] = savedLinks[oldKey];
+                    });
+                }
+            }
+
+            updates.details = compactDetails;
+            updates.links = compactLinks;
+        }
+
         const project = await InternProject.findByIdAndUpdate(req.params.id, { $set: updates }, {
             returnDocument: 'after',
             runValidators: true

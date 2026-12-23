@@ -50,6 +50,8 @@ const ProjectInterns = () => {
     const [detailSaving, setDetailSaving] = useState(false);
     const [customCategories, setCustomCategories] = useState([]); // user-added categories
     const [newCategory, setNewCategory] = useState('');
+    const [deleteTarget, setDeleteTarget] = useState(null);
+    const [deleting, setDeleting] = useState(false);
 
     // Default + custom + jo categories pehle se kisi project mein save ho chuki hain
     const availableCategories = (() => {
@@ -58,6 +60,32 @@ const ProjectInterns = () => {
         entries.forEach(entry => (entry.categories || []).forEach(category => set.add(category)));
         return [...set];
     })();
+
+    const editingEntry = editingId ? entries.find(entry => entry._id === editingId) : null;
+
+    const getGithubLinkCount = (category) => {
+        if (!editingEntry) return 0;
+        return Object.entries(editingEntry.links || {}).filter(([key, value]) => (
+            (key === category || key.startsWith(`${category}#`))
+            && typeof value?.github === 'string'
+            && value.github.trim()
+        )).length;
+    };
+
+    const getFilledTitleCount = (category) => {
+        if (!editingEntry) return 0;
+        return Object.entries(editingEntry.details || {}).filter(([key, value]) => (
+            (key === category || key.startsWith(`${category}#`))
+            && typeof value?.title === 'string'
+            && value.title.trim()
+        )).length;
+    };
+
+    const getCategoryMinimum = (category) => Math.max(
+        getGithubLinkCount(category),
+        getFilledTitleCount(category)
+    );
+
 
     const loadEntries = async (silent = false) => {
         try {
@@ -82,6 +110,11 @@ const ProjectInterns = () => {
     }, []);
 
     const toggleCategory = (category) => {
+        const minimum = getCategoryMinimum(category);
+        if (minimum > 0 && (form.counts[category] || 0) > 0) {
+            showToast.error('Filled slots protected', `${category} category mein ${minimum} filled slot${minimum > 1 ? 's hain' : ' hai'}. Empty/extra slots remove kar sakte hain.`);
+            return;
+        }
         setForm(prev => ({
             ...prev,
             counts: { ...prev.counts, [category]: (prev.counts[category] || 0) > 0 ? 0 : 1 }
@@ -89,7 +122,12 @@ const ProjectInterns = () => {
     };
 
     const setCategoryCount = (category, value) => {
-        const count = Math.max(0, Math.min(99, parseInt(value, 10) || 0));
+        const minimum = getCategoryMinimum(category);
+        const requestedCount = Math.max(0, Math.min(99, parseInt(value, 10) || 0));
+        const count = Math.max(requestedCount, minimum);
+        if (requestedCount < minimum) {
+            showToast.error('Filled slots protected', `${category} category mein ${minimum} filled slot${minimum > 1 ? 's hain' : ' hai'}, is se kam count allowed nahi.`);
+        }
         setForm(prev => ({ ...prev, counts: { ...prev.counts, [category]: count } }));
     };
 
@@ -120,14 +158,18 @@ const ProjectInterns = () => {
         setOpen(true);
     };
 
-    const removeEntry = async (id) => {
-        if (!window.confirm('Delete this project?')) return;
+    const confirmRemoveEntry = async () => {
+        if (!deleteTarget) return;
+        setDeleting(true);
         try {
-            await internProjectAPI.delete(id);
+            await internProjectAPI.delete(deleteTarget._id);
             showToast.success('Success', 'Group deleted');
+            setDeleteTarget(null);
             loadEntries();
         } catch (err) {
-            showToast.error('Error', err.response?.data?.message || 'Failed to delete project');
+            showToast.error('Error', err.response?.data?.message || 'Failed to delete group');
+        } finally {
+            setDeleting(false);
         }
     };
 
@@ -403,7 +445,7 @@ const ProjectInterns = () => {
                                                     <button onClick={() => openEdit(entry)} title="Edit" className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-primary dark:hover:bg-slate-800">
                                                         <Pencil className="h-4 w-4" />
                                                     </button>
-                                                    <button onClick={() => removeEntry(entry._id)} title="Delete" className="rounded-lg p-2 text-rose-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/30">
+                                                    <button onClick={() => setDeleteTarget(entry)} title="Delete" className="rounded-lg p-2 text-rose-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/30">
                                                         <Trash2 className="h-4 w-4" />
                                                     </button>
                                                 </div>
@@ -464,7 +506,26 @@ const ProjectInterns = () => {
                             <label className="block text-[10px] font-black uppercase tracking-wider text-gray-400">Categories</label>
                             <button
                                 type="button"
-                                onClick={() => setForm(prev => ({ ...prev, counts: allSelected ? {} : Object.fromEntries(availableCategories.map(category => [category, 1])) }))}
+                                onClick={() => {
+                                    if (allSelected) {
+                                        setForm(prev => {
+                                            const counts = {};
+                                            availableCategories.forEach(category => {
+                                                const minimum = getCategoryMinimum(category);
+                                                if (minimum > 0) counts[category] = minimum;
+                                            });
+                                            return { ...prev, counts };
+                                        });
+                                    } else {
+                                        setForm(prev => ({
+                                            ...prev,
+                                            counts: Object.fromEntries(availableCategories.map(category => [
+                                                category,
+                                                Math.max(1, getCategoryMinimum(category))
+                                            ]))
+                                        }));
+                                    }
+                                }}
                                 className="rounded-lg bg-primary/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-primary transition-colors hover:bg-primary/20"
                             >
                                 {allSelected ? 'Clear All' : 'Select All'}
@@ -493,17 +554,19 @@ const ProjectInterns = () => {
                             {availableCategories.map(category => {
                                 const count = form.counts[category] || 0;
                                 const checked = count > 0;
+                                const minimum = getCategoryMinimum(category);
+                                const protectedCategory = minimum > 0;
                                 return (
-                                    <div key={category} className={`flex items-center gap-2 rounded-xl border px-3 py-2 transition-colors ${checked ? 'border-primary bg-primary/10' : 'border-gray-200 bg-white hover:border-primary/40 dark:border-slate-700 dark:bg-slate-900'}`}>
-                                        <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
-                                            <input type="checkbox" checked={checked} onChange={() => toggleCategory(category)} className="sr-only" />
+                                    <div key={category} className={`flex items-center gap-2 rounded-xl border px-3 py-2 transition-colors ${protectedCategory ? 'border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/20' : checked ? 'border-primary bg-primary/10' : 'border-gray-200 bg-white hover:border-primary/40 dark:border-slate-700 dark:bg-slate-900'}`}>
+                                        <label className={`flex min-w-0 flex-1 items-center gap-2.5 ${protectedCategory ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
+                                            <input type="checkbox" checked={checked} disabled={protectedCategory} onChange={() => toggleCategory(category)} className="sr-only" />
                                             <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border-2 ${checked ? 'border-primary bg-primary' : 'border-gray-300 dark:border-slate-600'}`}>
                                                 {checked && <Check className="h-3 w-3 text-white" strokeWidth={4} />}
                                             </span>
                                             <span className={`truncate text-xs font-black ${checked ? 'text-primary' : 'text-gray-600 dark:text-slate-300'}`}>{category}</span>
                                         </label>
                                         <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-gray-200 bg-white dark:border-slate-600 dark:bg-slate-800">
-                                            <button type="button" onClick={() => setCategoryCount(category, count - 1)} className="p-1.5 text-gray-500 transition-colors hover:text-primary dark:text-slate-400" title="Decrease">
+                                            <button type="button" onClick={() => setCategoryCount(category, count - 1)} disabled={count <= minimum} className="p-1.5 text-gray-500 transition-colors hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400" title={protectedCategory ? `Minimum ${minimum} filled slot(s)` : 'Decrease'}>
                                                 <Minus className="h-3 w-3" />
                                             </button>
                                             <input
@@ -636,6 +699,48 @@ const ProjectInterns = () => {
                         </div>
                     </div>
                 )}
+            </Modal>
+            <Modal
+                isOpen={!!deleteTarget}
+                onClose={() => !deleting && setDeleteTarget(null)}
+                title="Delete Group?"
+                size="sm"
+                centerOnMobile
+            >
+                <div className="space-y-5">
+                    <div className="flex items-start gap-3 rounded-2xl border border-rose-100 bg-rose-50 p-4 dark:border-rose-900/40 dark:bg-rose-950/20">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300">
+                            <Trash2 className="h-5 w-5" />
+                        </div>
+                        <div className="min-w-0">
+                            <p className="text-sm font-black text-gray-900 dark:text-white">
+                                "{deleteTarget?.title}" delete karein?
+                            </p>
+                            <p className="mt-1 text-xs font-medium leading-5 text-gray-500 dark:text-slate-400">
+                                Is action ko undo nahi kiya ja sakta.
+                            </p>
+                        </div>
+                    </div>
+                    <div className="flex justify-end gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setDeleteTarget(null)}
+                            disabled={deleting}
+                            className="rounded-xl border border-gray-200 px-5 py-2.5 text-xs font-black text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                        >
+                            No
+                        </button>
+                        <button
+                            type="button"
+                            onClick={confirmRemoveEntry}
+                            disabled={deleting}
+                            className="flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-xs font-black text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            {deleting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                            {deleting ? 'Deleting...' : 'Yes'}
+                        </button>
+                    </div>
+                </div>
             </Modal>
         </div>
     );
