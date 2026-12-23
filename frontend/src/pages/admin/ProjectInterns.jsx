@@ -45,6 +45,7 @@ const ProjectInterns = () => {
     const [form, setForm] = useState({ title: '', description: '', counts: {} });
     const [editingId, setEditingId] = useState(null);
     const [categoryFilter, setCategoryFilter] = useState('all');
+    const [searchQuery, setSearchQuery] = useState('');
     const [detail, setDetail] = useState(null); // { entryId, linkKey, label, title, description }
     const [detailSaving, setDetailSaving] = useState(false);
     const [customCategories, setCustomCategories] = useState([]); // user-added categories
@@ -133,6 +134,10 @@ const ProjectInterns = () => {
     const save = async () => {
         const categories = selectedOf(form.counts, availableCategories);
         if (!form.title.trim() || !categories.length) return;
+        if (duplicateGroupTitle) {
+            showToast.error('Duplicate group', `"${form.title.trim()}" naam ka group pehle se bana hua hai`);
+            return;
+        }
         setSaving(true);
         try {
             const payload = {
@@ -159,11 +164,24 @@ const ProjectInterns = () => {
     };
 
     const allSelected = availableCategories.every(category => (form.counts[category] || 0) > 0);
+    const normalizedGroupTitle = form.title.trim().toLowerCase();
+    const duplicateGroupTitle = normalizedGroupTitle
+        ? entries.find(entry =>
+            entry._id !== editingId
+            && (entry.title || '').trim().toLowerCase() === normalizedGroupTitle
+        )
+        : null;
 
-    // Table filter: show only projects that include the selected category
-    const filteredEntries = categoryFilter === 'all'
-        ? entries
-        : entries.filter(entry => (entry.categories || []).includes(categoryFilter));
+    // Table filter: category aur search dono apply karke matching projects show karo
+    const normalizedSearch = searchQuery.trim().toLowerCase();
+    const filteredEntries = entries.filter(entry => {
+        const matchesCategory = categoryFilter === 'all'
+            || (entry.categories || []).includes(categoryFilter);
+        const matchesSearch = !normalizedSearch
+            || (entry.title || '').toLowerCase().includes(normalizedSearch)
+            || (entry.description || '').toLowerCase().includes(normalizedSearch);
+        return matchesCategory && matchesSearch;
+    });
 
     // Open dialog to add/edit this category's own title + description
     const openDetail = (entry, linkKey, label) => {
@@ -233,6 +251,27 @@ const ProjectInterns = () => {
                     <div className="space-y-4">
                         {/* Category filter chips/tabs — sab ek hi row mein */}
                         <div className="rounded-2xl border border-gray-100 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                            <div className="mb-3 flex items-center gap-2">
+                                <div className="relative w-full flex-1">
+                                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                                    <input
+                                        type="search"
+                                        value={searchQuery}
+                                        onChange={(event) => setSearchQuery(event.target.value)}
+                                        placeholder="Search group name..."
+                                        className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-9 pr-9 text-xs font-bold text-gray-700 outline-none transition-colors placeholder:text-gray-400 focus:border-primary focus:ring-2 focus:ring-primary/10 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200"
+                                    />
+                                    {searchQuery && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setSearchQuery('')}
+                                            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-[10px] font-black text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-slate-700"
+                                        >
+                                            Clear
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
                             <div className="flex gap-2 overflow-x-auto pb-1">
                                 <button
                                     type="button"
@@ -276,8 +315,8 @@ const ProjectInterns = () => {
                             <table className="w-full text-sm">
                                 <thead className="bg-gray-50 text-left text-gray-500 dark:bg-slate-800">
                                     <tr className="text-[10px] font-black uppercase tracking-wider">
-                                        <th className="px-4 py-3">#</th>
-                                        <th className="px-4 py-3">Title</th>
+                                        <th className="w-14 px-4 py-3">#</th>
+                                        <th className="w-32 px-4 py-3">Group</th>
                                         <th className="px-4 py-3">Categories</th>
                                         <th className="px-4 py-3 text-right">Actions</th>
                                     </tr>
@@ -376,8 +415,12 @@ const ProjectInterns = () => {
                                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
                                     <Filter className="h-7 w-7 text-primary" />
                                 </div>
-                                <h2 className="mt-4 text-base font-black text-gray-900 dark:text-white">No projects in "{categoryFilter}"</h2>
-                                <p className="mt-1 text-sm font-medium text-gray-400">Try another category or clear the filter.</p>
+                                <h2 className="mt-4 text-base font-black text-gray-900 dark:text-white">
+                                    {normalizedSearch ? `No results for "${searchQuery.trim()}"` : `No projects in "${categoryFilter}"`}
+                                </h2>
+                                <p className="mt-1 text-sm font-medium text-gray-400">
+                                    Try another title or clear the search and category filter.
+                                </p>
                             </div>
                         )}
                     </div>
@@ -395,13 +438,21 @@ const ProjectInterns = () => {
             <Modal isOpen={open} onClose={() => { setOpen(false); setEditingId(null); }} title={editingId ? 'Edit Project' : 'Add Project'} size="lg" centerOnMobile>
                 <div className="space-y-5">
                     <div>
-                        <label className="mb-1.5 block text-[10px] font-black uppercase tracking-wider text-gray-400">Title</label>
+                        <label className="mb-1.5 block text-[10px] font-black uppercase tracking-wider text-gray-400">Group</label>
                         <input
                             value={form.title}
                             onChange={event => setForm(prev => ({ ...prev, title: event.target.value }))}
-                            placeholder="Task title..."
-                            className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-bold outline-none focus:border-primary dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                            placeholder="Group name..."
+                            className={`w-full rounded-xl border bg-white px-4 py-3 text-sm font-bold outline-none focus:border-primary dark:bg-slate-900 dark:text-white ${duplicateGroupTitle
+                                ? 'border-rose-400 text-rose-700 dark:border-rose-500'
+                                : 'border-gray-200 dark:border-slate-700'
+                            }`}
                         />
+                        {duplicateGroupTitle && (
+                            <p className="mt-2 text-xs font-bold text-rose-500">
+                                "{form.title.trim()}" naam ka group pehle se bana hua hai.
+                            </p>
+                        )}
                     </div>
 
                     <div>
@@ -473,7 +524,7 @@ const ProjectInterns = () => {
                         <button onClick={() => { setOpen(false); setEditingId(null); }} className="rounded-xl border border-gray-200 px-4 py-2.5 text-xs font-black text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Cancel</button>
                         <button
                             onClick={save}
-                            disabled={saving || !form.title.trim() || !selectedOf(form.counts, availableCategories).length}
+                            disabled={saving || !form.title.trim() || !!duplicateGroupTitle || !selectedOf(form.counts, availableCategories).length}
                             className="rounded-xl bg-primary px-5 py-2.5 text-xs font-black text-white disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             {saving ? 'Saving...' : 'Save'}

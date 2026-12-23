@@ -30,8 +30,15 @@ router.post('/', async (req, res) => {
         if (!Array.isArray(categories) || !categories.length) {
             return res.status(400).json({ success: false, message: 'Select at least one category' });
         }
+        const normalizedTitle = String(title).trim();
+        const existing = await InternProject.findOne({
+            title: { $regex: `^${normalizedTitle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' }
+        });
+        if (existing) {
+            return res.status(409).json({ success: false, message: `"${normalizedTitle}" naam ka group pehle se bana hua hai` });
+        }
         const project = await InternProject.create({
-            title: String(title).trim(),
+            title: normalizedTitle,
             description: description || '',
             counts: counts || {},
             categories,
@@ -57,6 +64,16 @@ router.put('/:id', async (req, res) => {
 
         if (updates.title !== undefined && !updates.title) {
             return res.status(400).json({ success: false, message: 'Title is required' });
+        }
+        if (updates.title !== undefined) {
+            const escapedTitle = updates.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const existing = await InternProject.findOne({
+                _id: { $ne: req.params.id },
+                title: { $regex: `^${escapedTitle}$`, $options: 'i' }
+            });
+            if (existing) {
+                return res.status(409).json({ success: false, message: `"${updates.title}" naam ka group pehle se bana hua hai` });
+            }
         }
         if (updates.categories !== undefined && !Array.isArray(updates.categories)) {
             return res.status(400).json({ success: false, message: 'Categories must be a list' });
