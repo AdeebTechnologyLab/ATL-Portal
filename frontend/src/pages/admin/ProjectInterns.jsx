@@ -325,7 +325,11 @@ const ProjectInterns = () => {
                                     {filteredEntries.map((entry, index) => (
                                         <tr key={entry._id} className="hover:bg-gray-50 dark:hover:bg-slate-800/60">
                                             <td className="px-4 py-3 text-xs font-bold text-gray-400">{index + 1}</td>
-                                            <td className="whitespace-nowrap px-4 py-3 font-black text-gray-900 dark:text-white">{entry.title}</td>
+                                            <td className="w-32 max-w-32 px-4 py-3 align-top">
+                                                <p className="break-words text-sm font-black leading-5 text-gray-900 [overflow-wrap:anywhere] dark:text-white">
+                                                    {entry.title}
+                                                </p>
+                                            </td>
                                             <td className="px-4 py-3">
                                                 <div className="flex flex-wrap gap-2">
                                                     {entry.categories.flatMap(category => {
