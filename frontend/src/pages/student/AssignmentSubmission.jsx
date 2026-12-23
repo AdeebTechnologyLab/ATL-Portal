@@ -9,6 +9,7 @@ import {
 import Badge from '../../components/ui/Badge';
 import Loader, { ButtonLoader } from '../../components/ui/Loader';
 import PageHeader from '../../components/shared/PageHeader';
+import LearnerCourseStrip, { LearnerBookButton } from '../../components/shared/LearnerCourseStrip';
 import { assignmentAPI, courseAPI, dailyTaskAPI, enrollmentAPI, chatAPI, feeAPI, googleDriveAPI } from '../../services/api';
 import { formatDate, formatTime } from '../../utils/dateFormatter';
 import RichTextEditor from '../../components/ui/RichTextEditor';
@@ -80,6 +81,8 @@ const AssignmentSubmission = () => {
     const [selectedAssignment, setSelectedAssignment] = useState(null);
     const [initialAssignmentId, setInitialAssignmentId] = useState(location.state?.assignmentId || null);
     const [submissionUrl, setSubmissionUrl] = useState('');
+    const [livePreviewUrl, setLivePreviewUrl] = useState('');
+    const [isDragging, setIsDragging] = useState(false);
     const [submissionText, setSubmissionText] = useState('');
     const [driveStatus, setDriveStatus] = useState({ configured: false, connected: false, googleEmail: '' });
     const [driveFile, setDriveFile] = useState(null);
@@ -137,7 +140,18 @@ const AssignmentSubmission = () => {
             if (selectedCourseId) fetchCourseData();
         };
         socket.on('new_assignment', handleNewAssignment);
-        return () => socket.off('new_assignment', handleNewAssignment);
+
+        // Fee verify/pay hone par enrollment ka status turant refresh karo
+        // (warna PORTAL LOCKED banner deri se hat-ta hai)
+        const handleFeeUpdate = () => { if (selectedCourseId) fetchCourseData(); };
+        socket.on('fee_updated', handleFeeUpdate);
+        socket.on('data_changed', handleFeeUpdate);
+
+        return () => {
+            socket.off('new_assignment', handleNewAssignment);
+            socket.off('fee_updated', handleFeeUpdate);
+            socket.off('data_changed', handleFeeUpdate);
+        };
     }, [selectedCourseId]);
 
     useEffect(() => {
@@ -221,12 +235,13 @@ const AssignmentSubmission = () => {
     };
 
     const handleSubmit = async (assignmentId) => {
-        if (!submissionUrl.trim() && !submissionText.trim() && !driveFile) return;
+        if (!submissionUrl.trim() && !submissionText.trim() && !driveFile && !livePreviewUrl.trim()) return;
         setIsSubmitting(true);
         try {
             // Build FormData so multipart/form-data content-type is satisfied
             const formData = new FormData();
             if (submissionUrl.trim() && !driveFile) formData.append('fileUrl', submissionUrl.trim());
+            if (livePreviewUrl.trim()) formData.append('livePreview', livePreviewUrl.trim());
             if (submissionText.trim()) formData.append('notes', submissionText.trim());
             if (driveFile) {
                 formData.append('fileUrl', driveFile.webViewLink);
@@ -240,6 +255,7 @@ const AssignmentSubmission = () => {
             await assignmentAPI.submit(assignmentId, formData);
             setSelectedAssignment(null);
             setSubmissionUrl('');
+            setLivePreviewUrl('');
             setSubmissionText('');
             setDriveFile(null);
             setDriveUploadItems([]);
@@ -344,6 +360,7 @@ const AssignmentSubmission = () => {
         const folderId = getDriveFolderId(submission);
         setSelectedAssignment(assignment);
         setSubmissionUrl(folderId ? '' : (submission?.fileUrl || ''));
+        setLivePreviewUrl(submission?.livePreview || '');
         setSubmissionText(submission?.notes || '');
         setDriveUploadItems([]);
         setDriveError('');
@@ -484,7 +501,11 @@ const AssignmentSubmission = () => {
         return { label: 'Pending', variant: 'warning' };
     };
 
-    const isRestricted = currentEnrollment?.isPaused || !currentEnrollment?.isActive;
+    // Data load hone se pehle restricted mat dikhao — sirf tab jab enrollment
+    // load ho chuki ho aur wahan genuinely inactive/paused ho.
+    const isRestricted = !!currentEnrollment && (
+        currentEnrollment.isPaused === true || currentEnrollment.isActive === false
+    );
     const isCompleted = currentEnrollment?.status === 'completed';
     const selectedCourseData = myCourses.find(c => c._id === selectedCourseId);
     const isInternCourse = (currentEnrollment?.course?.targetAudience || selectedCourseData?.targetAudience) === 'interns';
@@ -530,6 +551,8 @@ const AssignmentSubmission = () => {
             <PageHeader
                 title={activeTab === 'assignments' && isInternCourse ? 'Projects' : PAGE_TITLES[activeTab] || 'Course Portal'}
                 icon={ClipboardList}
+                description={<LearnerCourseStrip />}
+                actions={<LearnerBookButton />}
             />
             {!selectedCourseId ? (
                 /* COURSE SELECTION VIEW */
@@ -591,7 +614,8 @@ const AssignmentSubmission = () => {
             ) : (
                 /* WORKSPACE VIEW */
                 <div className="space-y-4 sm:space-y-6">
-                    {/* Course Header - Transparent like Teacher Portal */}
+                    {/* Course Header - sirf BACK + PORTAL LOCKED;
+                        title/role/location/Read Book upar PageHeader mein */}
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div>
                             {myCourses.length > 1 && (
@@ -603,43 +627,10 @@ const AssignmentSubmission = () => {
                                     BACK TO {isInternCourse ? 'MY SKILLS' : 'MY COURSES'}
                                 </button>
                             )}
-                            <div className="flex items-center gap-2 flex-wrap">
-                                <p className="flex items-center gap-2 text-sm font-semibold text-gray-600 dark:text-slate-300 break-words">
-                                    <BookOpen className="w-4 h-4 text-primary shrink-0" />
-                                    {myCourses.find(c => c._id === selectedCourseId)?.title}
-                                </p>
-                                <span className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest border shadow-sm ${isInternCourse
-                                    ? 'bg-purple-100 text-purple-700 border-purple-200'
-                                    : 'bg-blue-100 text-blue-700 border-blue-200'
-                                    }`}>
-                                    {isInternCourse ? 'Internship' : 'Student'}
-                                </span>
-                                {(myCourses.find(c => c._id === selectedCourseId)?.city || myCourses.find(c => c._id === selectedCourseId)?.location) && (
-                                    <span className="flex items-center gap-1 px-2.5 py-1 bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300 rounded-lg text-[10px] font-semibold border border-gray-200 dark:border-slate-700">
-                                        <MapPin className="w-2.5 h-2.5 text-primary" />
-                                        {myCourses.find(c => c._id === selectedCourseId)?.city || myCourses.find(c => c._id === selectedCourseId)?.location}
-                                    </span>
-                                )}
-                                {isRestricted && <Badge variant="error" size="sm">PORTAL LOCKED</Badge>}
-                            </div>
-                        </div>
-
-                        {/* Right Side: Actions */}
-                        <div className="flex items-center gap-2 sm:gap-3 w-full md:w-auto">
-                            {/* Book Action Button */}
-                            {myCourses.find(c => c._id === selectedCourseId)?.bookLink && (
-                                <button
-                                    onClick={() => window.open(myCourses.find(c => c._id === selectedCourseId)?.bookLink, '_blank')}
-                                    className="group relative w-full md:w-auto flex items-center justify-center gap-2 px-3 sm:px-6 py-2.5 rounded-xl sm:rounded-2xl bg-primary hover:bg-primary/90 text-white font-black uppercase tracking-wider sm:tracking-widest text-[10px] sm:text-xs hover:-translate-y-0.5 active:translate-y-0 transition-all shadow-lg hover:shadow-xl shadow-primary/20 border border-primary/30 whitespace-nowrap"
-                                    title="Open Course Book"
-                                >
-                                    <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-2xl"></div>
-                                    <div className="bg-white/20 p-1.5 rounded-lg group-hover:-rotate-12 transition-transform duration-300 relative z-10">
-                                        <BookOpen className="w-4 h-4" />
-                                    </div>
-                                    <span className="relative z-10">Read Book</span>
-                                    <ExternalLink className="w-3 h-3 sm:w-3.5 sm:h-3.5 opacity-50 group-hover:opacity-100 transition-opacity relative z-10" />
-                                </button>
+                            {isRestricted && (
+                                <div className="flex items-center gap-2">
+                                    <Badge variant="error" size="sm">PORTAL LOCKED</Badge>
+                                </div>
                             )}
                         </div>
                     </div>
@@ -847,59 +838,63 @@ const AssignmentSubmission = () => {
                                             <motion.div initial={{ opacity: 0, scale: 0.95, y: 30 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 30 }} className="bg-white dark:bg-[#111827] w-full max-w-2xl max-h-[calc(100dvh-1.25rem)] sm:max-h-[92vh] rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-700 relative z-10 overflow-hidden flex flex-col">
                                                 <div className="bg-gradient-to-r from-primary to-orange-500 px-4 py-4 sm:px-8 sm:py-6 text-white relative shrink-0">
                                                     <div className="pr-14">
-                                                        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/70 mb-1">Student Workspace</p>
-                                                        <h3 className="text-xl sm:text-2xl font-black uppercase tracking-tight leading-none mb-2">Submit Assignment</h3>
-                                                        <p className="text-white/80 text-[11px] sm:text-xs font-semibold">{isDeadlinePassed(selectedAssignment?.dueDate) ? 'View your submitted work, links and notes.' : 'Upload your work to Drive, add notes, then submit.'}</p>
+                                                        <div className="flex items-center gap-2.5 mb-1.5">
+                                                            <div className="w-8 h-8 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center backdrop-blur-sm">
+                                                                <Send className="w-4 h-4" />
+                                                            </div>
+                                                            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/75">{isInternCourse || role === 'intern' ? 'Submit Project' : 'Submit Assignment'}</p>
+                                                        </div>
+                                                        <h3 className="text-lg sm:text-xl font-black uppercase tracking-tight leading-tight">{selectedAssignment?.title || 'Assignment Submission'}</h3>
                                                     </div>
                                                     <button onClick={() => setSelectedAssignment(null)} className="absolute top-1/2 -translate-y-1/2 right-3 sm:right-5 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-black/10 hover:bg-black/20 border border-white/15 flex items-center justify-center text-white transition-colors"><X className="w-5 h-5" /></button>
                                                 </div>
                                                 <div className="p-3.5 sm:p-7 space-y-4 sm:space-y-5 overflow-y-auto">
                                                     <div className="space-y-5">
-                                                        <div className="rounded-xl sm:rounded-2xl border border-primary/30 dark:border-primary/40 bg-gradient-to-br from-primary/10 to-white dark:from-primary/10 dark:to-slate-900 p-3 sm:p-5 shadow-sm">
-                                                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                                                                <div className="flex items-center gap-3">
-                                                                    <div className="w-12 h-12 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/25">
-                                                                        <GoogleDriveIcon className="w-7 h-7" />
-                                                                    </div>
-                                                                    <div className="min-w-0">
-                                                                        <div className="flex items-center gap-2">
-                                                                            <p className="text-sm font-black text-gray-900 dark:text-white">Google Drive Upload</p>
-                                                                            {driveStatus.connected && <span className="text-[8px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/50 px-2 py-0.5 rounded-full">Connected</span>}
-                                                                        </div>
-                                                                        <p className="text-[10px] sm:text-[11px] text-gray-500 dark:text-slate-400 truncate max-w-[175px] min-[400px]:max-w-[210px] sm:max-w-[260px]">
-                                                                            {driveStatus.connected
-                                                                                ? (driveStatus.googleEmail || 'Your Google account')
-                                                                                : 'Connect once, then select a file from this device.'}
-                                                                        </p>
-                                                                    </div>
-                                                                </div>
-
+                                                        <div
+                                                            onDragOver={(e) => { e.preventDefault(); if (!isDeadlinePassed(selectedAssignment?.dueDate)) setIsDragging(true); }}
+                                                            onDragLeave={() => setIsDragging(false)}
+                                                            onDrop={(e) => {
+                                                                e.preventDefault();
+                                                                setIsDragging(false);
+                                                                if (isDeadlinePassed(selectedAssignment?.dueDate) || !driveStatus.connected) return;
+                                                                const files = Array.from(e.dataTransfer.files || []);
+                                                                if (files.length) handleDriveUpload({ target: { files, value: '' } });
+                                                            }}
+                                                            className={`rounded-xl sm:rounded-2xl border-2 border-dashed p-4 sm:p-6 shadow-sm transition-all ${isDragging ? 'border-primary bg-primary/10 scale-[1.01]' : 'border-primary/30 dark:border-primary/40 bg-primary/5 dark:bg-primary/10'}`}
+                                                        >
+                                                            <div className="flex flex-col items-center justify-center gap-3 text-center">
                                                                 {!isDeadlinePassed(selectedAssignment?.dueDate) && (driveStatus.connected ? (
-                                                                    <label className={`min-h-12 px-5 sm:px-6 py-3 rounded-xl bg-primary hover:bg-orange-600 text-white text-[10px] sm:text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2.5 cursor-pointer shadow-lg shadow-primary/25 transition-all hover:-translate-y-0.5 active:translate-y-0 ${isDriveUploading ? 'opacity-60 pointer-events-none' : ''}`}>
+                                                                    <label className={`group min-h-12 px-6 sm:px-8 py-3.5 rounded-xl bg-primary hover:bg-orange-600 text-white text-[11px] sm:text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2.5 cursor-pointer shadow-lg shadow-primary/25 transition-all hover:-translate-y-0.5 active:translate-y-0 ${isDriveUploading ? 'opacity-60 pointer-events-none' : ''}`}>
                                                                         <Upload className="w-4 h-4 sm:w-5 sm:h-5" />
                                                                         {isDriveUploading
                                                                             ? 'Uploading...'
-                                                                            : role === 'intern'
+                                                                            : (isInternCourse || role === 'intern'
                                                                                 ? 'Upload Project'
-                                                                                : 'Upload Assignment'}
-<input
-                                            type="file"
-                                            multiple
-                                            className="hidden"
-                                            onChange={handleDriveUpload}
-                                            disabled={isDriveUploading}
-                                        />
+                                                                                : 'Upload Assignment')}
+                                                                        <input
+                                                                            type="file"
+                                                                            multiple
+                                                                            className="hidden"
+                                                                            onChange={handleDriveUpload}
+                                                                            disabled={isDriveUploading}
+                                                                        />
                                                                     </label>
                                                                 ) : (
                                                                     <button
                                                                         type="button"
                                                                         onClick={handleConnectGoogleDrive}
                                                                         disabled={!driveStatus.configured}
-                                                                        className="min-h-12 px-5 sm:px-6 py-3 rounded-xl bg-primary hover:bg-orange-600 text-white text-[10px] sm:text-xs font-black uppercase tracking-wide shadow-lg shadow-primary/25 disabled:opacity-50"
+                                                                        className="min-h-12 px-6 sm:px-8 py-3.5 rounded-xl bg-primary hover:bg-orange-600 text-white text-[11px] sm:text-xs font-black uppercase tracking-wider shadow-lg shadow-primary/25 disabled:opacity-50 flex items-center justify-center gap-2.5"
                                                                     >
+                                                                        <GoogleDriveIcon className="w-4 h-4" />
                                                                         {driveError ? 'Reconnect & Allow Access' : 'Connect Google Drive'}
                                                                     </button>
                                                                 ))}
+                                                                <p className="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                                                    {driveStatus.connected
+                                                                        ? (isDragging ? 'Drop files here to upload' : 'Drag & drop files here, or click the button above — they save to Drive automatically.')
+                                                                        : 'Connect once, then drag & drop or select files from this device.'}
+                                                                </p>
                                                             </div>
 
                                                             {isDriveFilesLoading && (
@@ -998,7 +993,7 @@ const AssignmentSubmission = () => {
                                                                 </div>
                                                             )}
 
-{!isDeadlinePassed(selectedAssignment?.dueDate) && !driveStatus.configured && (
+{false && !isDeadlinePassed(selectedAssignment?.dueDate) && !driveStatus.configured && (
                                                                  <p className="mt-3 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
                                                                      Google Drive setup is awaiting administrator configuration.
                                                                  </p>
@@ -1014,17 +1009,32 @@ const AssignmentSubmission = () => {
                                                                  </div>
                                                              )}
                                                         </div>
-                                                        {!driveFile && (
+                                                        {(isInternCourse || role === 'intern') && (
                                                         <div>
-                                                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Work Link <span className="font-semibold normal-case tracking-normal">(Optional alternative)</span></label>
+                                                            <label className="flex items-center gap-1.5 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-2 block">
+                                                                <LinkIcon className="w-3.5 h-3.5 text-primary" /> Work Link <span className="font-semibold normal-case tracking-normal text-slate-400 dark:text-slate-500">(Optional)</span>
+                                                            </label>
                                                             <div className="relative">
                                                                 <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                                                                 <input type="text" placeholder="GitHub, portfolio, or another link" value={submissionUrl} onChange={(e) => setSubmissionUrl(e.target.value)} disabled={isDeadlinePassed(selectedAssignment?.dueDate)} className="w-full pl-11 pr-4 py-3.5 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 font-semibold transition-all text-sm disabled:opacity-60 disabled:cursor-not-allowed" />
                                                             </div>
                                                         </div>
                                                         )}
+                                                        {(isInternCourse || role === 'intern') && (
                                                         <div>
-                                                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Notes for Teacher <span className="font-semibold normal-case tracking-normal">(Optional)</span></label>
+                                                            <label className="flex items-center gap-1.5 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-2 block">
+                                                                <ExternalLink className="w-3.5 h-3.5 text-primary" /> Live Preview Link <span className="font-semibold normal-case tracking-normal text-slate-400 dark:text-slate-500">(Optional)</span>
+                                                            </label>
+                                                            <div className="relative">
+                                                                <ExternalLink className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                                                                <input type="text" placeholder="Live site URL (e.g. https://your-site.vercel.app)" value={livePreviewUrl} onChange={(e) => setLivePreviewUrl(e.target.value)} disabled={isDeadlinePassed(selectedAssignment?.dueDate)} className="w-full pl-11 pr-4 py-3.5 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 font-semibold transition-all text-sm disabled:opacity-60 disabled:cursor-not-allowed" />
+                                                            </div>
+                                                        </div>
+                                                        )}
+                                                        <div>
+                                                            <label className="flex items-center gap-1.5 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-2 block">
+                                                                <FileText className="w-3.5 h-3.5 text-primary" /> Notes for Teacher <span className="font-semibold normal-case tracking-normal text-slate-400 dark:text-slate-500">(Optional)</span>
+                                                            </label>
                                                             <RichTextEditor
                                                                 value={submissionText}
                                                                 onChange={setSubmissionText}
@@ -1036,9 +1046,11 @@ const AssignmentSubmission = () => {
                                                         </div>
                                                     </div>
                                                     {!isDeadlinePassed(selectedAssignment?.dueDate) ? (
-                                                        <button onClick={() => handleSubmit(selectedAssignment._id)} disabled={isSubmitting || isDriveUploading || isDeadlinePassed(selectedAssignment?.dueDate)} className="w-full py-4 bg-primary hover:bg-orange-600 text-white font-black uppercase tracking-widest text-xs rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-3">
-                                                            <ButtonLoader isLoading={isSubmitting}>CONFIRM SUBMISSION</ButtonLoader>
-                                                        </button>
+                                                        <div className="pt-1">
+                                                            <button onClick={() => handleSubmit(selectedAssignment._id)} disabled={isSubmitting || isDriveUploading || isDeadlinePassed(selectedAssignment?.dueDate)} className="w-full py-4 bg-gradient-to-r from-primary to-orange-500 hover:from-orange-500 hover:to-primary text-white font-black uppercase tracking-widest text-xs rounded-xl shadow-lg shadow-primary/25 transition-all hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-3">
+                                                                <ButtonLoader isLoading={isSubmitting}><span className="flex items-center gap-2.5"><Send className="w-4 h-4" /> CONFIRM SUBMISSION</span></ButtonLoader>
+                                                            </button>
+                                                        </div>
                                                     ) : (
                                                         <button onClick={() => setSelectedAssignment(null)} className="w-full py-4 bg-slate-700 hover:bg-slate-800 text-white font-black uppercase tracking-widest text-xs rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-3">
                                                             CLOSE

@@ -7,6 +7,7 @@ const submissionSchema = new mongoose.Schema({
         required: true
     },
     fileUrl: String,
+    livePreview: String,
     googleDriveFile: {
         id: String,
         name: String,
@@ -44,6 +45,11 @@ const assignmentSchema = new mongoose.Schema({
         required: [true, 'Title is required']
     },
     description: String,
+    // Admin "Project List" ka reference — assign par admin panel ka status auto-update hota hai
+    internProjectRef: {
+        project: { type: mongoose.Schema.Types.ObjectId, ref: 'InternProject' },
+        linkKey: String
+    },
     dueDate: {
         type: Date,
         required: true

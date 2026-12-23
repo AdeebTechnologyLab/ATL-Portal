@@ -4,11 +4,61 @@ const { protect, authorize } = require('../middleware/auth');
 const { uploadSubmission } = require('../config/cloudinary');
 const moment = require('moment-timezone');
 const Assignment = require('../models/Assignment');
+const InternProject = require('../models/InternProject');
 const Enrollment = require('../models/Enrollment');
 const Course = require('../models/Course');
 const Fee = require('../models/Fee');
 const UserNotification = require('../models/UserNotification');
 const { sendPushNotification } = require('../utils/pushHelper');
+
+// ── Admin "Project List" auto-status helper ─────────────────────────────
+// Flow: assign → working, intern submit → pending (Verify), teacher grade → completed
+const normalizeKey = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+
+// Assignment ka InternProject reference dhundo — explicit ref ho to wahi,
+// warna title match karke (teacher ne suggestion click na kiya ho to bhi chale)
+const resolveInternProjectRef = async (explicitRef, title) => {
+    if (explicitRef?.project && explicitRef?.linkKey) return explicitRef;
+    const target = normalizeKey(title);
+    if (!target) return null;
+    try {
+        const projects = await InternProject.find({}).maxTimeMS(10000);
+        for (const project of projects) {
+            const details = project.details || {};
+            for (const [linkKey, info] of Object.entries(details)) {
+                if (normalizeKey(info?.title) === target) {
+                    return { project: project._id, linkKey };
+                }
+            }
+            // Project-level title bhi match ho sakta hai (detail empty ho to)
+            if (normalizeKey(project.title) === target && details.category) {
+                return { project: project._id, linkKey: 'category' };
+            }
+        }
+    } catch (err) {
+        console.error('resolveInternProjectRef error:', err.message);
+    }
+    return null;
+};
+
+// Status ko allowed transition ke hisaab se update karo
+const transitionInternProjectStatus = async (ref, allowedFrom, toStatus) => {
+    if (!ref?.project || !ref?.linkKey) return;
+    try {
+        const project = await InternProject.findById(ref.project);
+        const linkKey = ref.linkKey;
+        if (!project?.details || !Object.prototype.hasOwnProperty.call(project.details, linkKey)) return;
+        const detail = project.details[linkKey] || {};
+        const current = detail.status || 'waiting';
+        if (!allowedFrom.includes(current)) return; // manual/advanced status ko overwrite mat karo
+        detail.status = toStatus;
+        project.details[linkKey] = detail;
+        project.markModified('details'); // Mixed type hai — warna save() ignore kar deta hai
+        await project.save();
+    } catch (err) {
+        console.error('transitionInternProjectStatus error:', err.message);
+    }
+};
 
 // Helper function to check if student has overdue fees (more than 7 days past due)
 const hasOverdueFee = async (userId, courseId) => {
@@ -200,8 +250,16 @@ router.post('/', protect, authorize('teacher', 'admin'), async (req, res) => {
             totalMarks: totalMarks || 100,
             assignTo,
             assignedUsers,
+            internProjectRef: req.body.internProjectRef || undefined,
             createdBy: req.user.id
         });
+
+        // Admin "Project List" ka reference — assign hote hi Waiting → Working
+        // (ref na ho to title match se dhoond lo)
+        const internProjectRef = await resolveInternProjectRef(req.body.internProjectRef, title);
+        if (internProjectRef) {
+            await transitionInternProjectStatus(internProjectRef, ['waiting'], 'processing');
+        }
 
         // Notify students via socket
         const io = req.app.get('io');
@@ -333,6 +391,7 @@ router.post('/:id/submit', protect, uploadSubmission.single('file'), async (req,
             // Update the existing submission in-place
             existingSubmission.notes = notes || req.body.notes || existingSubmission.notes;
             existingSubmission.fileUrl = req.file ? req.file.path : (submittedFileUrl || existingSubmission.fileUrl);
+            if (req.body.livePreview !== undefined) existingSubmission.livePreview = req.body.livePreview;
             if (req.body.googleDriveFileId) {
                 existingSubmission.googleDriveFile = {
                     id: req.body.googleDriveFileId,
@@ -386,6 +445,7 @@ router.post('/:id/submit', protect, uploadSubmission.single('file'), async (req,
             user: req.user.id,
             notes: notes || req.body.notes,
             fileUrl: req.file ? req.file.path : submittedFileUrl || null,
+            livePreview: req.body.livePreview || '',
             ...(req.body.googleDriveFileId ? {
                 googleDriveFile: {
                     id: req.body.googleDriveFileId,
@@ -444,6 +504,12 @@ router.post('/:id/submit', protect, uploadSubmission.single('file'), async (req,
             console.log('⚠️ Socket.io not available');
         }
 
+        // Intern ne submit kar diya → Admin panel: Working → Verify (pending)
+        const submitRef = await resolveInternProjectRef(assignment.internProjectRef, assignment.title);
+        if (submitRef) {
+            await transitionInternProjectStatus(submitRef, ['waiting', 'processing'], 'pending');
+        }
+
         res.json({ success: true, message: 'Assignment submitted' });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
@@ -479,6 +545,17 @@ router.put('/:assignmentId/grade/:submissionId', protect, authorize('teacher', '
         submission.gradedAt = moment().tz('Asia/Karachi').toDate();
 
         await assignment.save();
+
+        // Teacher ne grade kar diya → Admin panel: Verify → Completed
+        // (reject par wapas Working — intern dobara submit karega)
+        const gradeRef = await resolveInternProjectRef(assignment.internProjectRef, assignment.title);
+        if (gradeRef) {
+            if (status === 'rejected') {
+                await transitionInternProjectStatus(gradeRef, ['pending'], 'processing');
+            } else {
+                await transitionInternProjectStatus(gradeRef, ['pending'], 'completed');
+            }
+        }
 
         // Send a push notification if the assignment was rejected
         if (status === 'rejected') {

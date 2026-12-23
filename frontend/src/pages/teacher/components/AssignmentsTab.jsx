@@ -67,6 +67,8 @@ const AssignmentsTab = ({ course, students }) => { // Accept students prop
         assignedUsers: [] // Array of student IDs
     });
     const [isCreating, setIsCreating] = useState(false);
+    // Suggestion par click kiya to uska admin-panel reference — assign par status auto-update
+    const [internProjectRef, setInternProjectRef] = useState(null);
 
     // Admin "Project List" se suggestions — course se match hoti category ke details
     const [internProjects, setInternProjects] = useState([]);
@@ -125,6 +127,8 @@ const AssignmentsTab = ({ course, students }) => { // Accept students prop
             title: item.title || item.project.title || prev.title,
             description: item.description || item.project.description || prev.description
         }));
+        // Admin panel ke status auto-update ke liye reference save
+        setInternProjectRef({ project: item.project._id, linkKey: item.linkKey });
     };
 
     // Grading State
@@ -183,9 +187,11 @@ const AssignmentsTab = ({ course, students }) => { // Accept students prop
                 assignTo: assignedUsers.length ? 'selected' : 'none',
                 assignedUsers,
                 courseId: course._id,
+                internProjectRef: internProjectRef || undefined,
             });
             await fetchAssignments();
             setIsCreateModalOpen(false);
+            setInternProjectRef(null);
             setNewAssignment({
                 title: '',
                 description: '',
@@ -790,7 +796,7 @@ const AssignmentsTab = ({ course, students }) => { // Accept students prop
             <Modal
                 key={isCreateModalOpen ? 'create-modal-open' : 'create-modal-closed'}
                 isOpen={isCreateModalOpen}
-                onClose={() => setIsCreateModalOpen(false)}
+                onClose={() => { setIsCreateModalOpen(false); setInternProjectRef(null); }}
                 title={`Create New ${itemLabel}`}
                 size="xl"
             >
@@ -992,7 +998,7 @@ const AssignmentsTab = ({ course, students }) => { // Accept students prop
                     <div className="flex justify-end gap-3 pt-4">
                         <button
                             type="button"
-                            onClick={() => setIsCreateModalOpen(false)}
+                            onClick={() => { setIsCreateModalOpen(false); setInternProjectRef(null); }}
                             className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg font-medium"
                         >
                             Cancel

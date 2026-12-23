@@ -9,6 +9,8 @@ const PageHeader = ({
     actionsClassName = '',
     className = '',
     children,
+    // Optional slot — title ke neeche render hota hai (jaise learner course strip)
+    description,
 }) => (
     <motion.div
         initial="hidden"
@@ -37,6 +39,7 @@ const PageHeader = ({
                             {subtitle}
                         </p>
                     )}
+                    {description}
                 </div>
             </div>
 

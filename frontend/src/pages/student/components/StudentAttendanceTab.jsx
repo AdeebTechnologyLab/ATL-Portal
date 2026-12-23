@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { CheckCircle, XCircle, Clock, Calendar, ChevronLeft, ChevronRight, TrendingUp } from 'lucide-react';
 import Loader from '../../../components/ui/Loader';
@@ -16,9 +16,13 @@ const StudentAttendanceTab = ({ course }) => {
     const [attendanceData, setAttendanceData] = useState([]);
     const [currentMonth, setCurrentMonth] = useState(new Date());
     const [isLoading, setIsLoading] = useState(true);
-    const { user, role } = useSelector((state) => state.auth);
+    const { user } = useSelector((state) => state.auth);
+    // Sirf pehli baar Loader dikhao — baaki fetch silent (flicker nahi hoga)
+    const hasLoadedRef = useRef(false);
+    const courseId = course?._id;
 
     useEffect(() => {
+        if (!courseId) return;
         fetchAttendance();
 
         const socket = io(SOCKET_URL, { withCredentials: true });
@@ -28,7 +32,7 @@ const StudentAttendanceTab = ({ course }) => {
         }
 
         socket.on('attendance_updated', (data) => {
-            if (String(data.courseId) === String(course._id)) {
+            if (String(data.courseId) === String(courseId)) {
                 fetchAttendance();
             }
         });
@@ -36,16 +40,20 @@ const StudentAttendanceTab = ({ course }) => {
         return () => {
             socket.disconnect();
         };
-    }, [course, user]);
+        // course object har parent render par naya hota hai — sirf _id par depend karo
+        // (warna har socket event par pura Loader wapas dikh kar data late aata hai)
+    }, [courseId, user]);
 
     const fetchAttendance = async () => {
-        setIsLoading(true);
+        // Loader sirf pehli fetch par; refresh silent
+        if (!hasLoadedRef.current) setIsLoading(true);
         try {
-            const response = await attendanceAPI.getMy(course._id);
+            const response = await attendanceAPI.getMy(courseId);
             setAttendanceData(response.data.attendances || response.data.data || []);
         } catch (err) {
             console.error('Error fetching attendance:', err);
         } finally {
+            hasLoadedRef.current = true;
             setIsLoading(false);
         }
     };

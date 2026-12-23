@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Users, UserPlus, Plus, Minus, Check, Pencil, Trash2, Loader2, Filter, Hourglass, Clock, CheckCircle2, Github, Globe, Palette, Smartphone, AppWindow, Monitor, Code, Image, Video, Puzzle, Terminal, Brain, Search, Bug, Layers } from 'lucide-react';
+import { Users, UserPlus, Plus, Minus, Check, Pencil, Trash2, Loader2, Filter, Hourglass, Clock, CheckCircle2, SquareCheck, Github, Globe, Palette, Smartphone, AppWindow, Monitor, Code, Image, Video, Puzzle, Terminal, Brain, Search, Bug, Layers } from 'lucide-react';
 import PageHeader from '../../components/shared/PageHeader';
 import Reveal from '../../components/shared/Reveal';
 import Modal from '../../components/ui/Modal';
@@ -28,9 +28,9 @@ const CATEGORY_ICONS = {
 // Status flow: waiting (not started) -> processing -> pending -> completed
 const STATUS_META = {
     waiting: { label: 'Waiting', Icon: Hourglass, chip: 'bg-gray-100 text-gray-500 dark:bg-slate-700 dark:text-slate-300', active: 'border-gray-400 bg-gray-100 text-gray-600 dark:border-gray-500 dark:bg-gray-500/15 dark:text-gray-300', spin: false },
-    processing: { label: 'Processing', Icon: Loader2, chip: 'bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-300', active: 'border-blue-500 bg-blue-100 text-blue-600 dark:border-blue-400 dark:bg-blue-500/15 dark:text-blue-300', spin: true },
-    pending: { label: 'Pending', Icon: Clock, chip: 'bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-300', active: 'border-amber-500 bg-amber-100 text-amber-600 dark:border-amber-400 dark:bg-amber-500/15 dark:text-amber-300', spin: false },
-    completed: { label: 'Completed', Icon: CheckCircle2, chip: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-300', active: 'border-emerald-500 bg-emerald-100 text-emerald-600 dark:border-emerald-400 dark:bg-emerald-500/15 dark:text-emerald-300', spin: false }
+    processing: { label: 'Working', Icon: Loader2, chip: 'bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-300', active: 'border-blue-500 bg-blue-100 text-blue-600 dark:border-blue-400 dark:bg-blue-500/15 dark:text-blue-300', spin: true },
+    pending: { label: 'Verify', Icon: Clock, chip: 'bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-300', active: 'border-amber-500 bg-amber-100 text-amber-600 dark:border-amber-400 dark:bg-amber-500/15 dark:text-amber-300', spin: true },
+    completed: { label: 'Completed', Icon: SquareCheck, chip: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-300', active: 'border-emerald-500 bg-emerald-100 text-emerald-600 dark:border-emerald-400 dark:bg-emerald-500/15 dark:text-emerald-300', spin: false }
 };
 const STATUS_ORDER = ['waiting', 'processing', 'pending', 'completed'];
 const STATUS_INACTIVE = 'border-gray-200 bg-white text-gray-500 hover:border-gray-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400';
@@ -58,19 +58,27 @@ const ProjectInterns = () => {
         return [...set];
     })();
 
-    const loadEntries = async () => {
+    const loadEntries = async (silent = false) => {
         try {
             const res = await internProjectAPI.getAll();
             setEntries(res.data.data || []);
         } catch (err) {
             console.error('Error loading projects:', err);
-            showToast.error('Error', err.response?.data?.message || 'Failed to load projects');
+            if (!silent) showToast.error('Error', err.response?.data?.message || 'Failed to load projects');
         } finally {
             setLoading(false);
         }
     };
 
     useEffect(() => { loadEntries(); }, []);
+
+    // Auto-refresh: teacher assign / intern submit / grade kare to status live dikhe
+    useEffect(() => {
+        const interval = setInterval(() => loadEntries(true), 8000);
+        const onFocus = () => loadEntries(true);
+        window.addEventListener('focus', onFocus);
+        return () => { clearInterval(interval); window.removeEventListener('focus', onFocus); };
+    }, []);
 
     const toggleCategory = (category) => {
         setForm(prev => ({
@@ -518,7 +526,7 @@ const ProjectInterns = () => {
                                     );
                                 })}
                             </div>
-                            <p className="mt-1.5 text-[9px] font-medium text-gray-400">Waiting → Processing → Pending → Completed</p>
+                            <p className="mt-1.5 text-[9px] font-medium text-gray-400">Waiting → Working → Verify → Completed</p>
                         </div>
 
                         <div>

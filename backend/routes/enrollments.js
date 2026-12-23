@@ -40,36 +40,29 @@ router.get('/my', protect, async (req, res) => {
             const courseId = e.course?._id;
 
             if (courseId) {
-                const totalClasses = await Attendance.countDocuments({
-                    course: courseId,
-                    'records.user': req.user.id
-                });
-                const attendedClasses = await Attendance.countDocuments({
-                    course: courseId,
-                    records: { $elemMatch: { user: req.user.id, status: 'present' } }
-                });
+                const userId = req.user.id;
+                // Count queries (indexes use hote hain) — pehle poore
+                // Assignment/Test documents (submissions ke saath) load hote the
+                const assignmentFilter = { course: courseId, $or: [{ assignTo: 'all' }, { assignedUsers: userId }] };
+                const testFilter = { course: courseId, $or: [{ assignTo: 'all' }, { assignedUsers: userId }] };
 
-                const userId = req.user.id.toString();
-
-                const courseAssignments = await Assignment.find({ course: courseId });
-                const applicableAssignments = courseAssignments.filter(a => 
-                    a.assignTo === 'all' || (a.assignedUsers && a.assignedUsers.map(id => id.toString()).includes(userId))
-                );
-                const totalAssignments = applicableAssignments.length;
-                const submittedAssignments = applicableAssignments.filter(a => 
-                    a.submissions && a.submissions.some(sub => sub.user.toString() === userId)
-                ).length;
-
-                const courseTests = await Test.find({ course: courseId });
-                const applicableTests = courseTests.filter(t => 
-                    t.assignTo === 'all' || (t.assignedUsers && t.assignedUsers.map(id => id.toString()).includes(userId))
-                );
-                const totalTests = applicableTests.length;
-                const submittedTests = applicableTests.filter(t => 
-                    t.submissions && t.submissions.some(sub => sub.user.toString() === userId)
-                ).length;
-
-                const submittedDailyTasks = await DailyTask.countDocuments({ course: courseId, user: req.user.id });
+                const [
+                    totalClasses,
+                    attendedClasses,
+                    totalAssignments,
+                    submittedAssignments,
+                    totalTests,
+                    submittedTests,
+                    submittedDailyTasks,
+                ] = await Promise.all([
+                    Attendance.countDocuments({ course: courseId, 'records.user': userId }),
+                    Attendance.countDocuments({ course: courseId, records: { $elemMatch: { user: userId, status: 'present' } } }),
+                    Assignment.countDocuments(assignmentFilter),
+                    Assignment.countDocuments({ ...assignmentFilter, 'submissions.user': userId }),
+                    Test.countDocuments(testFilter),
+                    Test.countDocuments({ ...testFilter, 'submissions.user': userId }),
+                    DailyTask.countDocuments({ course: courseId, user: userId }),
+                ]);
 
                 const attendanceProg = totalClasses > 0 ? (attendedClasses / totalClasses) * 100 : 0;
                 const assignmentProg = totalAssignments > 0 ? (submittedAssignments / totalAssignments) * 100 : 0;
@@ -105,6 +98,24 @@ router.get('/my', protect, async (req, res) => {
         }));
 
         res.json({ success: true, data });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
+// @route   GET /api/enrollments/my-summary
+// @desc    Lightweight summary (header strip/sidebar ke liye) — sirf
+//          course basics + enrollment status, koi stats calculation nahi
+// @access  Private
+router.get('/my-summary', protect, async (req, res) => {
+    try {
+        const enrollments = await Enrollment.find({ user: req.user.id })
+            .select('status isActive isPaused course')
+            .populate('course', 'title city location bookLink targetAudience')
+            .sort('-createdAt')
+            .lean();
+
+        res.json({ success: true, data: enrollments });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
     }
