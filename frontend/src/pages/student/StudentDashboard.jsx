@@ -169,7 +169,7 @@ const StudentDashboard = () => {
         if (notifiedClasses.includes(liveClass._id)) return;
 
         const showNotification = () => {
-            const notification = new Notification(`Live Class: ${liveClass.title}`, {
+            const notification = new Notification(`Live Meeting: ${liveClass.title.replace(/\bclass\b/gi, 'Meeting')}`, {
                 body: liveClass.description || `Class by ${liveClass.createdBy?.name || 'Teacher'}. Click to join now!`,
                 icon: '/favicon.ico'
             });

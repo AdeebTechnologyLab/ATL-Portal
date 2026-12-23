@@ -36,6 +36,9 @@ const LiveClassBanner = ({ liveClass, children, className = '' }) => {
             minute: '2-digit'
         }).format(new Date(startTimestamp))
         : null;
+    const displayTitle = typeof liveClass.title === 'string'
+        ? liveClass.title.replace(/\bclass\b/gi, 'Meeting')
+        : liveClass.title;
 
     return (
         <div className={`group relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#111827] via-[#1f1a2e] to-[#450a0a] p-5 sm:p-6 text-white shadow-2xl shadow-red-900/20 ring-1 ring-white/10 ${className}`}>
@@ -48,19 +51,19 @@ const LiveClassBanner = ({ liveClass, children, className = '' }) => {
                         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/15 backdrop-blur-md sm:h-16 sm:w-16">
                             <Video className="h-6 w-6 sm:h-7 sm:w-7" />
                         </div>
-                        <span className="absolute -bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-red-500 px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-white shadow-lg shadow-red-900/40 ring-2 ring-[#1f1a2e]">
-                            <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse"></span>
-                            Live
+                        <span className={`absolute -bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-white shadow-lg ring-2 ring-[#1f1a2e] ${hasStarted ? 'bg-red-500 shadow-red-900/40' : 'bg-amber-500 shadow-amber-900/40'}`}>
+                            <span className={`h-1.5 w-1.5 rounded-full bg-white ${hasStarted ? 'animate-pulse' : ''}`}></span>
+                            {hasStarted ? 'Live' : 'Scheduled'}
                         </span>
                     </div>
 
                     <div className="min-w-0">
                         <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-white/50 sm:text-[11px]">
-                            <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse"></span>
-                            {t('dashboard.liveClassInProgress')}
+                            <span className={`h-2 w-2 rounded-full ${hasStarted ? 'bg-red-500 animate-pulse' : 'bg-amber-400'}`}></span>
+                            {hasStarted ? t('dashboard.liveClassInProgress') : 'Meeting Scheduled'}
                         </p>
                         <h2 className="mt-1 truncate text-2xl font-black tracking-tight sm:text-3xl">
-                            {liveClass.title}
+                            {displayTitle}
                         </h2>
 
                         <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">

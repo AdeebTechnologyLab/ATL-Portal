@@ -63,7 +63,7 @@ const getVisual = (title = '', message = '', type = '') => {
         return { Icon: Award, gradient: 'from-amber-500 to-orange-600', shadow: 'shadow-amber-500/30', category: 'Results' };
     }
     if (/(class|session|meeting|zoom|live|lecture)/.test(text)) {
-        return { Icon: Calendar, gradient: 'from-indigo-500 to-violet-600', shadow: 'shadow-indigo-500/30', category: 'Live Classes' };
+        return { Icon: Calendar, gradient: 'from-indigo-500 to-violet-600', shadow: 'shadow-indigo-500/30', category: 'Live Meetings' };
     }
     if (/(holiday|closed|day off|announcement|notice)/.test(text)) {
         return { Icon: Megaphone, gradient: 'from-rose-500 to-pink-600', shadow: 'shadow-rose-500/30', category: 'Announcement' };

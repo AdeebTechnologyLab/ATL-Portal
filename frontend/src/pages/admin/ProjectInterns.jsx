@@ -282,7 +282,7 @@ const ProjectInterns = () => {
                                         <th className="px-4 py-3 text-right">Actions</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-gray-50 dark:divide-slate-800">
+                                <tbody className="[&>tr+tr]:border-t-2 [&>tr+tr]:border-primary/15 dark:[&>tr+tr]:border-primary/25">
                                     {filteredEntries.map((entry, index) => (
                                         <tr key={entry._id} className="hover:bg-gray-50 dark:hover:bg-slate-800/60">
                                             <td className="px-4 py-3 text-xs font-bold text-gray-400">{index + 1}</td>
