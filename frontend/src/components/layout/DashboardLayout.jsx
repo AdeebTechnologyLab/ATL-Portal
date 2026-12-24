@@ -61,7 +61,6 @@ import {
     Lock,
     Eye,
     EyeOff,
-    Clock,
     Download,
     Monitor,
     Smartphone
@@ -88,6 +87,7 @@ const DashboardLayout = () => {
     useAutoLogout();
 
     const [sidebarOpen, setSidebarOpen] = useState(true);
+    const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
     const [showNotifications, setShowNotifications] = useState(false);
     const [showDownloadMenu, setShowDownloadMenu] = useState(false);
     const [showUserMenu, setShowUserMenu] = useState(false);
@@ -106,8 +106,7 @@ const DashboardLayout = () => {
     // Job Chat screen pe floating chat icon nahi chahiye (sirf widget hide, layout wesa hi)
     const hideChatIcon = hideGlobalChatWidget || location.pathname.includes('/job-chat');
     const navigate = useNavigate();
-    const { isDark, toggleTheme, timeFormat, dateFormat } = useTheme();
-    const [currentDateTime, setCurrentDateTime] = useState(() => new Date());
+    const { isDark, toggleTheme } = useTheme();
     const [pendingTasks, setPendingTasks] = useState([]);
     const [isPageLoading, setIsPageLoading] = useState(false);
     const [isWeeklyOff, setIsWeeklyOff] = useState(false);
@@ -169,38 +168,6 @@ const DashboardLayout = () => {
             navigate(`/${role}/fees`, { replace: true });
         }
     }, [shouldShowFeeLock, role, navigate]);
-
-    useEffect(() => {
-        const timer = setInterval(() => setCurrentDateTime(new Date()), 1000);
-        return () => clearInterval(timer);
-    }, []);
-
-    const headerTime = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'Asia/Karachi',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: timeFormat !== '24-hour'
-    }).format(currentDateTime);
-
-    const headerDate = (() => {
-        const d = currentDateTime;
-        const year = d.getFullYear();
-        const monthIndex = d.getMonth();
-        const dateNum = d.getDate();
-        const monthShort = d.toLocaleString('en-US', { month: 'short' });
-        const monthNumStr = String(monthIndex + 1).padStart(2, '0');
-        const dateNumStr = String(dateNum).padStart(2, '0');
-        const weekday = d.toLocaleString('en-US', { timeZone: 'Asia/Karachi', weekday: 'long' });
-
-        let dateStr;
-        switch (dateFormat) {
-            case 'MM/DD/YYYY': dateStr = `${monthNumStr}/${dateNumStr}/${year}`; break;
-            case 'DD/MM/YYYY': dateStr = `${dateNumStr}/${monthNumStr}/${year}`; break;
-            case 'YYYY-MM-DD': dateStr = `${year}-${monthNumStr}-${dateNumStr}`; break;
-            default: dateStr = `${dateNumStr} ${monthShort} ${year}`;
-        }
-        return `${weekday}, ${dateStr}`;
-    })();
 
     useEffect(() => {
         const checkWeeklyOffDay = async () => {
@@ -506,7 +473,7 @@ const DashboardLayout = () => {
                         {/* Top row for mobile: Menu + Title + Actions */}
                         <div className="flex items-center justify-between w-full lg:w-auto gap-4">
                             {/* Left: menu + title */}
-                            <div className="flex items-center gap-3 sm:gap-4 shrink-0 min-w-0">
+                            <div className={`flex items-center gap-3 sm:gap-4 shrink-0 min-w-0 ${mobileSearchOpen ? 'hidden' : ''}`}>
                                 <button
                                     type="button"
                                     onClick={() => setSidebarOpen(!sidebarOpen)}
@@ -514,20 +481,12 @@ const DashboardLayout = () => {
                                 >
                                     <Menu className="w-5 h-5" />
                                 </button>
-
-                                <div className="min-w-0">
-                                    <h1 className={`text-base sm:text-2xl font-bold tabular-nums transition-colors duration-300 truncate ${isDark ? 'text-white' : 'text-gray-900'}`}>{headerTime}</h1>
-                                    <div className={`mt-0.5 flex items-center gap-1 text-[8px] sm:text-[10px] font-bold tracking-wide min-w-0 ${isDark ? 'text-white/60' : 'text-gray-500'}`}>
-                                        <Clock className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-primary shrink-0" />
-                                        <span className="truncate">{headerDate}</span>
-                                    </div>
-                                </div>
                             </div>
 
                             {/* Right: actions (Moved here for mobile top row) */}
-                            <div className="flex lg:hidden items-center gap-2 sm:gap-3 flex-1 min-w-0 justify-end relative z-10">
+                            <div className={`flex lg:hidden items-center gap-2 sm:gap-3 flex-1 min-w-0 justify-end relative z-10 ${mobileSearchOpen ? '[&>*:not(:first-child)]:hidden' : ''}`}>
                                 {/* Global Search (Teacher & Admin only) */}
-                                {canGlobalSearch && <HeaderSearchBar />}
+                                {canGlobalSearch && <HeaderSearchBar onMobileOpenChange={setMobileSearchOpen} />}
 
                                 {/* Refresh Button */}
                                 <button

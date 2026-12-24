@@ -130,7 +130,7 @@ const buildMenuItems = (role, t) => {
     return items.map(item => ({ ...item, type: 'menu' }));
 };
 
-const HeaderSearchBar = ({ className = '' }) => {
+const HeaderSearchBar = ({ className = '', onMobileOpenChange }) => {
     const { t } = useTranslation();
     const { isDark } = useTheme();
     const { role } = useSelector((state) => state.auth);
@@ -147,31 +147,38 @@ const HeaderSearchBar = ({ className = '' }) => {
     const inputRef = useRef(null);
     const requestIdRef = useRef(0);
 
+    const updateMobileOpen = (value) => {
+        setMobileOpen(value);
+        onMobileOpenChange?.(value);
+    };
+
     useEffect(() => {
         setOpen(false);
         setQuery('');
         setResults([]);
-        setMobileOpen(false);
+        updateMobileOpen(false);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [location.pathname]);
 
     useEffect(() => {
         const onClickOutside = (e) => {
             if (containerRef.current && !containerRef.current.contains(e.target)) {
                 setOpen(false);
-                setMobileOpen(false);
+                updateMobileOpen(false);
             }
         };
         document.addEventListener('mousedown', onClickOutside);
         return () => document.removeEventListener('mousedown', onClickOutside);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const openMobileSearch = () => {
-        setMobileOpen(true);
+        updateMobileOpen(true);
         setTimeout(() => inputRef.current?.focus(), 60);
     };
 
     const closeMobileSearch = () => {
-        setMobileOpen(false);
+        updateMobileOpen(false);
         setOpen(false);
         setQuery('');
         setResults([]);
@@ -263,7 +270,7 @@ const HeaderSearchBar = ({ className = '' }) => {
         setOpen(false);
         setQuery('');
         setResults([]);
-        setMobileOpen(false);
+        updateMobileOpen(false);
         if (u.type === 'menu') {
             navigate(u.path, { state: u.state });
             return;
@@ -302,16 +309,16 @@ const HeaderSearchBar = ({ className = '' }) => {
     return (
         <div
             ref={containerRef}
-            className={`relative min-w-0 sm:flex-1 ${mobileOpen
-                ? 'fixed inset-x-0 top-0 z-[200] p-3 shadow-2xl border-b ' + (isDark ? 'bg-[var(--bg-sidebar)] border-white/10' : 'bg-white border-gray-100')
-                : ''} ${className}`}
+            className={`relative min-w-0 ${mobileOpen
+                ? 'flex-1 w-full z-[200]'
+                : 'lg:flex-1'} ${className}`}
         >
-            {/* Phone: search icon instead of the bar */}
+            {/* Phone / Tablet: search icon instead of the bar */}
             {!mobileOpen && (
                 <button
                     type="button"
                     onClick={openMobileSearch}
-                    className={`sm:hidden rounded-xl transition-all duration-200 bg-[var(--bg-sidebar-dark)] hover:bg-[var(--bg-sidebar)] text-white shadow-sm p-2 sm:p-2.5 active:scale-95`}
+                    className={`lg:hidden rounded-xl transition-all duration-200 bg-[var(--bg-sidebar-dark)] hover:bg-[var(--bg-sidebar)] text-white shadow-sm p-2 sm:p-2.5 active:scale-95`}
                     title={t('layout.search')}
                     aria-label={t('layout.search')}
                 >
@@ -319,7 +326,7 @@ const HeaderSearchBar = ({ className = '' }) => {
                 </button>
             )}
 
-            <div className={`${mobileOpen ? 'block' : 'hidden sm:block'}`}>
+            <div className={`${mobileOpen ? 'block' : 'hidden lg:block'}`}>
                 <div className={`flex items-center gap-2 rounded-xl border transition-all duration-200 px-3 sm:px-4 py-2 sm:py-2.5 w-full ${isDark ? 'bg-white/5 border-white/10' : 'bg-gray-50 border-gray-200'} focus-within:border-primary focus-within:shadow-md focus-within:shadow-primary/10 ${isDark ? 'focus-within:bg-white/10' : 'focus-within:bg-white'}`}>
                     <Search className="w-4 h-4 shrink-0 text-primary" />
                     <input

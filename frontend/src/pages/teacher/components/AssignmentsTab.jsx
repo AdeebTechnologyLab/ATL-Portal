@@ -226,7 +226,15 @@ const AssignmentsTab = ({ course, students }) => { // Accept students prop
         e.preventDefault();
         setIsCreating(true);
         try {
-            await assignmentAPI.update(editingAssignment._id, editingAssignment);
+            const assignedUsers = editingAssignment.assignedUsers || [];
+            await assignmentAPI.update(editingAssignment._id, {
+                ...editingAssignment,
+                // Create jaisa: selection → selected, khaali → draft (purana 'all' preserve)
+                assignTo: assignedUsers.length
+                    ? 'selected'
+                    : (editingAssignment.assignTo === 'all' ? 'all' : 'none'),
+                assignedUsers,
+            });
             await fetchAssignments();
             setIsEditModalOpen(false);
             setEditingAssignment(null);
@@ -1047,7 +1055,8 @@ const AssignmentsTab = ({ course, students }) => { // Accept students prop
                                 minHeight="200px"
                             />
                         </div>
-                        <div className="grid grid-cols-2 gap-4">
+                        {/* Due Date + Total Marks + Publish At — ek hi row (create jaisa) */}
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Due Date</label>
                                 <input
@@ -1068,145 +1077,122 @@ const AssignmentsTab = ({ course, students }) => { // Accept students prop
                                     required
                                 />
                             </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Publish At (Schedule) - Optional
+                                </label>
+                                <input
+                                    type="datetime-local"
+                                    value={editingAssignment.publishDate}
+                                    onChange={(e) => setEditingAssignment({ ...editingAssignment, publishDate: e.target.value })}
+                                    className="w-full px-4 py-2 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-primary/20"
+                                />
+                                <p className="text-[10px] text-gray-400 mt-1 uppercase font-bold tracking-tighter italic">Leave empty to publish immediately</p>
+                            </div>
                         </div>
 
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
-                                Publish At (Schedule) - Optional
-                            </label>
-                            <input
-                                type="datetime-local"
-                                value={editingAssignment.publishDate}
-                                onChange={(e) => setEditingAssignment({ ...editingAssignment, publishDate: e.target.value })}
-                                className="w-full px-4 py-2 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-primary/20"
-                            />
-                            <p className="text-[10px] text-gray-400 mt-1 uppercase font-bold tracking-tighter italic">Leave empty to publish immediately</p>
-                        </div>
-
-                        {/* Assign To Section for Edit */}
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Assign To</label>
-                            <div className="flex gap-4 mb-3">
-                                <label className="flex items-center gap-2 cursor-pointer">
-                                    <input
-                                        type="radio"
-                                        name="editAssignTo"
-                                        checked={editingAssignment.assignTo === 'all'}
-                                        onChange={() => setEditingAssignment({ ...editingAssignment, assignTo: 'all', assignedUsers: [] })}
-                                        className="text-primary focus:ring-primary"
-                                    />
-                                    <span className="text-sm text-gray-600">All Students</span>
-                                </label>
-                                <label className="flex items-center gap-2 cursor-pointer">
-                                    <input
-                                        type="radio"
-                                        name="editAssignTo"
-                                        checked={editingAssignment.assignTo === 'none'}
-                                        onChange={() => setEditingAssignment({ ...editingAssignment, assignTo: 'none', assignedUsers: [] })}
-                                        className="text-primary focus:ring-primary"
-                                    />
-                                    <span className="text-sm text-gray-600 italic">None (Draft)</span>
-                                </label>
-                                <label className="flex items-center gap-2 cursor-pointer">
-                                    <input
-                                        type="radio"
-                                        name="editAssignTo"
-                                        checked={editingAssignment.assignTo === 'selected'}
-                                        onChange={() => setEditingAssignment({ ...editingAssignment, assignTo: 'selected' })}
-                                        className="text-primary focus:ring-primary"
-                                    />
-                                    <span className="text-sm text-gray-600">Selected Students</span>
-                                </label>
+                        {/* ── Assign To Section — create jaisa card; koi select nahi to Draft ── */}
+                        <div className="rounded-2xl border border-gray-100 bg-gray-50/60 p-3 dark:border-slate-700 dark:bg-slate-800/40">
+                            <div className="mb-2.5 flex items-center justify-between gap-2">
+                                <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-gray-400">
+                                    <Users className="h-3.5 w-3.5 text-primary" /> Assign To
+                                </p>
+                                {editingAssignment.assignedUsers?.length > 0 && (
+                                    <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-primary">
+                                        {editingAssignment.assignedUsers.length} selected
+                                    </span>
+                                )}
                             </div>
 
-                            {editingAssignment.assignTo === 'selected' && (
-                                <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
-                                    {/* Search & Controls */}
-                                    <div className="flex gap-2">
-                                        <div className="relative flex-1">
-                                            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                                            <input
-                                                type="text"
-                                                placeholder="Search by name or reg no..."
-                                                value={assignSearchTerm}
-                                                onChange={(e) => setAssignSearchTerm(e.target.value)}
-                                                className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
-                                            />
-                                        </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                const searchTerm = assignSearchTerm.toLowerCase();
-                                                const visibleStudents = students.filter(s =>
-                                                (s.name?.toLowerCase().includes(searchTerm) ||
-                                                    s.rollNo?.toLowerCase().includes(searchTerm))
-                                                );
-                                                const newSelection = new Set(editingAssignment.assignedUsers || []);
-                                                visibleStudents.forEach(s => newSelection.add(s.id || s._id));
-                                                setEditingAssignment({ ...editingAssignment, assignedUsers: Array.from(newSelection) });
-                                            }}
-                                            className="px-3 py-2 text-xs font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-lg transition-colors whitespace-nowrap"
-                                        >
-                                            Select All
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setEditingAssignment({ ...editingAssignment, assignedUsers: [] })}
-                                            className="px-3 py-2 text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors whitespace-nowrap"
-                                        >
-                                            Clear
-                                        </button>
+                            <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
+                                {/* Search & Controls */}
+                                <div className="flex gap-2">
+                                    <div className="relative flex-1">
+                                        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                                        <input
+                                            type="text"
+                                            placeholder="Search by name or reg no..."
+                                            value={assignSearchTerm}
+                                            onChange={(e) => setAssignSearchTerm(e.target.value)}
+                                            className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                                        />
                                     </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            const searchTerm = assignSearchTerm.toLowerCase();
+                                            const visibleStudents = students.filter(s =>
+                                            (s.name?.toLowerCase().includes(searchTerm) ||
+                                                s.rollNo?.toLowerCase().includes(searchTerm))
+                                            );
+                                            const newSelection = new Set(editingAssignment.assignedUsers || []);
+                                            visibleStudents.forEach(s => newSelection.add(s.id || s._id));
+                                            setEditingAssignment({ ...editingAssignment, assignedUsers: Array.from(newSelection) });
+                                        }}
+                                        className="px-3 py-2 text-xs font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-lg transition-colors whitespace-nowrap"
+                                    >
+                                        Select All
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setEditingAssignment({ ...editingAssignment, assignedUsers: [] })}
+                                        className="px-3 py-2 text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors whitespace-nowrap"
+                                    >
+                                        Clear
+                                    </button>
+                                </div>
 
-                                    {/* List */}
-                                    <div className="flex flex-wrap items-start gap-3">
-                                        {students?.filter(s =>
-                                            s.name?.toLowerCase().includes(assignSearchTerm.toLowerCase()) ||
-                                            s.rollNo?.toLowerCase().includes(assignSearchTerm.toLowerCase())
-                                        ).map(student => (
-                                            <label key={student.id || student._id} className={`inline-flex w-fit flex-none items-center gap-3 px-3 py-2.5 rounded-xl border cursor-pointer transition-all ${editingAssignment.assignedUsers?.includes(student.id || student._id) ? 'border-primary bg-primary/5 shadow-sm' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-slate-800 hover:border-primary/40 hover:shadow-sm'}`}>
-                                                <input
-                                                    type="checkbox"
-                                                    checked={editingAssignment.assignedUsers?.includes(student.id || student._id)}
-                                                    onChange={(e) => {
-                                                        const sId = student.id || student._id;
-                                                        const current = editingAssignment.assignedUsers || [];
-                                                        if (e.target.checked) {
-                                                            setEditingAssignment({ ...editingAssignment, assignedUsers: [...current, sId] });
-                                                        } else {
-                                                            setEditingAssignment({ ...editingAssignment, assignedUsers: current.filter(id => id !== sId) });
-                                                        }
-                                                    }}
-                                                    className="w-4 h-4 rounded accent-orange-500 text-orange-500 focus:ring-orange-500 border-gray-300 dark:border-white/20"
-                                                />
-                                                <div className="flex-1 flex items-center justify-between">
-                                                    <div className="flex items-center gap-3">
-                                                        {student.photo ? (
-                                                            <img src={student.photo} alt={student.name} className="w-8 h-8 rounded-full object-cover" />
-                                                        ) : (
-                                                            <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">
-                                                                {student.name?.charAt(0)}
-                                                            </div>
-                                                        )}
-                                                        <div>
-                                                            <p className="text-sm font-medium text-gray-900 dark:text-white">{student.name}</p>
-                                                            <p className="text-xs text-gray-400 dark:text-gray-400">{student.rollNo}</p>
+                                {/* List */}
+                                <div className="flex flex-wrap items-start gap-3">
+                                    {students?.filter(s =>
+                                        s.name?.toLowerCase().includes(assignSearchTerm.toLowerCase()) ||
+                                        s.rollNo?.toLowerCase().includes(assignSearchTerm.toLowerCase())
+                                    ).map(student => (
+                                        <label key={student.id || student._id} className={`inline-flex w-fit flex-none items-center gap-3 px-3 py-2.5 rounded-xl border cursor-pointer transition-all ${editingAssignment.assignedUsers?.includes(student.id || student._id) ? 'border-primary bg-primary/5 shadow-sm' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-slate-800 hover:border-primary/40 hover:shadow-sm'}`}>
+                                            <input
+                                                type="checkbox"
+                                                checked={editingAssignment.assignedUsers?.includes(student.id || student._id)}
+                                                onChange={(e) => {
+                                                    const sId = student.id || student._id;
+                                                    const current = editingAssignment.assignedUsers || [];
+                                                    if (e.target.checked) {
+                                                        setEditingAssignment({ ...editingAssignment, assignedUsers: [...current, sId] });
+                                                    } else {
+                                                        setEditingAssignment({ ...editingAssignment, assignedUsers: current.filter(id => id !== sId) });
+                                                    }
+                                                }}
+                                                className="w-4 h-4 rounded accent-orange-500 text-orange-500 focus:ring-orange-500 border-gray-300 dark:border-white/20"
+                                            />
+                                            <div className="flex-1 flex items-center justify-between">
+                                                <div className="flex items-center gap-3">
+                                                    {student.photo ? (
+                                                        <img src={student.photo} alt={student.name} className="w-8 h-8 rounded-full object-cover" />
+                                                    ) : (
+                                                        <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">
+                                                            {student.name?.charAt(0)}
                                                         </div>
+                                                    )}
+                                                    <div>
+                                                        <p className="text-sm font-medium text-gray-900 dark:text-white">{student.name}</p>
+                                                        <p className="text-xs text-gray-400 dark:text-gray-400">{student.rollNo}</p>
                                                     </div>
                                                 </div>
-                                            </label>
-                                        ))}
-                                    </div>
-                                    <div className="flex justify-between items-center px-1">
-                                        <span className="text-xs text-gray-400">
-                                            {students?.length} total students
-                                        </span>
-                                        <span className="text-xs font-bold text-primary">
-                                            {editingAssignment.assignedUsers?.length || 0} selected
-                                        </span>
-                                    </div>
+                                            </div>
+                                        </label>
+                                    ))}
+                                    {students?.length === 0 && (
+                                        <p className="text-sm text-gray-400 text-center py-4">No students enrolled</p>
+                                    )}
                                 </div>
-                            )}
+                                <div className="flex justify-between items-center px-1">
+                                    <span className="text-xs text-gray-400">
+                                        {students?.length} total students
+                                    </span>
+                                    <span className="text-xs font-bold text-primary">
+                                        {editingAssignment.assignedUsers?.length || 0} selected
+                                    </span>
+                                </div>
+                            </div>
                         </div>
 
                         <div className="flex justify-end gap-3 pt-4">
